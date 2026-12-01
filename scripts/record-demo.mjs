@@ -148,19 +148,32 @@ const shutdown = async () => {
 
 let frameDir = '';
 let frameCount = 0;
+let stalls = 0;
+let forceUntil = 0;
+
+/** Real-time limit for one frame's virtual-time budget before the clock is forced on. */
+const FRAME_STALL_MS = 5000;
 
 /**
  * Advances the page's virtual clock by one frame and captures it. Virtual time stands still while
  * a network fetch is pending, so a slow API shows up as a short hold, not as minutes of spinner.
+ * A request that never settles (a long poll, a stuck navigation) would hold the clock forever, so
+ * after FRAME_STALL_MS of real time the frame is re-run with the plain "advance" policy.
  */
 const frame = async () => {
-  const expired = once('Emulation.virtualTimeBudgetExpired');
-  await send('Emulation.setVirtualTimePolicy', {
-    policy: 'pauseIfNetworkFetchesPending',
-    budget: 1000 / FPS,
-    maxVirtualTimeTaskStarvationCount: 100,
-  });
-  await expired;
+  const advance = async policy => {
+    const expired = once('Emulation.virtualTimeBudgetExpired');
+    await send('Emulation.setVirtualTimePolicy', { policy, budget: 1000 / FPS, maxVirtualTimeTaskStarvationCount: 100 });
+    return Promise.race([expired.then(() => true), sleep(FRAME_STALL_MS).then(() => false)]);
+  };
+  // After a stall, keep the clock running for a second of page time before waiting on fetches again.
+  if (forceUntil > frameCount || !(await advance('pauseIfNetworkFetchesPending'))) {
+    if (forceUntil <= frameCount) {
+      stalls++;
+      forceUntil = frameCount + FPS;
+    }
+    if (!(await advance('advance'))) throw new Error(`virtual clock stalled at frame ${frameCount}`);
+  }
   const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true, optimizeForSpeed: true });
   fs.writeFileSync(path.join(frameDir, `f${String(frameCount++).padStart(5, '0')}.png`), Buffer.from(data, 'base64'));
 };
@@ -320,7 +333,7 @@ try {
     const stepFrames = frameCount;
     await frames(Math.max(0, Math.round(seconds * FPS) - frameCount));
     console.log(`${base}: ${frameCount} frames @ ${FPS} fps (${(frameCount / FPS).toFixed(1)}s; steps ${(stepFrames / FPS).toFixed(1)}s)`
-      + ` rendered in ${((Date.now() - started) / 1000).toFixed(0)}s`);
+      + ` rendered in ${((Date.now() - started) / 1000).toFixed(0)}s${stalls ? `, ${stalls} network stalls forced on` : ''}`);
     if (frameCount < 2) throw new Error('no frames captured');
 
     fs.mkdirSync(outDir, { recursive: true });
