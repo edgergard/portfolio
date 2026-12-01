@@ -117,7 +117,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'React Native / Frontend Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
-          'Teams of 6-9; direct communication with international clients in English',
+          'Outsourcing; teams of 6-9; direct communication with international clients in English',
           'Built screens and real-time updates for an mHealth MVP with React Native, Redux Toolkit and NativeWind. The team had a working demo 3 months after I joined.',
           'Built a Next.js admin portal with CRUD and TanStack Query caching, cutting loading states on pages by more than 50%.',
           'Implemented Vue / Pinia B2B interfaces, REST integrations, multilingual support and VeeValidate form validation.',
@@ -178,12 +178,12 @@ export const CVS: Record<CvVariant, CvDoc> = {
         projects: [
           {
             title: 'Lead-generation website for a US metallurgical company',
-            stack: 'Next.js, Tailwind CSS, Stripe API, Vercel',
+            stack: 'Next.js, Tailwind CSS, Strapi, Vercel',
             bullets: [
               "Built and deployed the site as the sole developer, working with a designer to replace the client's outdated website.",
               'Implemented metadata, Open Graph, sitemap, robots.txt, JSON-LD and SSR / SSG; optimized images, performance and accessibility.',
               'Scored 95-100 in all four Lighthouse categories on desktop and mobile across the entire site (about 20 pages).',
-              'Integrated a Stripe API-backed content workflow so the client could update website copy and images independently.',
+              'Integrated Strapi as a headless CMS so the client could update website copy and images independently.',
               'Built a quote request form and a price calculator for lead capture.',
             ],
           },
@@ -208,7 +208,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'Frontend / React Native Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
-          'Teams of 6-9; direct communication with international clients in English',
+          'Outsourcing; teams of 6-9; direct communication with international clients in English',
         ],
         projects: [
           {
@@ -259,7 +259,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         items: [
           'Supabase',
           'Firebase',
-          'Stripe API',
+          'Strapi',
           'Vercel',
           'GitHub Actions',
           'Git',

@@ -90,7 +90,7 @@ export const CVS_UA: Record<CvVariant, CvDoc> = {
         role: 'React Native / Frontend-розробник',
         period: PERIOD_HYS,
         bullets: [
-          'Команди з 6–9 осіб; пряме спілкування з міжнародними клієнтами англійською',
+          'Аутсорс; команди з 6–9 осіб; пряме спілкування з міжнародними клієнтами англійською',
           'Створював екрани та оновлення в реальному часі для MVP mHealth на React Native, Redux Toolkit і NativeWind. Робоче демо команда мала через 3 місяці після мого приходу.',
           'Створив адмін-портал на Next.js із CRUD та кешуванням TanStack Query, що скоротило стани завантаження на сторінках більш ніж на 50%.',
           'Реалізував B2B-інтерфейси на Vue / Pinia, REST-інтеграції, багатомовність і валідацію форм через VeeValidate.',
@@ -149,12 +149,12 @@ export const CVS_UA: Record<CvVariant, CvDoc> = {
         projects: [
           {
             title: 'Лідогенераційний сайт для американської металургійної компанії',
-            stack: 'Next.js, Tailwind CSS, Stripe API, Vercel',
+            stack: 'Next.js, Tailwind CSS, Strapi, Vercel',
             bullets: [
               'Як єдиний розробник створив і розгорнув сайт, працюючи з дизайнером над заміною застарілого сайту клієнта.',
               'Реалізував метадані, Open Graph, sitemap, robots.txt, JSON-LD та SSR / SSG; оптимізував зображення, продуктивність і доступність.',
               'Отримав 95–100 у всіх чотирьох категоріях Lighthouse на десктопі та мобільних на всьому сайті (близько 20 сторінок).',
-              'Інтегрував контентний процес на базі Stripe API, щоб клієнт міг самостійно оновлювати тексти й зображення на сайті.',
+              'Інтегрував Strapi як headless CMS, щоб клієнт міг самостійно оновлювати тексти й зображення на сайті.',
               'Створив форму запиту розрахунку та калькулятор цін для збору лідів.',
             ],
           },
@@ -178,7 +178,7 @@ export const CVS_UA: Record<CvVariant, CvDoc> = {
         company: 'HYS Enterprise',
         role: 'Frontend / React Native-розробник',
         period: PERIOD_HYS,
-        bullets: ['Команди з 6–9 осіб; пряме спілкування з міжнародними клієнтами англійською'],
+        bullets: ['Аутсорс; команди з 6–9 осіб; пряме спілкування з міжнародними клієнтами англійською'],
         projects: [
           {
             title: 'Адмін-портал',
@@ -228,7 +228,7 @@ export const CVS_UA: Record<CvVariant, CvDoc> = {
         items: [
           'Supabase',
           'Firebase',
-          'Stripe API',
+          'Strapi',
           'Vercel',
           'GitHub Actions',
           'Git',
