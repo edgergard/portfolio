@@ -66,7 +66,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'React Native / Frontend Developer',
         period: 'Oct 2025 - Oct 2026',
         bullets: [
-          'Outsourcing; 7 mobile and 2 web projects under NDA, all using TypeScript',
+          '7 mobile and 2 web projects under NDA, all using TypeScript',
           'Released 3 apps on the App Store and Google Play and submitted updated builds of 2 other apps for review.',
           'Prepared 10+ pre-sale project estimates; communicated directly with clients, reviewed code and helped onboard developers.',
           'Patched third-party dependencies to resolve bugs blocking development.',
@@ -117,7 +117,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'React Native / Frontend Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
-          'Outsourcing; teams of 6-9; direct communication with international clients in English',
+          'Teams of 6-9; direct communication with international clients in English',
           'Built screens and real-time updates for an mHealth MVP with React Native, Redux Toolkit and NativeWind. The team had a working demo 3 months after I joined.',
           'Built a Next.js admin portal with CRUD and TanStack Query caching, cutting loading states on pages by more than 50%.',
           'Implemented Vue / Pinia B2B interfaces, REST integrations, multilingual support and VeeValidate form validation.',
@@ -171,7 +171,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'Frontend / React Native Developer',
         period: 'Oct 2025 - Oct 2026',
         bullets: [
-          'Outsourcing; 2 web and 7 mobile projects under NDA, all using TypeScript',
+          '2 web and 7 mobile projects under NDA, all using TypeScript',
           'Prepared 10+ pre-sale estimates, including analysis of an exported Base44 codebase.',
           'Communicated directly with clients, reviewed code and helped onboard developers.',
         ],
@@ -208,7 +208,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'Frontend / React Native Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
-          'Outsourcing; teams of 6-9; direct communication with international clients in English',
+          'Teams of 6-9; direct communication with international clients in English',
         ],
         projects: [
           {
