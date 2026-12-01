@@ -22,7 +22,7 @@ const OpenToWork = () => (
 /** Hero facts summary: [label key, figure, unit key]. The About section has the full facts. */
 const FACTS = [
   ['hero_fact_experience', '2.5+', 'fact_experience_unit'],
-  ['fact_apps_label', '5', 'fact_apps_unit'],
+  ['fact_apps_label', '3', 'fact_apps_unit'],
   ['fact_projects_label', PROJECT_COUNT, 'fact_projects_unit'],
   ['fact_english_label', 'C1', 'hero_fact_english_unit'],
 ] as const;
