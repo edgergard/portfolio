@@ -3,17 +3,27 @@
  * Dev-only tool (never imported by the app): records a short muted loop of a live web demo.
  *
  *   node scripts/record-demo.mjs <url> <out-basename> [--seconds 10] [--script <steps.json>]
- *                                [--out-dir public/videos] [--chrome <path>] [--max-mb 2] [--poster]
+ *                                [--out-dir public/videos] [--chrome <path>] [--max-mb 3] [--poster]
+ *                                [--fps 60]
  *
- * Launches headless Chrome over CDP at 1280x800, runs a scripted interaction while capturing
- * Page.startScreencast frames, resamples them onto a constant 25 fps timeline and encodes with
- * ffmpeg-static to <out-dir>/<out-basename>.webm (VP9, CRF ~38) and .mp4 (H.264, CRF ~30), no
- * audio. If a file comes out above --max-mb it is re-encoded at a higher CRF.
+ * Launches headless Chrome over CDP at 1280x800 and renders the scripted interaction frame by
+ * frame on Chrome's virtual clock: before every frame the page's time (timers, rAF, CSS
+ * animations) advances by exactly 1/fps s, the input for that frame (mouse position, scroll
+ * offset, typed character) is applied, and the frame is captured with Page.captureScreenshot.
+ * Every video frame is therefore a distinct, evenly spaced frame however slow the machine or the
+ * screenshot is, so scrolling and hover transitions play back without dropped or repeated frames.
+ * (The previous version sampled Page.startScreencast in real time; headless Chrome delivered it
+ * at ~10-15 fps and the gaps were filled by repeating frames, which looked like stutter.)
+ *
+ * Frames are encoded with ffmpeg-static to <out-dir>/<out-basename>.webm (VP9) and .mp4 (H.264,
+ * faststart), no audio. If a file comes out above --max-mb it is re-encoded at a higher CRF.
+ * The loop lasts until the steps finish, padded with still frames up to --seconds.
  *
  * steps.json is either an array of steps, or { "before": [...], "steps": [...] } where "before"
  * runs ahead of the recording (e.g. waiting for a slow API). Step shapes:
  *   { "wait": 800 }                                  pause (ms)
  *   { "waitFor": "css", "timeout": 30000 }           wait until a selector exists
+ *     (add "offClock": true to wait in real time without recording: a cut instead of a stall)
  *   { "scroll": 600, "ms": 1200 }                    wheel-scroll by N px (negative = up)
  *   { "scrollTo": "css", "ms": 1200 }                wheel-scroll until the element is centred
  *   { "hover": "css", "ms": 500 }                    glide the mouse onto the element
@@ -36,7 +46,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const W = 1280;
 const H = 800;
-const FPS = 25;
 
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
@@ -44,9 +53,10 @@ const flag = (name, fallback) => {
   return i >= 0 ? args.splice(i, 2)[1] : fallback;
 };
 const seconds = Number(flag('seconds', '10'));
+const FPS = Number(flag('fps', '60'));
 const scriptPath = flag('script', '');
 const outDir = flag('out-dir', 'public/videos');
-const maxBytes = Number(flag('max-mb', '2')) * 1024 * 1024;
+const maxBytes = Number(flag('max-mb', '3')) * 1024 * 1024;
 const wantPoster = args.includes('--poster') && Boolean(args.splice(args.indexOf('--poster'), 1));
 const chromePath = flag('chrome', process.env.CHROME_PATH || defaultChrome());
 const [url, base] = args;
@@ -68,12 +78,19 @@ const loadSteps = () => {
   return Array.isArray(json) ? { before: [], steps: json } : { before: json.before ?? [], steps: json.steps ?? [] };
 };
 
+/** Milliseconds of page time -> whole frames (at least one for any non-zero duration). */
+const framesFor = ms => (ms > 0 ? Math.max(1, Math.round((ms * FPS) / 1000)) : 0);
+
 // ---- Chrome + CDP ---------------------------------------------------------------------------
 
 const udd = fs.mkdtempSync(path.join(os.tmpdir(), 'record-demo-'));
 const port = 9500 + Math.floor(Math.random() * 400);
 const chrome = spawn(chromePath, [
   '--headless=new', '--hide-scrollbars', '--no-first-run', '--disable-extensions', '--mute-audio',
+  // Each wheel event then moves the page at once; the eased per-frame deltas below do the smoothing.
+  '--disable-smooth-scrolling',
+  // Paint holding keeps the old page until the new one paints, on a timer the paused clock never fires.
+  '--disable-features=PaintHolding',
   `--user-data-dir=${udd}`, `--remote-debugging-port=${port}`, `--window-size=${W},${H}`, 'about:blank',
 ], { stdio: 'ignore' });
 
@@ -91,8 +108,7 @@ await new Promise((r, j) => { ws.addEventListener('open', r); ws.addEventListene
 
 let nextId = 0;
 const pending = new Map();
-const frames = [];
-let recording = false;
+const listeners = new Map();
 
 ws.addEventListener('message', e => {
   const m = JSON.parse(e.data);
@@ -101,22 +117,60 @@ ws.addEventListener('message', e => {
     pending.delete(m.id);
     m.error ? reject(new Error(`${m.error.message}`)) : resolve(m.result);
   }
-  if (m.method === 'Page.screencastFrame') {
-    const { data, metadata, sessionId } = m.params;
-    if (recording) frames.push({ t: metadata.timestamp, data });
-    send('Page.screencastFrameAck', { sessionId }).catch(() => {});
+  if (m.method && listeners.has(m.method)) {
+    for (const fn of listeners.get(m.method).splice(0)) fn(m.params);
   }
 });
 
-const send = (method, params = {}) =>
+/** Real-time limit for one CDP call on the frame clock before the clock is nudged (see call()). */
+const CALL_TIMEOUT_MS = 8000;
+
+class CallTimeout extends Error {}
+
+const send = (method, params = {}, timeout = 0) =>
   new Promise((resolve, reject) => {
     const id = ++nextId;
     pending.set(id, { resolve, reject });
     ws.send(JSON.stringify({ id, method, params }));
+    if (timeout) {
+      setTimeout(() => {
+        if (!pending.has(id)) return;
+        pending.delete(id);
+        reject(new CallTimeout(`${method} got no reply in ${timeout} ms`));
+      }, timeout);
+    }
   });
 
+let nudges = 0;
+
+/**
+ * send() for calls made while the virtual clock is paused. Right after an SPA route change Chrome
+ * can hold a reply (a screenshot, an evaluate, an input event) until the page gets more time, and
+ * a paused clock never gives it any. On a timeout this lets the clock run freely for a moment of
+ * real time, pauses it again and retries; it gives up after three tries with the method's name.
+ */
+const call = async (method, params = {}) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await send(method, params, CALL_TIMEOUT_MS);
+    } catch (e) {
+      if (!(e instanceof CallTimeout) || attempt >= 3) throw e;
+      nudges++;
+      console.log(`  ! ${e.message}; letting the clock run and retrying (${attempt})`);
+      await send('Emulation.setVirtualTimePolicy', { policy: 'advance' }, CALL_TIMEOUT_MS).catch(() => {});
+      await sleep(400);
+      await send('Emulation.setVirtualTimePolicy', { policy: 'pause' }, CALL_TIMEOUT_MS).catch(() => {});
+    }
+  }
+};
+
+const once = method => new Promise(resolve => {
+  if (!listeners.has(method)) listeners.set(method, []);
+  listeners.get(method).push(resolve);
+});
+
 const evaluate = async expression => {
-  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  const r = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
   if (r.exceptionDetails) throw new Error(`eval failed: ${r.exceptionDetails.exception?.description ?? expression}`);
   return r.result?.value;
 };
@@ -126,6 +180,44 @@ const shutdown = async () => {
   chrome.kill();
   await sleep(400);
   try { fs.rmSync(udd, { recursive: true, force: true }); } catch { /* Chrome may hold files briefly */ }
+};
+
+// ---- Frame clock ----------------------------------------------------------------------------
+
+let frameDir = '';
+let frameCount = 0;
+let stalls = 0;
+let forceUntil = 0;
+
+/** Real-time limit for one frame's virtual-time budget before the clock is forced on. */
+const FRAME_STALL_MS = 5000;
+
+/**
+ * Advances the page's virtual clock by one frame and captures it. Virtual time stands still while
+ * a network fetch is pending, so a slow API shows up as a short hold, not as minutes of spinner.
+ * A request that never settles (a long poll, a stuck navigation) would hold the clock forever, so
+ * after FRAME_STALL_MS of real time the frame is re-run with the plain "advance" policy.
+ */
+const frame = async () => {
+  const advance = async policy => {
+    const expired = once('Emulation.virtualTimeBudgetExpired');
+    await call('Emulation.setVirtualTimePolicy', { policy, budget: 1000 / FPS, maxVirtualTimeTaskStarvationCount: 100 });
+    return Promise.race([expired.then(() => true), sleep(FRAME_STALL_MS).then(() => false)]);
+  };
+  // After a stall, keep the clock running for a second of page time before waiting on fetches again.
+  if (forceUntil > frameCount || !(await advance('pauseIfNetworkFetchesPending'))) {
+    if (forceUntil <= frameCount) {
+      stalls++;
+      forceUntil = frameCount + FPS;
+    }
+    if (!(await advance('advance'))) throw new Error(`virtual clock stalled at frame ${frameCount}`);
+  }
+  const { data } = await call('Page.captureScreenshot', { format: 'png', fromSurface: true, optimizeForSpeed: true });
+  fs.writeFileSync(path.join(frameDir, `f${String(frameCount++).padStart(5, '0')}.png`), Buffer.from(data, 'base64'));
+};
+
+const frames = async n => {
+  for (let i = 0; i < n; i++) await frame();
 };
 
 // ---- Interaction ----------------------------------------------------------------------------
@@ -147,14 +239,12 @@ const centreOf = async (selector, nth = 0, text = '') => {
 
 const ease = k => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 
-/** Calls tick(progress 0..1) on a wall-clock schedule, so slow CDP round trips never stretch it. */
+/** Calls tick(eased progress) once per frame over `ms` of page time, capturing each frame. */
 const animate = async (ms, tick) => {
-  const start = Date.now();
-  for (;;) {
-    const k = Math.min(1, (Date.now() - start) / Math.max(1, ms));
-    await tick(ease(k));
-    if (k >= 1) return;
-    await sleep(16);
+  const n = framesFor(ms) || 1;
+  for (let i = 1; i <= n; i++) {
+    await tick(ease(i / n));
+    await frame();
   }
 };
 
@@ -163,7 +253,7 @@ const glide = (x, y, ms = 500) => {
   return animate(ms, async e => {
     mouse.x = from.x + (x - from.x) * e;
     mouse.y = from.y + (y - from.y) * e;
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mouse.x, y: mouse.y });
+    await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mouse.x, y: mouse.y });
   });
 };
 
@@ -172,21 +262,35 @@ const wheel = (dy, ms = 1000) => {
   return animate(ms, async e => {
     const target = Math.round(dy * e);
     if (target === done) return;
-    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: mouse.x, y: mouse.y, deltaX: 0, deltaY: target - done });
+    await call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: mouse.x, y: mouse.y, deltaX: 0, deltaY: target - done });
     done = target;
   });
 };
 
-const runStep = async step => {
-  if ('wait' in step) return sleep(step.wait);
-  if ('waitFor' in step) {
-    const deadline = Date.now() + (step.timeout ?? 30000);
-    while (!(await evaluate(`!!document.querySelector(${JSON.stringify(step.waitFor)})`))) {
-      if (Date.now() > deadline) throw new Error(`timed out waiting for ${step.waitFor}`);
-      await sleep(250);
+/**
+ * Polls for a selector. On the frame clock each poll is a recorded frame; with `offClock` the
+ * clock runs freely in real time instead and nothing is recorded, so a heavy page load (a full
+ * navigation, a WebGL scene) that never finishes on the paused clock becomes a cut in the loop.
+ */
+const waitForSelector = async (selector, timeout, live, offClock = false) => {
+  const deadline = Date.now() + timeout;
+  if (live && offClock) await call('Emulation.setVirtualTimePolicy', { policy: 'advance' });
+  try {
+    while (!(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`))) {
+      if (Date.now() > deadline) throw new Error(`timed out waiting for ${selector}`);
+      if (live && !offClock) await frame();
+      else await sleep(250);
     }
-    return undefined;
+  } finally {
+    if (live && offClock) await call('Emulation.setVirtualTimePolicy', { policy: 'pause' });
   }
+};
+
+/** `live` steps run on the frame clock and are recorded; the rest ("before") run in real time. */
+const runStep = async (step, live) => {
+  if ('wait' in step) return live ? frames(framesFor(step.wait)) : sleep(step.wait);
+  if ('waitFor' in step) return waitForSelector(step.waitFor, step.timeout ?? 30000, live, step.offClock);
+  if (!live) throw new Error(`only wait/waitFor are supported in "before": ${JSON.stringify(step)}`);
   if ('scroll' in step) return wheel(step.scroll, step.ms);
   if ('scrollTo' in step) {
     const { y } = await centreOf(step.scrollTo, step.nth, step.text);
@@ -199,14 +303,16 @@ const runStep = async step => {
   if ('click' in step) {
     const { x, y } = await centreOf(step.click, step.nth, step.text);
     await glide(x, y, step.ms ?? 450);
-    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
-    await sleep(70);
-    return send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    await call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+    await frames(framesFor(70));
+    await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    return frame();
   }
   if ('type' in step) {
+    const gap = framesFor(step.delay ?? 90);
     for (const ch of step.type) {
-      await send('Input.insertText', { text: ch });
-      await sleep(step.delay ?? 90);
+      await call('Input.insertText', { text: ch });
+      await frames(gap);
     }
     return undefined;
   }
@@ -215,46 +321,41 @@ const runStep = async step => {
     const code = key.length === 1 ? `Key${key.toUpperCase()}` : key;
     const vk = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38 }[key];
     const common = { key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk };
-    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...common, text: key === 'Enter' ? '\r' : undefined });
-    return send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', ...common, text: key === 'Enter' ? '\r' : undefined });
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
+    return frame();
   }
-  if ('eval' in step) return evaluate(step.eval);
-  if ('goto' in step) return send('Page.navigate', { url: step.goto });
+  if ('eval' in step) {
+    await evaluate(step.eval);
+    return frame();
+  }
+  if ('goto' in step) {
+    await call('Page.navigate', { url: step.goto });
+    return frame();
+  }
   throw new Error(`unknown step: ${JSON.stringify(step)}`);
 };
 
 // ---- Encode ---------------------------------------------------------------------------------
 
-/** Lay the irregular screencast frames onto a constant FPS timeline (repeat the latest frame). */
-const writeTimeline = dir => {
-  const t0 = frames[0].t;
-  const total = Math.round(seconds * FPS);
-  let src = 0;
-  for (let i = 0; i < total; i++) {
-    const t = t0 + i / FPS;
-    while (src + 1 < frames.length && frames[src + 1].t <= t) src++;
-    fs.writeFileSync(path.join(dir, `f${String(i).padStart(5, '0')}.jpg`), Buffer.from(frames[src].data, 'base64'));
-  }
-  return total;
-};
-
-const encode = async (dir, out, codec, crf) => {
-  const input = ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(dir, 'f%05d.jpg'), '-an',
+const encode = async (out, codec, crf) => {
+  const input = ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(frameDir, 'f%05d.png'), '-an',
     '-vf', `scale=${W}:${H}:flags=lanczos,format=yuv420p`];
+  const keyint = String(FPS * 2);
   const video = codec === 'webm'
-    ? ['-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-deadline', 'good', '-cpu-used', '2', '-row-mt', '1']
-    : ['-c:v', 'libx264', '-crf', String(crf), '-preset', 'slow', '-profile:v', 'high', '-movflags', '+faststart'];
+    ? ['-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-deadline', 'good', '-cpu-used', '2', '-row-mt', '1', '-g', keyint]
+    : ['-c:v', 'libx264', '-crf', String(crf), '-preset', 'slow', '-profile:v', 'high', '-g', keyint, '-movflags', '+faststart'];
   await run(ffmpegPath, [...input, ...video, '-r', String(FPS), out], { maxBuffer: 1 << 26 });
   return fs.statSync(out).size;
 };
 
-const encodeWithinBudget = async (dir, codec, startCrf, maxCrf) => {
+const encodeWithinBudget = async (codec, startCrf, maxCrf) => {
   const out = path.join(outDir, `${base}.${codec}`);
-  for (let crf = startCrf; ; crf += 4) {
-    const size = await encode(dir, out, codec, crf);
+  for (let crf = startCrf; ; crf += 3) {
+    const size = await encode(out, codec, crf);
     console.log(`  ${path.basename(out)}  crf ${crf}  ${(size / 1024).toFixed(0)} KB`);
     if (size <= maxBytes) return out;
-    if (crf + 4 > maxCrf) throw new Error(`${out} is still above budget at crf ${crf}`);
+    if (crf + 3 > maxCrf) throw new Error(`${out} is still above budget at crf ${crf}`);
   }
 };
 
@@ -268,43 +369,29 @@ try {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   await send('Page.navigate', { url });
   await sleep(1500);
-  for (const step of before) await runStep(step);
+  for (const step of before) await runStep(step, false);
 
-  await send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
-  recording = true;
-  const started = Date.now();
-  let failed;
-  let finished = false;
-  const script = (async () => {
-    for (const step of steps) {
-      await runStep(step);
-      console.log(`  ${((Date.now() - started) / 1000).toFixed(1)}s  ${JSON.stringify(step)}`);
-    }
-    finished = true;
-  })().catch(e => { failed = e; });
-  // Stop at the time budget; if the script finished early, idle out the rest.
-  await Promise.race([script, sleep(seconds * 1000)]);
-  const left = seconds * 1000 - (Date.now() - started);
-  if (left > 0) await sleep(left);
-  recording = false;
-  await send('Page.stopScreencast');
-  if (failed) throw failed;
-  // A loop of a half-run flow (e.g. stuck on loading skeletons) is not a demo: refuse to encode it.
-  if (!finished) throw new Error(`the steps did not finish within ${seconds}s; nothing was written`);
-  if (frames.length < 2) throw new Error('no screencast frames captured');
-
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'record-demo-frames-'));
+  frameDir = fs.mkdtempSync(path.join(os.tmpdir(), 'record-demo-frames-'));
   try {
-    const n = writeTimeline(tmp);
-    console.log(`${base}: ${frames.length} screencast frames -> ${n} frames @ ${FPS} fps`);
+    const started = Date.now();
+    for (const step of steps) {
+      await runStep(step, true);
+      console.log(`  ${(frameCount / FPS).toFixed(2)}s  ${JSON.stringify(step)}`);
+    }
+    const stepFrames = frameCount;
+    await frames(Math.max(0, Math.round(seconds * FPS) - frameCount));
+    console.log(`${base}: ${frameCount} frames @ ${FPS} fps (${(frameCount / FPS).toFixed(1)}s; steps ${(stepFrames / FPS).toFixed(1)}s)`
+      + ` rendered in ${((Date.now() - started) / 1000).toFixed(0)}s${stalls ? `, ${stalls} network stalls forced on` : ''}${nudges ? `, ${nudges} stuck calls nudged` : ''}`);
+    if (frameCount < 2) throw new Error('no frames captured');
+
     fs.mkdirSync(outDir, { recursive: true });
-    await encodeWithinBudget(tmp, 'webm', 38, 54);
-    await encodeWithinBudget(tmp, 'mp4', 30, 42);
+    await encodeWithinBudget('webm', 34, 52);
+    await encodeWithinBudget('mp4', 26, 38);
     // Optional poster from the first frame, matching the loop's opening.
-    if (wantPoster) await run(ffmpegPath, ['-y', '-loglevel', 'error', '-i', path.join(tmp, 'f00000.jpg'), '-q:v', '4',
+    if (wantPoster) await run(ffmpegPath, ['-y', '-loglevel', 'error', '-i', path.join(frameDir, 'f00000.png'), '-q:v', '4',
       path.join(outDir, `${base}.jpg`)]);
   } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.rmSync(frameDir, { recursive: true, force: true });
   }
 } catch (e) {
   console.error(`record-demo failed: ${e.message}`);

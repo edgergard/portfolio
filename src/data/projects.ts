@@ -67,7 +67,7 @@ export const PROJECT_LIST: Project[] = [
     description: "project_desc_pokeapi",
     stack: ["React", "TypeScript", "React Query", "React Hook Form", "Zod", "Three.js", "GSAP"],
     codelink: "https://github.com/edgergard/pokeAPI",
-    demolink: "https://edgergard.github.io/pokeAPI/",
+    demolink: "https://pokeapi-trainer-studio.vercel.app/",
   },
   {
     id: 5,
