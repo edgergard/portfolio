@@ -23,7 +23,18 @@ describe('content data', () => {
       max: 100,
       url: 'https://cert.efset.org/en/oWhPgz',
     });
-    expect(CERTIFICATES[0].parts.map(p => p.value)).toEqual([72, 76]);
+    const efset = CERTIFICATES[0];
+
+    expect(efset.kind === 'score' && efset.parts.map(p => p.value)).toEqual([72, 76]);
+  });
+
+  it('describes the Google AI Fundamentals course certificate', () => {
+    expect(CERTIFICATES[1]).toMatchObject({
+      kind: 'course',
+      issuer: 'Google',
+      name: 'AI Fundamentals',
+      url: 'https://www.coursera.org/account/accomplishments/verify/WIX9E7RFSLCC',
+    });
   });
 
   it('lists the contact profiles, including WhatsApp and both GitHub accounts', () => {
@@ -81,9 +92,11 @@ describe('content data', () => {
       ]),
       ...EDUCATION.flatMap(e => [e.institutionKey, e.programmeKey, e.periodKey, `edu_kind_${e.kind}`]),
       ...CERTIFICATES.flatMap(c => [
-        c.levelNameKey,
+        c.titleKey,
         c.awardedKey,
-        ...c.parts.map(p => p.labelKey),
+        ...(c.kind === 'score'
+          ? [c.levelNameKey, ...c.parts.map(p => p.labelKey)]
+          : [c.platformKey, ...c.topicKeys]),
       ]),
     ];
     const missing = keys.filter(k => !(k in en));
