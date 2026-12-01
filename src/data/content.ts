@@ -5,7 +5,7 @@ export type JobMetric = { valueKey: string; labelKey: string };
 export type Job = {
   id: 'pecode' | 'hys';
   company: string;
-  /** Company line under the role, e.g. "Pecode · Outsourcing · Kyiv". */
+  /** Company line under the role, e.g. "Pecode · Remote (Kyiv)". */
   companyLineKey: string;
   roleKey: string;
   periodKey: string;

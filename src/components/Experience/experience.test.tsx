@@ -33,12 +33,12 @@ describe('Experience job cards', () => {
 
     expect(within(pecode).getByTestId('xp-monogram')).toHaveTextContent('P');
     expect(within(pecode).getByRole('heading', { level: 3 })).toHaveTextContent('React Native / Frontend Developer');
-    expect(within(pecode).getByText('Pecode · Outsourcing · Remote (Kyiv)')).toBeInTheDocument();
+    expect(within(pecode).getByText('Pecode · Remote (Kyiv)')).toBeInTheDocument();
     expect(within(pecode).getByText('Oct 2025 — Oct 2026')).toBeInTheDocument();
     expect(within(pecode).getByText('1 yr')).toBeInTheDocument();
 
     expect(within(hys).getByTestId('xp-monogram')).toHaveTextContent('H');
-    expect(within(hys).getByText('HYS Enterprise · Outsourcing · Remote (Kyiv)')).toBeInTheDocument();
+    expect(within(hys).getByText('HYS Enterprise · Remote (Kyiv)')).toBeInTheDocument();
     expect(within(hys).getByText('Apr 2024 — Oct 2025')).toBeInTheDocument();
     expect(within(hys).getByText('1.5 yrs')).toBeInTheDocument();
   });
@@ -111,7 +111,7 @@ describe('Experience job cards', () => {
     render(<Experience />, 'uk');
     const [pecode, hys] = cards();
 
-    expect(within(pecode).getByText('Pecode · Аутсорс · Віддалено (Київ)')).toBeInTheDocument();
+    expect(within(pecode).getByText('Pecode · Віддалено (Київ)')).toBeInTheDocument();
     expect(within(pecode).getByText('1 рік')).toBeInTheDocument();
     expect(within(pecode).getByText('Що я робив')).toBeInTheDocument();
     expect(within(hys).getByText('1,5 року')).toBeInTheDocument();
