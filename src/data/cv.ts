@@ -96,7 +96,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
             title: 'Two AI image-analysis apps',
             stack: 'React Native CLI, RevenueCat',
             bullets: [
-              'Built one app from scratch and extended the other as the sole mobile developer. Distributed builds via TestFlight and submitted more than 10 updates for App Review across both apps.',
+              'Took over one app from another developer and extended the other as the sole mobile developer. Distributed builds via TestFlight and submitted more than 10 updates for App Review across both apps.',
               'Integrated an ML image-analysis API, authentication, scan history and RevenueCat subscriptions.',
             ],
           },
@@ -114,14 +114,14 @@ export const CVS: Record<CvVariant, CvDoc> = {
       },
       {
         company: 'HYS Enterprise',
-        role: 'Frontend Developer',
+        role: 'React Native / Frontend Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
           'Teams of 6-9; direct communication with international clients in English',
           'Built screens and real-time updates for an mHealth MVP with React Native, Redux Toolkit and NativeWind. The team had a working demo 3 months after I joined.',
-          'Built a Next.js admin portal with CRUD and TanStack Query caching to reuse fetched data and reduce repeated loading states.',
+          'Built a Next.js admin portal with CRUD and TanStack Query caching, cutting loading states on pages by more than 50%.',
           'Implemented Vue / Pinia B2B interfaces, REST integrations, multilingual support and VeeValidate form validation.',
-          'Migrated 70% of the site from Vue to React in 2 months, one month ahead of the original 3-month estimate. Integrated PostHog for diagnosing production issues.',
+          'Migrated 70% of the site from Vue to React in 2 months, one month ahead of the original 3-month estimate. Added PostHog session logging, so finding the cause of user-reported errors took minutes instead of hours.',
         ],
       },
     ],
@@ -205,7 +205,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
       },
       {
         company: 'HYS Enterprise',
-        role: 'Frontend Developer',
+        role: 'Frontend / React Native Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
           'Teams of 6-9; direct communication with international clients in English',
@@ -216,7 +216,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
             stack: 'Next.js, Tailwind CSS, Zustand, TanStack Query',
             bullets: [
               'Built CRUD interfaces for user data management and integrated API-driven data flows.',
-              'Added TanStack Query caching to reuse fetched data and reduce repeated loading states.',
+              'Added TanStack Query caching to reuse fetched data, cutting loading states on pages by more than 50%.',
             ],
           },
           {
@@ -231,7 +231,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
             title: 'Vue-to-React migration',
             stack: 'React, Vite, Redux Toolkit, React Hook Form',
             bullets: [
-              'Migrated 70% of the site from Vue to React in 2 months, one month ahead of the original 3-month estimate. Integrated PostHog to investigate production issues.',
+              'Migrated 70% of the site from Vue to React in 2 months, one month ahead of the original 3-month estimate. Added PostHog session logging, so finding the cause of user-reported errors took minutes instead of hours.',
             ],
           },
           {

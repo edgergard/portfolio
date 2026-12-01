@@ -319,8 +319,8 @@ describe('CvViewSwitch', () => {
     renderCv({ lang: 'uk' });
     const hys = CVS_UA['react-native'].experience.find(j => j.company === 'HYS Enterprise');
 
-    expect(hys?.role).toBe('Frontend-розробник');
-    expect(CVS_UA.frontend.experience.find(j => j.company === 'HYS Enterprise')?.role).toBe(hys?.role);
+    expect(hys?.role).toBe('React Native / Frontend-розробник');
+    expect(CVS_UA.frontend.experience.find(j => j.company === 'HYS Enterprise')?.role).toBe('Frontend / React Native-розробник');
     expect(screen.getAllByText(hys!.role).length).toBeGreaterThan(0);
   });
 

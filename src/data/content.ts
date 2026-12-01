@@ -38,7 +38,7 @@ export const PROJECT_COUNT = '12';
 
 export const FACTS: Fact[] = [
   { labelKey: 'fact_experience_label', value: '2.5+', unitKey: 'fact_experience_unit' },
-  { labelKey: 'fact_apps_label', value: '5', unitKey: 'fact_apps_unit' },
+  { labelKey: 'fact_apps_label', value: '3', unitKey: 'fact_apps_unit' },
   { labelKey: 'fact_projects_label', value: PROJECT_COUNT, unitKey: 'fact_projects_unit' },
   { labelKey: 'fact_english_label', value: 'C1', unitKey: 'fact_english_unit' },
 ];
