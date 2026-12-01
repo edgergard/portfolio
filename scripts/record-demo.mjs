@@ -23,6 +23,7 @@
  * runs ahead of the recording (e.g. waiting for a slow API). Step shapes:
  *   { "wait": 800 }                                  pause (ms)
  *   { "waitFor": "css", "timeout": 30000 }           wait until a selector exists
+ *     (add "offClock": true to wait in real time without recording: a cut instead of a stall)
  *   { "scroll": 600, "ms": 1200 }                    wheel-scroll by N px (negative = up)
  *   { "scrollTo": "css", "ms": 1200 }                wheel-scroll until the element is centred
  *   { "hover": "css", "ms": 500 }                    glide the mouse onto the element
@@ -266,19 +267,29 @@ const wheel = (dy, ms = 1000) => {
   });
 };
 
-const waitForSelector = async (selector, timeout, live) => {
+/**
+ * Polls for a selector. On the frame clock each poll is a recorded frame; with `offClock` the
+ * clock runs freely in real time instead and nothing is recorded, so a heavy page load (a full
+ * navigation, a WebGL scene) that never finishes on the paused clock becomes a cut in the loop.
+ */
+const waitForSelector = async (selector, timeout, live, offClock = false) => {
   const deadline = Date.now() + timeout;
-  while (!(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`))) {
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${selector}`);
-    if (live) await frame();
-    else await sleep(250);
+  if (live && offClock) await call('Emulation.setVirtualTimePolicy', { policy: 'advance' });
+  try {
+    while (!(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`))) {
+      if (Date.now() > deadline) throw new Error(`timed out waiting for ${selector}`);
+      if (live && !offClock) await frame();
+      else await sleep(250);
+    }
+  } finally {
+    if (live && offClock) await call('Emulation.setVirtualTimePolicy', { policy: 'pause' });
   }
 };
 
 /** `live` steps run on the frame clock and are recorded; the rest ("before") run in real time. */
 const runStep = async (step, live) => {
   if ('wait' in step) return live ? frames(framesFor(step.wait)) : sleep(step.wait);
-  if ('waitFor' in step) return waitForSelector(step.waitFor, step.timeout ?? 30000, live);
+  if ('waitFor' in step) return waitForSelector(step.waitFor, step.timeout ?? 30000, live, step.offClock);
   if (!live) throw new Error(`only wait/waitFor are supported in "before": ${JSON.stringify(step)}`);
   if ('scroll' in step) return wheel(step.scroll, step.ms);
   if ('scrollTo' in step) {
