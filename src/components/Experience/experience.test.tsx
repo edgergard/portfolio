@@ -38,7 +38,7 @@ describe('Experience job cards', () => {
     expect(within(pecode).getByText('1 yr')).toBeInTheDocument();
 
     expect(within(hys).getByTestId('xp-monogram')).toHaveTextContent('H');
-    expect(within(hys).getByText('HYS Enterprise · Product teams of 6–9')).toBeInTheDocument();
+    expect(within(hys).getByText('HYS Enterprise · Outsourcing · Remote (Kyiv)')).toBeInTheDocument();
     expect(within(hys).getByText('Apr 2024 — Oct 2025')).toBeInTheDocument();
     expect(within(hys).getByText('1.5 yrs')).toBeInTheDocument();
   });
@@ -93,7 +93,7 @@ describe('Experience job cards', () => {
     expect(within(pecode).getAllByRole('listitem', { hidden: true })).toHaveLength(5);
   });
 
-  it('uses the rewritten HYS bullets: caching, PostHog, migration without a metric', () => {
+  it('uses the rewritten HYS bullets: caching, PostHog and migration with confirmed metrics', () => {
     render(<Experience />);
     const items = within(cards()[1]).getAllByRole('listitem', { hidden: true }).map(li => li.textContent);
 
@@ -102,9 +102,9 @@ describe('Experience job cards', () => {
       'Built a Next.js admin portal for user data; TanStack Query caching cut loading states on pages by more than 50%.',
     );
     expect(items).toContain(
-      'Integrated PostHog analytics from scratch: finding the cause of a production issue went from hours to a few minutes.',
+      'Added PostHog session logging: finding the cause of user-reported errors went from hours to a few minutes.',
     );
-    expect(items).toContain('Migrated a site from Vue to React. Teams of 6–9, international clients, English.');
+    expect(items).toContain('Migrated 70% of a site from Vue to React in 2 months, a month ahead of the estimate. Teams of 6–9, international clients, English.');
   });
 
   it('renders in Ukrainian', () => {
@@ -116,6 +116,6 @@ describe('Experience job cards', () => {
     expect(within(pecode).getByText('Що я робив')).toBeInTheDocument();
     expect(within(hys).getByText('1,5 року')).toBeInTheDocument();
     expect(within(hys).getByText('години → хвилини')).toBeInTheDocument();
-    expect(within(hys).getByText(/PostHog з нуля/)).toBeInTheDocument();
+    expect(within(hys).getByText(/логування сесій у PostHog/)).toBeInTheDocument();
   });
 });

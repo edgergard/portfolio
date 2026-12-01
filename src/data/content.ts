@@ -76,7 +76,7 @@ export const SKILLS: SkillGroup[] = [
     titleKey: 'skills_data',
     items: [
       'Redux Toolkit', 'Zustand', 'Pinia', 'TanStack Query', 'React Hook Form', 'VeeValidate', 'Supabase',
-      'Firebase', 'RevenueCat', 'Stripe API', 'REST',
+      'Firebase', 'RevenueCat', 'Strapi', 'REST',
     ],
   },
   {
