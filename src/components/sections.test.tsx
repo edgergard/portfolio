@@ -129,19 +129,39 @@ describe('Certifications', () => {
     expect(fills[1].style.width).toBe('76%');
   });
 
-  it('links to the certificate in a new tab', () => {
+  it('links to each certificate in a new tab', () => {
     render(<Certifications />);
-    const link = screen.getByRole('link', { name: /View certificate/ });
+    const links = screen.getAllByRole('link', { name: /View certificate/ });
 
-    expect(link).toHaveAttribute('href', 'https://cert.efset.org/en/oWhPgz');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link.getAttribute('rel')).toContain('noreferrer');
+    expect(links.map(l => l.getAttribute('href'))).toEqual([
+      'https://cert.efset.org/en/oWhPgz',
+      'https://www.coursera.org/account/accomplishments/verify/WIX9E7RFSLCC',
+    ]);
+    for (const link of links) {
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.getAttribute('rel')).toContain('noreferrer');
+    }
   });
 
-  it('has no placeholder card', () => {
+  it('renders the Google AI Fundamentals course card with its topics and date', () => {
     render(<Certifications />);
-    expect(screen.getAllByTestId('cert-card')).toHaveLength(1);
-    expect(screen.getByTestId('cert-card')).toHaveClass('wine-edge');
+    const card = screen.getAllByTestId('cert-card')[1];
+
+    expect(within(card).getByRole('heading', { level: 3 })).toHaveTextContent('Google · Course Certificate');
+    expect(within(card).getByText('AI Fundamentals')).toBeInTheDocument();
+    expect(within(card).getAllByTestId('cert-topic')).toHaveLength(4);
+    expect(within(card).getByText('Completed 30 Nov 2026')).toBeInTheDocument();
+    expect(within(card).queryByTestId('cert-bar')).toBeNull();
+  });
+
+  it('renders one card per certificate, no placeholder', () => {
+    render(<Certifications />);
+    const cards = screen.getAllByTestId('cert-card');
+
+    expect(cards).toHaveLength(2);
+    for (const card of cards) {
+      expect(card).toHaveClass('wine-edge');
+    }
   });
 });
 
@@ -166,7 +186,8 @@ describe('home sections in Ukrainian', () => {
     renderWithI18n(<Certifications />, 'uk');
     expect(screen.getByText('Результат')).toBeInTheDocument();
     expect(screen.getByText('Видано 18 лист. 2026')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Переглянути сертифікат/ })).toBeInTheDocument();
+    expect(screen.getByText('Завершено 30 лист. 2026')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Переглянути сертифікат/ })).toHaveLength(2);
   });
 });
 

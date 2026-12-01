@@ -21,17 +21,32 @@ export type Education = {
   programmeKey: string;
   periodKey: string;
 };
-export type Certificate = {
-  id: 'efset';
+type CertificateBase = {
   issuer: string;
+  /** Kind of certificate shown after the issuer, e.g. "English Certificate". */
+  titleKey: string;
+  awardedKey: string;
+  url: string;
+};
+/** A scored test: big level, score out of max and one bar per part (EF SET). */
+export type ScoreCertificate = CertificateBase & {
+  kind: 'score';
+  id: 'efset';
   level: 'C2';
   levelNameKey: string;
   score: number;
   max: number;
   parts: { labelKey: string; value: number }[];
-  awardedKey: string;
-  url: string;
 };
+/** A completed course: its name, where it was taken and the topics it covered. */
+export type CourseCertificate = CertificateBase & {
+  kind: 'course';
+  id: 'google-ai-fundamentals';
+  name: string;
+  platformKey: string;
+  topicKeys: string[];
+};
+export type Certificate = ScoreCertificate | CourseCertificate;
 
 /** Commercial projects: 9 at Pecode (7 mobile, 2 web) + 3 at HYS (mobile app, admin and B2B web) = 8 mobile, 4 web. */
 export const PROJECT_COUNT = '12';
@@ -135,8 +150,10 @@ export const EDUCATION: Education[] = [
 
 export const CERTIFICATES: Certificate[] = [
   {
+    kind: 'score',
     id: 'efset',
     issuer: 'EF SET',
+    titleKey: 'cert_title',
     level: 'C2',
     levelNameKey: 'cert_level_name',
     score: 74,
@@ -147,6 +164,17 @@ export const CERTIFICATES: Certificate[] = [
     ],
     awardedKey: 'cert_awarded',
     url: 'https://cert.efset.org/en/oWhPgz',
+  },
+  {
+    kind: 'course',
+    id: 'google-ai-fundamentals',
+    issuer: 'Google',
+    titleKey: 'cert_google_title',
+    name: 'AI Fundamentals',
+    platformKey: 'cert_google_platform',
+    topicKeys: ['cert_google_topic_genai', 'cert_google_topic_prompting', 'cert_google_topic_responsible', 'cert_google_topic_workflow'],
+    awardedKey: 'cert_google_awarded',
+    url: 'https://www.coursera.org/account/accomplishments/verify/WIX9E7RFSLCC',
   },
 ];
 
