@@ -88,6 +88,8 @@ const chrome = spawn(chromePath, [
   '--headless=new', '--hide-scrollbars', '--no-first-run', '--disable-extensions', '--mute-audio',
   // Each wheel event then moves the page at once; the eased per-frame deltas below do the smoothing.
   '--disable-smooth-scrolling',
+  // Paint holding keeps the old page until the new one paints, on a timer the paused clock never fires.
+  '--disable-features=PaintHolding',
   `--user-data-dir=${udd}`, `--remote-debugging-port=${port}`, `--window-size=${W},${H}`, 'about:blank',
 ], { stdio: 'ignore' });
 
@@ -119,12 +121,47 @@ ws.addEventListener('message', e => {
   }
 });
 
-const send = (method, params = {}) =>
+/** Real-time limit for one CDP call on the frame clock before the clock is nudged (see call()). */
+const CALL_TIMEOUT_MS = 8000;
+
+class CallTimeout extends Error {}
+
+const send = (method, params = {}, timeout = 0) =>
   new Promise((resolve, reject) => {
     const id = ++nextId;
     pending.set(id, { resolve, reject });
     ws.send(JSON.stringify({ id, method, params }));
+    if (timeout) {
+      setTimeout(() => {
+        if (!pending.has(id)) return;
+        pending.delete(id);
+        reject(new CallTimeout(`${method} got no reply in ${timeout} ms`));
+      }, timeout);
+    }
   });
+
+let nudges = 0;
+
+/**
+ * send() for calls made while the virtual clock is paused. Right after an SPA route change Chrome
+ * can hold a reply (a screenshot, an evaluate, an input event) until the page gets more time, and
+ * a paused clock never gives it any. On a timeout this lets the clock run freely for a moment of
+ * real time, pauses it again and retries; it gives up after three tries with the method's name.
+ */
+const call = async (method, params = {}) => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await send(method, params, CALL_TIMEOUT_MS);
+    } catch (e) {
+      if (!(e instanceof CallTimeout) || attempt >= 3) throw e;
+      nudges++;
+      console.log(`  ! ${e.message}; letting the clock run and retrying (${attempt})`);
+      await send('Emulation.setVirtualTimePolicy', { policy: 'advance' }, CALL_TIMEOUT_MS).catch(() => {});
+      await sleep(400);
+      await send('Emulation.setVirtualTimePolicy', { policy: 'pause' }, CALL_TIMEOUT_MS).catch(() => {});
+    }
+  }
+};
 
 const once = method => new Promise(resolve => {
   if (!listeners.has(method)) listeners.set(method, []);
@@ -132,7 +169,7 @@ const once = method => new Promise(resolve => {
 });
 
 const evaluate = async expression => {
-  const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+  const r = await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
   if (r.exceptionDetails) throw new Error(`eval failed: ${r.exceptionDetails.exception?.description ?? expression}`);
   return r.result?.value;
 };
@@ -163,7 +200,7 @@ const FRAME_STALL_MS = 5000;
 const frame = async () => {
   const advance = async policy => {
     const expired = once('Emulation.virtualTimeBudgetExpired');
-    await send('Emulation.setVirtualTimePolicy', { policy, budget: 1000 / FPS, maxVirtualTimeTaskStarvationCount: 100 });
+    await call('Emulation.setVirtualTimePolicy', { policy, budget: 1000 / FPS, maxVirtualTimeTaskStarvationCount: 100 });
     return Promise.race([expired.then(() => true), sleep(FRAME_STALL_MS).then(() => false)]);
   };
   // After a stall, keep the clock running for a second of page time before waiting on fetches again.
@@ -174,7 +211,7 @@ const frame = async () => {
     }
     if (!(await advance('advance'))) throw new Error(`virtual clock stalled at frame ${frameCount}`);
   }
-  const { data } = await send('Page.captureScreenshot', { format: 'png', fromSurface: true, optimizeForSpeed: true });
+  const { data } = await call('Page.captureScreenshot', { format: 'png', fromSurface: true, optimizeForSpeed: true });
   fs.writeFileSync(path.join(frameDir, `f${String(frameCount++).padStart(5, '0')}.png`), Buffer.from(data, 'base64'));
 };
 
@@ -215,7 +252,7 @@ const glide = (x, y, ms = 500) => {
   return animate(ms, async e => {
     mouse.x = from.x + (x - from.x) * e;
     mouse.y = from.y + (y - from.y) * e;
-    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mouse.x, y: mouse.y });
+    await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mouse.x, y: mouse.y });
   });
 };
 
@@ -224,7 +261,7 @@ const wheel = (dy, ms = 1000) => {
   return animate(ms, async e => {
     const target = Math.round(dy * e);
     if (target === done) return;
-    await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: mouse.x, y: mouse.y, deltaX: 0, deltaY: target - done });
+    await call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: mouse.x, y: mouse.y, deltaX: 0, deltaY: target - done });
     done = target;
   });
 };
@@ -255,15 +292,15 @@ const runStep = async (step, live) => {
   if ('click' in step) {
     const { x, y } = await centreOf(step.click, step.nth, step.text);
     await glide(x, y, step.ms ?? 450);
-    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+    await call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
     await frames(framesFor(70));
-    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     return frame();
   }
   if ('type' in step) {
     const gap = framesFor(step.delay ?? 90);
     for (const ch of step.type) {
-      await send('Input.insertText', { text: ch });
+      await call('Input.insertText', { text: ch });
       await frames(gap);
     }
     return undefined;
@@ -273,8 +310,8 @@ const runStep = async (step, live) => {
     const code = key.length === 1 ? `Key${key.toUpperCase()}` : key;
     const vk = { Enter: 13, Escape: 27, Tab: 9, ArrowDown: 40, ArrowUp: 38 }[key];
     const common = { key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk };
-    await send('Input.dispatchKeyEvent', { type: 'keyDown', ...common, text: key === 'Enter' ? '\r' : undefined });
-    await send('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
+    await call('Input.dispatchKeyEvent', { type: 'keyDown', ...common, text: key === 'Enter' ? '\r' : undefined });
+    await call('Input.dispatchKeyEvent', { type: 'keyUp', ...common });
     return frame();
   }
   if ('eval' in step) {
@@ -282,7 +319,7 @@ const runStep = async (step, live) => {
     return frame();
   }
   if ('goto' in step) {
-    await send('Page.navigate', { url: step.goto });
+    await call('Page.navigate', { url: step.goto });
     return frame();
   }
   throw new Error(`unknown step: ${JSON.stringify(step)}`);
@@ -333,7 +370,7 @@ try {
     const stepFrames = frameCount;
     await frames(Math.max(0, Math.round(seconds * FPS) - frameCount));
     console.log(`${base}: ${frameCount} frames @ ${FPS} fps (${(frameCount / FPS).toFixed(1)}s; steps ${(stepFrames / FPS).toFixed(1)}s)`
-      + ` rendered in ${((Date.now() - started) / 1000).toFixed(0)}s${stalls ? `, ${stalls} network stalls forced on` : ''}`);
+      + ` rendered in ${((Date.now() - started) / 1000).toFixed(0)}s${stalls ? `, ${stalls} network stalls forced on` : ''}${nudges ? `, ${nudges} stuck calls nudged` : ''}`);
     if (frameCount < 2) throw new Error('no frames captured');
 
     fs.mkdirSync(outDir, { recursive: true });
