@@ -1,4 +1,5 @@
 {
+  "clock": "js",
   "before": [{ "waitFor": "button" }, { "wait": 1500 }],
   "steps": [
     { "wait": 900 },
@@ -6,7 +7,10 @@
     { "waitFor": "a[href^='/battle']", "timeout": 60000 },
     { "wait": 1800 },
     { "click": "a[href^='/battle']", "text": "Fight", "ms": 600 },
-    { "waitFor": "[aria-label='Arena']", "timeout": 60000, "offClock": true },
-    { "wait": 7000 }
+    { "waitFor": "[aria-label='Arena'][data-phase='playing']", "timeout": 90000, "offClock": true },
+    { "wait": 2500 },
+    { "click": "[aria-label='Battle controls'] button[aria-pressed]", "ms": 500 },
+    { "waitFor": "[aria-label='Arena'][data-phase='result']", "timeout": 120000 },
+    { "wait": 2500 }
   ]
 }
