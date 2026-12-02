@@ -19,7 +19,8 @@
  * faststart), no audio. If a file comes out above --max-mb it is re-encoded at a higher CRF.
  * The loop lasts until the steps finish, padded with still frames up to --seconds.
  *
- * steps.json is either an array of steps, or { "before": [...], "steps": [...] } where "before"
+ * steps.json is either an array of steps, or { "before": [...], "steps": [...], "clock": "js" } where
+ * "clock": "js" swaps Chrome's virtual time for an in-page clock (see PAGE_CLOCK) and "before"
  * runs ahead of the recording (e.g. waiting for a slow API). Step shapes:
  *   { "wait": 800 }                                  pause (ms)
  *   { "waitFor": "css", "timeout": 30000 }           wait until a selector exists
@@ -75,7 +76,9 @@ function defaultChrome() {
 const loadSteps = () => {
   if (!scriptPath) return { before: [], steps: [{ wait: 1500 }, { scroll: 900, ms: 3000 }, { wait: 1500 }, { scroll: -900, ms: 2500 }] };
   const json = JSON.parse(fs.readFileSync(scriptPath, 'utf8'));
-  return Array.isArray(json) ? { before: [], steps: json } : { before: json.before ?? [], steps: json.steps ?? [] };
+  return Array.isArray(json)
+    ? { before: [], steps: json }
+    : { before: json.before ?? [], steps: json.steps ?? [], clock: json.clock };
 };
 
 /** Milliseconds of page time -> whole frames (at least one for any non-zero duration). */
@@ -193,12 +196,116 @@ let forceUntil = 0;
 const FRAME_STALL_MS = 5000;
 
 /**
+ * "js" clock (steps.json "clock": "js"): instead of Chrome's virtual time, a script installed
+ * before any page code replaces timers, requestAnimationFrame, performance.now/Date.now and steps
+ * CSS/Web Animations itself. In "auto" mode it follows real time (page load, "before" steps,
+ * offClock waits); while recording, each frame advances it by exactly 1/fps s. Chrome's own
+ * scheduling, network and workers stay real, so pages that stall on the virtual clock (a WebGL
+ * scene that waits for its assets after a full navigation) keep working.
+ */
+const PAGE_CLOCK = `(() => {
+  if (window.__rec) return;
+  const real = {
+    setTimeout: window.setTimeout.bind(window), raf: window.requestAnimationFrame.bind(window),
+    perfNow: performance.now.bind(performance), dateNow: Date.now,
+  };
+  const t0 = real.perfNow();
+  const d0 = real.dateNow();
+  let now = 0;
+  let auto = true;
+  let lastReal = t0;
+  let nextId = 1;
+  const timers = new Map();
+  let rafs = new Map();
+  const ours = new WeakSet();
+
+  performance.now = () => t0 + now;
+  Date.now = () => Math.floor(d0 + now);
+  const RealDate = Date;
+  window.Date = new Proxy(RealDate, {
+    construct: (target, args) => (args.length ? new target(...args) : new target(d0 + now)),
+    apply: () => new RealDate(d0 + now).toString(),
+  });
+
+  const add = (fn, ms, args, every) => {
+    const id = nextId++;
+    const delay = Math.max(0, Number(ms) || 0);
+    timers.set(id, { at: now + delay, fn, args, every: every ? Math.max(1, delay) : 0 });
+    return id;
+  };
+  const call = (fn, args) => {
+    try { typeof fn === 'function' ? fn(...args) : (0, eval)(String(fn)); }
+    catch (e) { real.setTimeout(() => { throw e; }); }
+  };
+  window.setTimeout = (fn, ms, ...args) => add(fn, ms, args, false);
+  window.setInterval = (fn, ms, ...args) => add(fn, ms, args, true);
+  window.clearTimeout = window.clearInterval = id => { timers.delete(id); };
+  window.requestAnimationFrame = fn => { const id = nextId++; rafs.set(id, fn); return id; };
+  window.cancelAnimationFrame = id => { rafs.delete(id); };
+
+  const stepAnimations = dt => {
+    if (!document.getAnimations) return;
+    for (const a of document.getAnimations()) {
+      if (a.playState === 'paused' && !ours.has(a)) continue;
+      if (a.playState === 'finished') continue;
+      if (!ours.has(a)) { ours.add(a); a.pause(); }
+      try { a.currentTime = (a.currentTime ?? 0) + dt * (a.playbackRate || 1); } catch {}
+    }
+  };
+
+  const advance = dt => {
+    const target = now + dt;
+    for (let guard = 0; guard < 10000; guard++) {
+      let next = null;
+      for (const [id, t] of timers) if (t.at <= target && (!next || t.at < next[1].at)) next = [id, t];
+      if (!next) break;
+      const [id, t] = next;
+      now = Math.max(now, t.at);
+      if (t.every) t.at += t.every; else timers.delete(id);
+      call(t.fn, t.args);
+    }
+    now = target;
+    stepAnimations(dt);
+    const batch = rafs;
+    rafs = new Map();
+    for (const fn of batch.values()) call(fn, [t0 + now]);
+  };
+
+  const follow = () => {
+    const r = real.perfNow();
+    if (auto) advance(r - lastReal);
+    lastReal = r;
+  };
+  const tick = () => { follow(); real.raf(tick); };
+  real.raf(tick);
+  // rAF does not run in hidden or background pages; keep timers alive there too.
+  const heartbeat = () => { if (auto && real.perfNow() - lastReal > 100) follow(); real.setTimeout(heartbeat, 100); };
+  real.setTimeout(heartbeat, 100);
+
+  window.__rec = {
+    advance: dt => { auto = false; advance(dt); lastReal = real.perfNow(); return true; },
+    auto: () => { auto = true; lastReal = real.perfNow(); },
+  };
+})();`;
+
+let clockMode = 'virtual';
+
+/**
  * Advances the page's virtual clock by one frame and captures it. Virtual time stands still while
  * a network fetch is pending, so a slow API shows up as a short hold, not as minutes of spinner.
  * A request that never settles (a long poll, a stuck navigation) would hold the clock forever, so
  * after FRAME_STALL_MS of real time the frame is re-run with the plain "advance" policy.
  */
 const frame = async () => {
+  if (clockMode === 'js') {
+    // The page may be between documents (a full navigation): then only Chrome's time passes.
+    const r = await send('Runtime.evaluate', { expression: `!!(window.__rec && __rec.advance(${1000 / FPS}))`, returnByValue: true }, CALL_TIMEOUT_MS)
+      .catch(() => null);
+    if (!r?.result?.value) await sleep(1000 / FPS);
+    const { data } = await call('Page.captureScreenshot', { format: 'png', fromSurface: true, optimizeForSpeed: true });
+    fs.writeFileSync(path.join(frameDir, `f${String(frameCount++).padStart(5, '0')}.png`), Buffer.from(data, 'base64'));
+    return;
+  }
   const advance = async policy => {
     const expired = once('Emulation.virtualTimeBudgetExpired');
     await call('Emulation.setVirtualTimePolicy', { policy, budget: 1000 / FPS, maxVirtualTimeTaskStarvationCount: 100 });
@@ -274,7 +381,10 @@ const wheel = (dy, ms = 1000) => {
  */
 const waitForSelector = async (selector, timeout, live, offClock = false) => {
   const deadline = Date.now() + timeout;
-  if (live && offClock) await call('Emulation.setVirtualTimePolicy', { policy: 'advance' });
+  const release = () => (clockMode === 'js'
+    ? evaluate('window.__rec && __rec.auto()')
+    : call('Emulation.setVirtualTimePolicy', { policy: 'advance' }));
+  if (live && offClock) await release();
   try {
     while (!(await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`))) {
       if (Date.now() > deadline) throw new Error(`timed out waiting for ${selector}`);
@@ -282,7 +392,8 @@ const waitForSelector = async (selector, timeout, live, offClock = false) => {
       else await sleep(250);
     }
   } finally {
-    if (live && offClock) await call('Emulation.setVirtualTimePolicy', { policy: 'pause' });
+    // The js clock goes back to manual on the next frame by itself.
+    if (live && offClock && clockMode !== 'js') await call('Emulation.setVirtualTimePolicy', { policy: 'pause' });
   }
 };
 
@@ -362,11 +473,13 @@ const encodeWithinBudget = async (codec, startCrf, maxCrf) => {
 // ---- Main -----------------------------------------------------------------------------------
 
 try {
-  const { before, steps } = loadSteps();
+  const { before, steps, clock } = loadSteps();
+  clockMode = clock === 'js' ? 'js' : 'virtual';
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+  if (clockMode === 'js') await send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_CLOCK });
   await send('Page.navigate', { url });
   await sleep(1500);
   for (const step of before) await runStep(step, false);
