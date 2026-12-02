@@ -76,7 +76,7 @@ const DocIcon = () => (
 const Hero = () => (
   <section
     id="hero"
-    className="relative flex flex-col bg-bg text-ink min-[900px]:h-[calc(100svh-72px)] min-[900px]:min-h-[640px]"
+    className="relative flex flex-col bg-bg text-ink min-[900px]:min-h-[max(640px,calc(100svh-72px))]"
   >
     <div className="grid min-h-0 flex-1 grid-cols-1 min-[900px]:grid-cols-[1.05fr_1fr]">
       <div className="flex flex-col justify-center px-6 pb-10 pt-8 min-[900px]:py-8 min-[900px]:pl-10 min-[900px]:pr-12">
