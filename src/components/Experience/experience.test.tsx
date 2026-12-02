@@ -104,7 +104,7 @@ describe('Experience job cards', () => {
     expect(items).toContain(
       'Added PostHog session logging: finding the cause of user-reported errors went from hours to a few minutes.',
     );
-    expect(items).toContain('Migrated 70% of a site from Vue to React in 2 months, a month ahead of the estimate. Teams of 6–9, international clients, English.');
+    expect(items).toContain('Migrated 70% of a site from Vue to React in 2 months, a month ahead of the estimate. Worked in cross-functional teams of up to 9 people and collaborated directly with international clients in English.');
   });
 
   it('renders in Ukrainian', () => {

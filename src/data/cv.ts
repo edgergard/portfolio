@@ -117,7 +117,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'React Native / Frontend Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
-          'Teams of 6-9; direct communication with international clients in English',
+          'Worked in cross-functional teams of up to 9 people and collaborated directly with international clients in English.',
           'Built screens and real-time updates for an mHealth MVP with React Native, Redux Toolkit and NativeWind. The team had a working demo 3 months after I joined.',
           'Built a Next.js admin portal with CRUD and TanStack Query caching, cutting loading states on pages by more than 50%.',
           'Implemented Vue / Pinia B2B interfaces, REST integrations, multilingual support and VeeValidate form validation.',
@@ -208,7 +208,7 @@ export const CVS: Record<CvVariant, CvDoc> = {
         role: 'Frontend / React Native Developer',
         period: 'Apr 2024 - Oct 2025',
         bullets: [
-          'Teams of 6-9; direct communication with international clients in English',
+          'Worked in cross-functional teams of up to 9 people and collaborated directly with international clients in English.',
         ],
         projects: [
           {
