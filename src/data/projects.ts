@@ -3,6 +3,7 @@ import {
   GadgetLuxe,
   BAndQ,
   Todo,
+  NightShiftReels,
 } from '../images';
 
 /** Recorded loops (scripts/record-demo.mjs) live in public/videos, served from the site root. */
@@ -15,6 +16,18 @@ const demo = (slug: string) => ({
 });
 
 export const PROJECT_LIST: Project[] = [
+  {
+    id: 7,
+    name: "Night Shift Reels",
+    type: 'web',
+    year: 2026,
+    category: "Game",
+    poster: NightShiftReels,
+    description: "project_desc_reels",
+    stack: ["TypeScript", "PixiJS", "GSAP", "Vite", "Vitest"],
+    codelink: "https://github.com/edgergard/night-shift-reels",
+    demolink: "https://edgergard.github.io/night-shift-reels/",
+  },
   {
     id: 1,
     name: "Gadget Luxe",

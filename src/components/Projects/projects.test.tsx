@@ -57,7 +57,7 @@ const intersect = (ratio: number) =>
     }
   });
 
-const base = PROJECT_LIST[0];
+const base = PROJECT_LIST.find(p => p.name === 'Gadget Luxe')!;
 
 const withVideo: Project = {
   ...base,
@@ -210,7 +210,7 @@ describe('Projects section', () => {
     renderSection();
     const cta = screen.getByTestId('archive-cta');
 
-    expect(cta).toHaveTextContent('Archive · 2023 — 2024');
+    expect(cta).toHaveTextContent('Archive · 2023 — 2026');
     expect(cta).toHaveTextContent(`See all ${PROJECT_LIST.length} projects`);
     expect(cta.querySelectorAll('img')).toHaveLength(3);
     expect(cta).toHaveClass('backdrop-blur-[14px]');

@@ -9,6 +9,7 @@
   "toast_sent_text": "Thanks, I’ll reply within a day.",
   "toast_error_label": "Not sent",
   "toast_error_text": "Something went wrong. Try again or message me on Telegram.",
+  "project_desc_reels": "A three-reel browser slot game on PixiJS and GSAP: reels stop exactly on the result, with neon win effects and a reduced-motion mode.",
   "project_desc_gadget": "An online phone store with full-stack capabilities.",
   "project_desc_weather": "Forecasts with city search, saved places, °C/°F and an interactive globe.",
   "project_desc_rick": "Search and filter 800+ characters, detail pages with episode history and CSV export.",
