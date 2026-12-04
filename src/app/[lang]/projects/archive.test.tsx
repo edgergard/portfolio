@@ -29,22 +29,22 @@ describe('ArchivePage', () => {
     expect(within(crumbs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('heading', { level: 1, name: 'All projects' })).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getAllByTestId('archive-row')).toHaveLength(PROJECT_LIST.length);
-    expect(PROJECT_LIST).toHaveLength(6);
+    expect(PROJECT_LIST).toHaveLength(7);
   });
 
   it('shows counted filter buttons with aria-pressed and no Commercial filter', () => {
     renderPage();
-    expect(screen.getByRole('button', { name: 'All · 6' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'All · 7' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Mobile · 0' })).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'Web · 6' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Web · 7' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('button', { name: /commercial/i })).toBeNull();
   });
 
-  it('Web keeps 6 rows; Mobile shows the empty state instead of a blank table', () => {
+  it('Web keeps 7 rows; Mobile shows the empty state instead of a blank table', () => {
     renderPage();
-    fireEvent.click(screen.getByRole('button', { name: 'Web · 6' }));
-    expect(screen.getByRole('button', { name: 'Web · 6' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getAllByTestId('archive-row')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: 'Web · 7' }));
+    expect(screen.getByRole('button', { name: 'Web · 7' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getAllByTestId('archive-row')).toHaveLength(7);
 
     fireEvent.click(screen.getByRole('button', { name: 'Mobile · 0' }));
     expect(screen.queryAllByTestId('archive-row')).toHaveLength(0);
