@@ -104,7 +104,7 @@ describe('Projects section', () => {
     const rows = screen.getAllByTestId('project-row');
 
     expect(rows).toHaveLength(3);
-    expect(featuredProjects().map(p => p.name)).toEqual(['Pokemon Trainer', 'Vue Weather App', 'Rick and Morty API app']);
+    expect(featuredProjects().map(p => p.name)).toEqual(['reflect', 'Pokemon Trainer', 'Vue Weather App']);
     expect(rows.map(r => within(r).getByRole('heading', { level: 3 }).textContent)).toEqual(
       featuredProjects().map(p => p.name),
     );
@@ -142,7 +142,7 @@ describe('Projects section', () => {
     renderSection();
     const [first] = screen.getAllByTestId('project-row');
 
-    expect(within(first).getByText('01 — Web · 2024')).toBeInTheDocument();
+    expect(within(first).getByText('01 — Web · 2026')).toBeInTheDocument();
   });
 
   it('renders Live and Code links from the data', () => {
@@ -166,10 +166,10 @@ describe('Projects section', () => {
     // Served from public/videos at the site root; the poster frame stays a plain URL.
     const base = '/';
 
-    expect(sourcesOf(rows[0])).toEqual([`${base}videos/pokemon.webm`, `${base}videos/pokemon.mp4`]);
-    expect(sourcesOf(rows[1])).toEqual([`${base}videos/weather.webm`, `${base}videos/weather.mp4`]);
-    expect(sourcesOf(rows[2])).toEqual([`${base}videos/rick-and-morty.webm`, `${base}videos/rick-and-morty.mp4`]);
-    expect(rows[1].querySelector('img')).toHaveAttribute('src', `${base}videos/weather.jpg`);
+    expect(sourcesOf(rows[0])).toEqual([`${base}videos/reflect.webm`, `${base}videos/reflect.mp4`]);
+    expect(sourcesOf(rows[1])).toEqual([`${base}videos/pokemon.webm`, `${base}videos/pokemon.mp4`]);
+    expect(sourcesOf(rows[2])).toEqual([`${base}videos/weather.webm`, `${base}videos/weather.mp4`]);
+    expect(rows[2].querySelector('img')).toHaveAttribute('src', `${base}videos/weather.jpg`);
   });
 
   it('gives the media the same column width in every row, whichever side it sits on', () => {
@@ -220,7 +220,7 @@ describe('Projects section', () => {
     renderSection('uk');
 
     expect(screen.getByRole('link', { name: `Усі проєкти · Архів (${PROJECT_LIST.length})` })).toBeInTheDocument();
-    expect(screen.getByText('01 — Веб · 2024')).toBeInTheDocument();
+    expect(screen.getByText('01 — Веб · 2026')).toBeInTheDocument();
   });
 });
 

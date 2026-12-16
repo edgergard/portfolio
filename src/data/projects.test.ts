@@ -2,15 +2,15 @@ import { describe, it, expect } from 'vitest';
 import { PROJECT_LIST, featuredProjects } from './projects';
 
 describe('projects data model', () => {
-  it('lists all seven projects', () => {
-    expect(PROJECT_LIST.length).toBe(7);
+  it('lists all eight projects', () => {
+    expect(PROJECT_LIST.length).toBe(8);
   });
 
   it('featuredProjects returns the 3 featured in order', () => {
     expect(featuredProjects().map((p) => p.name)).toEqual([
+      'reflect',
       'Pokemon Trainer',
       'Vue Weather App',
-      'Rick and Morty API app',
     ]);
   });
 
