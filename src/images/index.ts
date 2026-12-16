@@ -5,6 +5,7 @@ import BAndQ from './B&Q.webp';
 import Todo from './Todo.webp';
 import VueWeatherApp from './VueWeatherApp.webp';
 import NightShiftReels from './NightShiftReels.webp';
+import Reflect from './Reflect.webp';
 
 export {
   GadgetLuxe,
@@ -14,4 +15,5 @@ export {
   Todo,
   VueWeatherApp,
   NightShiftReels,
+  Reflect,
 };

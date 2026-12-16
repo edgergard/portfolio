@@ -4,6 +4,7 @@ import {
   BAndQ,
   Todo,
   NightShiftReels,
+  Reflect,
 } from '../images';
 
 /** Recorded loops (scripts/record-demo.mjs) live in public/videos, served from the site root. */
@@ -16,6 +17,18 @@ const demo = (slug: string) => ({
 });
 
 export const PROJECT_LIST: Project[] = [
+  {
+    id: 8,
+    name: "reflect",
+    type: 'web',
+    year: 2026,
+    category: "AI",
+    poster: Reflect,
+    description: "project_desc_reflect",
+    stack: ["Next.js", "TypeScript", "AI SDK", "Claude API", "Zod", "Mermaid"],
+    codelink: "https://github.com/edgelordxd/reflect",
+    demolink: "https://reflect-kohl.vercel.app/",
+  },
   {
     id: 7,
     name: "Night Shift Reels",
