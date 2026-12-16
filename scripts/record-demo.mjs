@@ -401,7 +401,9 @@ const waitForSelector = async (selector, timeout, live, offClock = false) => {
 const runStep = async (step, live) => {
   if ('wait' in step) return live ? frames(framesFor(step.wait)) : sleep(step.wait);
   if ('waitFor' in step) return waitForSelector(step.waitFor, step.timeout ?? 30000, live, step.offClock);
-  if (!live) throw new Error(`only wait/waitFor are supported in "before": ${JSON.stringify(step)}`);
+  // "before" may also run JS, e.g. to seed localStorage and reload so the loop skips a first-visit intro.
+  if (!live && 'eval' in step) return evaluate(step.eval);
+  if (!live) throw new Error(`only wait/waitFor/eval are supported in "before": ${JSON.stringify(step)}`);
   if ('scroll' in step) return wheel(step.scroll, step.ms);
   if ('scrollTo' in step) {
     const { y } = await centreOf(step.scrollTo, step.nth, step.text);
