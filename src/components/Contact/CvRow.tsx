@@ -27,7 +27,7 @@ const CvRow = () => {
     <li className={ROW.replace('group ', '')}>
       <Tile><DocumentIcon /></Tile>
       <span className="grid min-w-0 flex-1 gap-1.5">
-        <span className="text-[17px] leading-snug text-white">{t('contact_cv_name')}</span>
+        <span className="text-[17px] leading-snug text-ink">{t('contact_cv_name')}</span>
         <span className="flex flex-wrap gap-2">
           {CVS.map(cv => (
             <a
@@ -36,13 +36,13 @@ const CvRow = () => {
               download
               aria-label={`${t(cv.key)}, ${t('contact_cv_pdf')}`}
               className={
-                'inline-flex items-center gap-1.5 rounded-full border border-white/25 px-3 py-1 font-mono '
-                + `text-[13px] text-white/90 transition-colors hover:border-white hover:bg-white/10 hover:text-white ${FOCUS}`
+                'inline-flex items-center gap-1.5 rounded-full border border-ink/25 px-3 py-1 font-mono '
+                + `text-[13px] text-ink-2 transition-colors hover:border-ink hover:bg-ink/10 hover:text-ink ${FOCUS}`
               }
             >
               <ArrowDownIcon />
               {t(cv.shortKey)}
-              <span className="text-white/60">{t('contact_cv_pdf')}</span>
+              <span className="text-muted">{t('contact_cv_pdf')}</span>
             </a>
           ))}
         </span>
@@ -51,7 +51,7 @@ const CvRow = () => {
         href={localeHref(lang, '/cv/react-native')}
         prefetch={false}
         aria-label={t('btn_view_cv')}
-        className={`${CIRCLE} ${FOCUS} hover:border-white hover:bg-white/10`}
+        className={`${CIRCLE} ${FOCUS} hover:border-ink hover:bg-ink/10`}
       >
         <ArrowUpRightIcon />
       </Link>

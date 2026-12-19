@@ -1,14 +1,15 @@
 # Oleksandr Bryksin — portfolio
 
-Personal site of a React Native & frontend developer: a dark single page (hero with a
-real-time three.js torus knot, About, Experience, Certifications, Selected work, Contact),
+Personal site of a React Native & frontend developer in a liquid glass style: a light single
+page with a calm dark theme (hero with a refracting glass lens, About, Experience,
+Certifications, Selected work, Contact),
 a projects archive at `/projects`, and CV pages at `/cv/react-native` and `/cv/frontend`
 (web view by default, PDF with `?view=pdf`). English at `/`, Ukrainian under `/uk`.
 
 ## Stack
 
 Next.js 16 (App Router, every page prerendered), React 19, TypeScript, Tailwind CSS 3,
-motion, three.js with @react-three/fiber, react-hook-form + zod, Resend, Vercel Speed
+motion, react-hook-form + zod, Resend, Vercel Speed
 Insights. Tests: Vitest and Testing Library on jsdom.
 
 ## Setup
@@ -46,9 +47,9 @@ above in the project's environment settings, and every push builds and deploys
 
 - The language is chosen by the URL; the `lang` cookie remembers a switch, so a visitor who
   picked Ukrainian is redirected from `/` to `/uk` (`src/proxy.ts`).
-- The 3D scene is lazy-loaded and mounted once the page is idle; without WebGL a CSS
-  gradient is shown instead. With `prefers-reduced-motion` the scene and the wine fills keep
-  moving at a gentler pace (pointer tilt still works); nothing freezes.
+- Glass surfaces are plain CSS (`.glass`, `.glass-soft`, `.btn-solid` in `styles.css`). The hero
+  lens bends its backdrop through an SVG `feDisplacementMap` in Chromium; Safari and Firefox
+  show the same lens as frosted glass. Under `prefers-reduced-motion` the lens orb stops turning.
 - CV PDFs live in `public/cv/`; the contact form posts to `src/app/api/contact/route.ts`, which mails
   `CONTACT_TO_EMAIL` through Resend.
 - Dev tools in `scripts/`: `og-image.mjs` (link-preview image, from a running

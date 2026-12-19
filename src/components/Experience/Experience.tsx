@@ -2,25 +2,24 @@ import { EDUCATION, JOBS, type Job } from '../../data/content';
 import { T } from '@/lib/i18n-client';
 import Reveal from '../layout/Reveal';
 import Section from '../layout/Section';
-import WineCanvas from '../ui/WineCanvas';
-import WineBadge from '../ui/WineBadge';
+import Badge from '../ui/Badge';
 import { SkillsHeading } from '../About/SkillsList';
 import EducationCard, { EDU_CARD_FRAME } from './EducationCard';
 
-/** Metric tile surface: the live Wine shader over the CSS wine-flow fill (no hover lift: not interactive). */
-const WINE_FILL = 'bg-wine-flow hover:filter-none border';
+/** Metric tile surface: a small piece of liquid glass (styles.css .glass-soft). */
+const TILE = 'glass-soft';
 
 /**
- * One job inside the .wine-edge frame: monogram, role and company line, period and duration;
+ * One job in a glass card: monogram, role and company line, period and duration;
  * three metric tiles; the bullets in a native "What I did" disclosure; the stack as badges.
  */
 const JobCard = ({ job }: { job: Job }) => (
-  <div className="rounded-[19px] bg-[linear-gradient(160deg,rgb(var(--c-surface)),rgb(var(--c-bg))_70%)] p-5 min-[640px]:p-[30px]">
+  <div className="p-5 min-[640px]:p-[30px]">
     <div className="mb-[22px] grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 min-[640px]:grid-cols-[auto_1fr_auto] min-[640px]:gap-x-5">
       <div
         aria-hidden
         data-testid="xp-monogram"
-        className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-[linear-gradient(140deg,#8B1426,#3E0712)] text-[20px] font-semibold text-white min-[640px]:h-14 min-[640px]:w-14 min-[640px]:text-[22px]"
+        className="btn-solid grid h-12 w-12 place-items-center rounded-2xl text-[20px] font-semibold text-bg min-[640px]:h-14 min-[640px]:w-14 min-[640px]:text-[22px]"
       >
         {job.company[0]}
       </div>
@@ -36,12 +35,11 @@ const JobCard = ({ job }: { job: Job }) => (
 
     <div className="mb-[22px] grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
       {job.metrics.map(m => (
-        <div key={m.valueKey} data-testid="xp-metric" className={`${WINE_FILL} rounded-[14px] border-white/[.12] p-4`}>
-          <WineCanvas />
-          <b className="block text-[26px] font-medium leading-tight tracking-[-0.03em] text-white min-[1100px]:text-[30px]">
+        <div key={m.valueKey} data-testid="xp-metric" className={`${TILE} rounded-[18px] p-4`}>
+          <b className="block text-[26px] font-medium leading-tight tracking-[-0.03em] text-ink min-[1100px]:text-[30px]">
             <T k={m.valueKey} />
           </b>
-          <span className="text-[13px] leading-snug text-white/[.88]"><T k={m.labelKey} /></span>
+          <span className="text-[13px] leading-snug text-ink-2"><T k={m.labelKey} /></span>
         </div>
       ))}
     </div>
@@ -49,13 +47,13 @@ const JobCard = ({ job }: { job: Job }) => (
     <details open className="group">
       <summary className="mb-3.5 mt-1.5 inline-flex cursor-pointer list-none items-center gap-1.5 font-mono text-xs uppercase tracking-[.07em] text-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink [&::-webkit-details-marker]:hidden">
         <T k="xp_details_summary" />
-        <span aria-hidden className="text-[#D0213F] transition-transform duration-200 group-open:rotate-180">↓</span>
+        <span aria-hidden className="text-accent transition-transform duration-200 group-open:rotate-180">↓</span>
       </summary>
       <ul className="grid max-w-[72ch] list-none gap-[9px] text-[15.5px] leading-6 text-soft-2">
         {job.bulletKeys.map(key => (
           <li
             key={key}
-            className="relative pl-5 before:absolute before:left-0.5 before:top-[11px] before:h-px before:w-2 before:bg-[#D0213F] before:content-['']"
+            className="relative pl-5 before:absolute before:left-0.5 before:top-[11px] before:h-px before:w-2 before:bg-accent before:content-['']"
           >
             <T k={key} />
           </li>
@@ -65,7 +63,7 @@ const JobCard = ({ job }: { job: Job }) => (
 
     <div className="mt-5 flex flex-wrap gap-1.5 border-t border-line pt-[18px]">
       {job.stack.map(tag => (
-        <WineBadge key={tag} data-testid="xp-badge">{tag}</WineBadge>
+        <Badge key={tag} data-testid="xp-badge">{tag}</Badge>
       ))}
     </div>
   </div>
@@ -76,7 +74,7 @@ const Experience = () => (
   <Section id="experience" index={2} labelKey="section_experience">
     <div className="grid gap-[22px]">
       {JOBS.map(job => (
-        <Reveal key={job.id} testId="xp-card" className="wine-edge">
+        <Reveal key={job.id} testId="xp-card" className="glass rounded-[28px]">
           <JobCard job={job} />
         </Reveal>
       ))}

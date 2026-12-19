@@ -10,7 +10,7 @@ const ArchiveBreadcrumb = () => {
   const lang = useLang();
 
   return (
-    <nav aria-label={t('archive_breadcrumb_label')} className="font-mono uppercase mb-7 text-xs tracking-[.06em] text-white/75">
+    <nav aria-label={t('archive_breadcrumb_label')} className="font-mono uppercase mb-7 text-xs tracking-[.06em] text-muted">
       <Link href={localeHref(lang, '/')} prefetch={false} className="transition-colors hover:text-ink">{t('archive_crumb_home')}</Link>
       {' / '}
       <b className="font-medium text-ink" aria-current="page">{t('archive_crumb_archive')}</b>

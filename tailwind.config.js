@@ -5,7 +5,7 @@ export default {
   theme: {
     extend: {
       // Theme colours are CSS variables (RGB channels, so /alpha works), set per theme in
-      // styles.css: dark by default, [data-theme="light"] for the light theme.
+      // styles.css: light by default, [data-theme="dark"] for the dark theme.
       colors: {
         bg: v('bg'),
         ink: v('ink'),
@@ -21,9 +21,8 @@ export default {
         'soft-3': v('soft-3'),
         rose: v('rose'),
         open: v('open'),
-        wine: '#8B1426',
-        'wine-2': '#B3122E',
-        'wine-3': '#D0213F',
+        // The one quiet accent (styles.css --c-accent): index numbers, small dashes, underlines.
+        accent: v('accent'),
         rule: v('rule'),
       },
       fontFamily: {

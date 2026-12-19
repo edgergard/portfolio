@@ -3,7 +3,6 @@ import { CERTIFICATES, type CourseCertificate, type ScoreCertificate } from '../
 import { T } from '@/lib/i18n-client';
 import Reveal from '../layout/Reveal';
 import Section from '../layout/Section';
-import WineCanvas from '../ui/WineCanvas';
 
 /** Score, big level and one bar per part (EF SET). */
 const ScoreBody = ({ cert }: { cert: ScoreCertificate }) => (
@@ -21,14 +20,12 @@ const ScoreBody = ({ cert }: { cert: ScoreCertificate }) => (
           className="grid grid-cols-[90px_1fr_36px] items-center gap-3.5 text-sm leading-[normal] text-ink-2"
         >
           <span><T k={part.labelKey} /></span>
-          <i data-testid="cert-bar" className="relative block h-2 overflow-hidden rounded-full bg-line">
+          <i data-testid="cert-bar" className="relative block h-2 overflow-hidden rounded-full bg-ink/[.08]">
             <span
               data-testid="cert-bar-fill"
               style={{ width: `${(part.value / cert.max) * 100}%` } as CSSProperties}
-              className="cert-fill bg-wine-flow absolute inset-y-0 left-0 block rounded-full shadow-[0_0_12px_rgba(208,33,63,.45)] brightness-[1.7] saturate-[1.2] hover:filter-none"
-            >
-              <WineCanvas />
-            </span>
+              className="cert-fill absolute inset-y-0 left-0 block rounded-full bg-[linear-gradient(90deg,#d98a9a,#c7b8f0,#9fb6e8)]"
+            />
           </i>
           <em className="text-right font-mono text-xs not-italic text-ink">{part.value}</em>
         </div>
@@ -51,7 +48,7 @@ const CourseBody = ({ cert }: { cert: CourseCertificate }) => (
         <li
           key={k}
           data-testid="cert-topic"
-          className="rounded-full border border-line px-3 py-1.5 font-mono text-[11px] tracking-[.02em] text-ink-2"
+          className="glass-soft rounded-full px-3 py-1.5 font-mono text-[11px] tracking-[.02em] text-ink-2"
         >
           <T k={k} />
         </li>
@@ -60,13 +57,13 @@ const CourseBody = ({ cert }: { cert: CourseCertificate }) => (
   </>
 );
 
-/** The Certifications section. Server Component: text comes from <T>, the bar fills' Wine layer is client. */
+/** The Certifications section. Server Component: text comes from <T>. */
 const Certifications = () => (
   <Section id="certifications" index={4} labelKey="section_certifications">
     <div className="grid grid-cols-1 gap-6 min-[900px]:grid-cols-2">
       {CERTIFICATES.map(cert => (
-        <Reveal key={cert.id} testId="cert-card" className="wine-edge flex">
-          <div className="grid flex-1 grid-rows-[auto_auto_1fr_auto] gap-7 rounded-[19px] bg-[linear-gradient(160deg,rgb(var(--c-surface))_0%,rgb(var(--c-bg))_60%)] p-8">
+        <Reveal key={cert.id} testId="cert-card" className="glass flex rounded-[28px]">
+          <div className="grid flex-1 grid-rows-[auto_auto_1fr_auto] gap-7 p-8">
             <div className="flex items-start justify-between gap-4">
               <h3 className="font-mono text-xs font-normal uppercase tracking-[.08em] text-muted">
                 {cert.issuer} · <T k={cert.titleKey} />
@@ -88,7 +85,7 @@ const Certifications = () => (
                 href={cert.url}
                 target="_blank"
                 rel="noreferrer"
-                className="whitespace-nowrap border-b border-wine pb-[3px] text-sm font-medium"
+                className="whitespace-nowrap border-b border-accent pb-[3px] text-sm font-medium"
               >
                 <T k="cert_view" /> <span aria-hidden>↗</span>
               </a>

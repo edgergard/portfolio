@@ -15,20 +15,20 @@ describe('THEME_SCRIPT (pre-paint theme)', () => {
   });
 
   it('uses the saved localStorage choice', () => {
-    localStorage.setItem('theme', 'light');
-    run();
-    expect(document.documentElement.dataset.theme).toBe('light');
-  });
-
-  it('defaults to dark when nothing is stored', () => {
+    localStorage.setItem('theme', 'dark');
     run();
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
 
-  it('falls back to the theme cookie when localStorage is empty', () => {
-    document.cookie = 'theme=light';
+  it('defaults to light when nothing is stored', () => {
     run();
     expect(document.documentElement.dataset.theme).toBe('light');
+  });
+
+  it('falls back to the theme cookie when localStorage is empty', () => {
+    document.cookie = 'theme=dark';
+    run();
+    expect(document.documentElement.dataset.theme).toBe('dark');
   });
 
   it('prefers localStorage over the cookie', () => {

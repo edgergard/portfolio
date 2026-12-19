@@ -10,7 +10,7 @@ type Props = { label: ReactNode; title: ReactNode; text: ReactNode; action: Reac
 const NotFoundView = ({ label, title, text, action }: Props) => (
   <div className={`${COLUMN} flex min-h-screen flex-col items-start justify-center py-28`}>
     <p className="mb-6 flex items-center gap-3 font-mono text-[13px] uppercase tracking-[.08em] text-ink-2">
-      <b className="font-medium text-wine-2">404</b>
+      <b className="font-medium text-accent">404</b>
       <i aria-hidden className="inline-block h-px w-6 bg-rule" />
       <span>{label}</span>
     </p>

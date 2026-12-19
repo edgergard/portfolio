@@ -48,11 +48,11 @@ export default async function RootLayout({
   const dict = await getDictionary(lang);
 
   return (
-    <html lang={lang === 'uk' ? 'uk' : 'en'} data-theme="dark" suppressHydrationWarning>
+    <html lang={lang === 'uk' ? 'uk' : 'en'} data-theme="light" suppressHydrationWarning>
       <head>
         {/* Theme before first paint; it may change data-theme, hence suppressHydrationWarning. */}
         {/* Before the theme script, which switches it to the light colour when needed. */}
-        <meta name="theme-color" content={THEME_COLORS.dark} />
+        <meta name="theme-color" content={THEME_COLORS.light} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: DEBUG_SCRIPT }} />
         {/* Fonts are @font-face rules in styles.css; only the latin subsets are needed up front. */}
@@ -62,7 +62,7 @@ export default async function RootLayout({
       <body>
         <I18nProvider lang={lang} dict={dict}>
           <Header />
-          <main className="min-h-screen bg-bg">{children}</main>
+          <main className="min-h-screen">{children}</main>
           <Footer />
           <PageScrollbar />
         </I18nProvider>

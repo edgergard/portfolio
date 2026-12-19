@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-/** The .wine-edge frame classes for an education card wrapper (the frame paints the 1px edge). */
-export const EDU_CARD_FRAME = 'wine-edge flex';
+/** The glass card classes for an education card wrapper. */
+export const EDU_CARD_FRAME = 'glass flex rounded-[28px]';
 
 type Props = {
   kind: ReactNode;
@@ -16,7 +16,7 @@ type Props = {
  * Wrap it in an element with EDU_CARD_FRAME. Used by the home Experience section and the web CV.
  */
 const EducationCard = ({ kind, period, institution, programme, programmeLabel }: Props) => (
-  <div className="flex flex-1 flex-col gap-6 rounded-[19px] bg-[linear-gradient(200deg,rgb(var(--c-surface-2))_0%,rgb(var(--c-bg))_65%)] p-7">
+  <div className="flex flex-1 flex-col gap-6 p-7">
     <span className="font-mono text-xs uppercase tracking-[.08em] text-soft-3">{kind}</span>
     <div className="text-[34px] font-medium leading-none tracking-[-0.04em] text-ink min-[860px]:text-[30px] min-[1100px]:text-[36px]">
       {period}

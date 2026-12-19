@@ -90,7 +90,7 @@ describe('PageScrollbar', () => {
     expect(rail).toHaveAttribute('aria-hidden', 'true');
     expect(rail).toHaveClass('print:hidden');
     expect(thumbOf(container).style.height).toBe('200px');
-    expect(thumbOf(container)).toHaveClass('wine-thumb');
+    expect(thumbOf(container)).toHaveClass('scroll-thumb');
   });
 
   it('follows window scroll', () => {

@@ -4,7 +4,7 @@ import { useT } from '@/lib/i18n-client';
 import { GLASS } from '../layout/Section';
 import type { Project } from '../../types/Project';
 import ProjectMedia from './ProjectMedia';
-import WineBadge from '../ui/WineBadge';
+import Badge from '../ui/Badge';
 
 type Props = {
   project: Project;
@@ -12,10 +12,10 @@ type Props = {
   reverse: boolean;
 };
 
-const LINK = 'inline-flex items-center gap-2 border-b border-white pb-[3px] transition-colors hover:border-wine-3';
+const LINK = 'inline-flex items-center gap-2 border-b border-ink/40 pb-[3px] transition-colors hover:border-ink';
 
 /**
- * A featured project in a dark glass panel over the wine band: media one side, text the other.
+ * A featured project in a liquid glass panel: media one side, text the other.
  * A client component: the links' aria-labels are translated strings.
  */
 const ProjectRow = ({ project, index, reverse }: Props) => {
@@ -48,22 +48,22 @@ const ProjectRow = ({ project, index, reverse }: Props) => {
       </div>
 
       <div>
-        <div className="font-mono text-xs uppercase tracking-[.07em] text-wine-3">
+        <div className="font-mono text-xs uppercase tracking-[.07em] text-muted">
           {num} — {t(`project_type_${type}`)} · {year}
         </div>
-        <h3 className="my-3 text-[28px] font-medium leading-tight tracking-[-.03em] text-white min-[900px]:text-[34px]">
+        <h3 className="my-3 text-[28px] font-semibold leading-tight tracking-[-.03em] text-ink min-[900px]:text-[34px]">
           {name}
         </h3>
-        <p className="mb-[18px] max-w-[42ch] text-base leading-[1.6] text-white/[.82]">{t(description)}</p>
+        <p className="mb-[18px] max-w-[42ch] text-base leading-[1.6] text-ink-2">{t(description)}</p>
 
         <ul className="flex flex-wrap gap-1.5">
           {stack.map((tech) => (
-            <WineBadge key={tech} as="li" data-testid="project-badge">{tech}</WineBadge>
+            <Badge key={tech} as="li" data-testid="project-badge">{tech}</Badge>
           ))}
         </ul>
 
         {links.length > 0 && (
-          <div className="mt-[22px] flex flex-wrap items-center gap-[18px] text-[15px] font-medium text-white">
+          <div className="mt-[22px] flex flex-wrap items-center gap-[18px] text-[15px] font-medium text-ink">
             {links.map(({ id, href, label }) => (
               <a
                 key={id}

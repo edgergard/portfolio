@@ -8,7 +8,7 @@ const meta = () => document.querySelector('meta[name="theme-color"]')!;
 
 describe('phone status bar', () => {
   beforeEach(() => {
-    document.head.innerHTML = `<meta name="theme-color" content="${THEME_COLORS.dark}">`;
+    document.head.innerHTML = `<meta name="theme-color" content="${THEME_COLORS.light}">`;
     document.cookie = 'theme=; max-age=0; path=/';
     localStorage.clear();
   });
@@ -24,12 +24,12 @@ describe('phone status bar', () => {
     expect(meta()).toHaveAttribute('content', THEME_COLORS.dark);
   });
 
-  it('pre-paint script switches the colour for a saved light theme and keeps dark otherwise', () => {
-    new Function(THEME_SCRIPT)();
-    expect(meta()).toHaveAttribute('content', THEME_COLORS.dark);
-    localStorage.setItem('theme', 'light');
+  it('pre-paint script switches the colour for a saved dark theme and keeps light otherwise', () => {
     new Function(THEME_SCRIPT)();
     expect(meta()).toHaveAttribute('content', THEME_COLORS.light);
+    localStorage.setItem('theme', 'dark');
+    new Function(THEME_SCRIPT)();
+    expect(meta()).toHaveAttribute('content', THEME_COLORS.dark);
   });
 });
 

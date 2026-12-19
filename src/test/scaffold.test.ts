@@ -30,12 +30,13 @@ describe('Next.js scaffold', () => {
     expect(pkg.scripts.lint).toBeTruthy();
   });
 
-  it('depends on Next.js, React 19, motion and React Three Fiber 9', () => {
+  it('depends on Next.js, React 19 and motion, and no longer ships three.js', () => {
     expect(pkg.dependencies.next).toBeTruthy();
     expect(pkg.dependencies.react).toMatch(/^[\^~]?19\./);
     expect(pkg.dependencies['react-dom']).toMatch(/^[\^~]?19\./);
     expect(pkg.dependencies.motion).toBeTruthy();
-    expect(pkg.dependencies['@react-three/fiber']).toMatch(/^[\^~]?9\./);
+    expect(pkg.dependencies['@react-three/fiber']).toBeUndefined();
+    expect(pkg.dependencies.three).toBeUndefined();
   });
 
   it('runs React in strict mode and builds for Vercel, not as a static export', () => {

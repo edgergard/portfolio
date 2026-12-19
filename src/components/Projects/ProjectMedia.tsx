@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useRef } from 'react';
 import type { Project } from '../../types/Project';
-import { usePrefersReducedMotion } from '../Hero/sceneSupport';
+import { usePrefersReducedMotion } from '../../utils/reducedMotion';
 import { useInViewVideo } from './useInViewVideo';
 
 type Props = { project: Project };
@@ -80,7 +80,7 @@ const ProjectMedia = ({ project }: Props) => {
       <div
         data-testid="project-media"
         data-frame="phone"
-        className="flex justify-center rounded-3xl border border-white/[.12] bg-white/[.04] p-6 backdrop-blur-[6px] min-[900px]:p-8"
+        className="glass-soft flex justify-center rounded-3xl p-6 min-[900px]:p-8"
       >
         <div className="relative aspect-[9/19.5] w-[220px] rounded-[36px] border border-chip bg-[#121214] p-2.5 min-[900px]:w-[260px]">
           <i aria-hidden className="absolute left-1/2 top-[18px] z-[2] h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
@@ -98,17 +98,17 @@ const ProjectMedia = ({ project }: Props) => {
     <div
       data-testid="project-media"
       data-frame="browser"
-      className="frame overflow-hidden rounded-[14px] border border-line bg-[#111]"
+      className="frame overflow-hidden rounded-[14px] border bg-surface"
     >
-      {/* Dark bar in the dark theme; styles.css (.frame-bar) gives it a light browser look in light. */}
+      {/* styles.css (.frame-bar) colours the bar to the theme. */}
       <div
         aria-hidden
         data-testid="frame-bar"
-        className="frame-bar flex h-[30px] items-center gap-1.5 border-b border-[#232327] bg-[#161618] px-3"
+        className="frame-bar flex h-[30px] items-center gap-1.5 border-b px-3"
       >
-        <s className="frame-dot block h-[9px] w-[9px] rounded-full bg-[#2E2E33]" />
-        <s className="frame-dot block h-[9px] w-[9px] rounded-full bg-[#2E2E33]" />
-        <s className="frame-dot block h-[9px] w-[9px] rounded-full bg-[#2E2E33]" />
+        <s className="frame-dot block h-[9px] w-[9px] rounded-full" />
+        <s className="frame-dot block h-[9px] w-[9px] rounded-full" />
+        <s className="frame-dot block h-[9px] w-[9px] rounded-full" />
         {host && <span className="frame-host ml-3 truncate font-mono text-[11px] text-muted">{host}</span>}
       </div>
       <div className="relative aspect-[16/10] overflow-hidden">

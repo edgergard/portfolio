@@ -136,16 +136,16 @@ describe('CvViewSwitch', () => {
 
     expect(within(version).getAllByRole('radio').map(r => r.textContent)).toEqual(['React Native', 'Frontend']);
     expect(within(view).getAllByRole('radio').map(r => r.textContent)).toEqual(['Web', 'PDF']);
-    expect(version).toHaveClass('rounded-full', 'border-chip', 'p-[3px]');
+    expect(version).toHaveClass('glass', 'rounded-full', 'p-[3px]');
   });
 
-  it('the wine highlight sits under the active option (instant under reduced motion)', () => {
+  it('the ink highlight sits under the active option (instant under reduced motion)', () => {
     renderCv();
     const view = screen.getByRole('radiogroup', { name: 'CV view' });
     const hl = within(view).getByTestId('toggle-highlight');
 
-    expect(hl).toHaveClass('border-wine-3', 'bg-wine/25', 'translate-x-0', 'transition-transform', 'motion-reduce:transition-none');
-    expect(radio('Web')).toHaveClass('text-ink');
+    expect(hl).toHaveClass('bg-ink', 'translate-x-0', 'transition-transform', 'motion-reduce:transition-none');
+    expect(radio('Web')).toHaveClass('text-bg');
     expect(radio('PDF')).toHaveClass('text-muted-2');
   });
 
@@ -210,15 +210,13 @@ describe('CvViewSwitch', () => {
     }
   });
 
-  it('each contact tile holds a hidden live Wine canvas over its wine-flow fill', () => {
+  it('each contact tile is a small solid ink square with no canvas', () => {
     renderCv();
     const link = screen.getByRole('link', { name: /^GitHub: edgergard/ });
-    const tile = link.querySelector('.bg-wine-flow')!;
-    const canvas = tile.querySelector('canvas')!;
+    const tile = link.querySelector('.btn-solid')!;
 
     expect(tile).toHaveAttribute('aria-hidden', 'true');
-    expect(canvas).toHaveClass('absolute', 'inset-0', '-z-[1]', 'opacity-0');
-    expect(canvas.dataset.state).toBeDefined();
+    expect(tile.querySelector('canvas')).toBeNull();
   });
 
   it('shows the location and the grouped Pecode projects with titles', () => {
@@ -234,24 +232,22 @@ describe('CvViewSwitch', () => {
     expect(screen.getAllByTestId('cv-project')).toHaveLength(titles.length);
   });
 
-  it('project titles in experience are white, company keeps the coral tint', () => {
+  it('project titles in experience are ink, company keeps the accent tint', () => {
     renderCv();
     const h4 = screen.getAllByTestId('cv-project')[0].querySelector('h4')!;
 
     expect(h4.className).not.toMatch(/FFC2CC/i);
     expect(h4).toHaveClass('text-ink');
-    expect(screen.getAllByText(/· Pecode/)[0].className).toMatch(/text-rose/);
+    expect(screen.getAllByText(/· Pecode/)[0].className).toMatch(/text-accent/);
   });
 
-  it('keeps the CV skills dl layout (label left, mono chips right) on a full-bleed Wine band', () => {
+  it('keeps the CV skills dl layout (label left, mono chips right) in a glass panel', () => {
     renderCv();
     const panel = screen.getByTestId('skills-panel');
     const doc = CVS['react-native'];
 
-    expect(panel).toHaveClass('bg-wine-flow');
-    expect(within(panel).getByTestId('wine-surface')).toBeInTheDocument();
-    expect(panel.closest('[class*="max-w-"]')).toBeNull();
-    expect(within(panel).getByTestId('skills-column')).toHaveClass('relative', 'mx-auto');
+    expect(panel).toHaveClass('glass');
+    expect(panel.closest('[data-testid="skills-column"]')).toHaveClass('mx-auto');
 
     const dl = within(panel).getByTestId('cv-skills');
 
@@ -266,18 +262,18 @@ describe('CvViewSwitch', () => {
       const chips = [...dds[i].children];
 
       expect(chips.map(c => c.textContent)).toEqual(g.items);
-      expect(chips[0]).toHaveClass('rounded-full', 'font-mono', 'text-[11px]', 'border-white/20', 'bg-[rgba(10,10,11,.4)]');
+      expect(chips[0]).toHaveClass('rounded-full', 'font-mono', 'text-[11px]', 'glass-soft');
     });
     expect(within(panel).queryByTestId('skill-pill')).toBeNull();
   });
 
-  it('shows the education as wine-edge cards with kind, period, institution and programme', () => {
+  it('shows the education as glass cards with kind, period, institution and programme', () => {
     renderCv();
     const cards = screen.getAllByTestId('edu-card');
     const doc = CVS['react-native'];
 
     expect(cards).toHaveLength(doc.education.length);
-    cards.forEach(c => expect(c).toHaveClass('wine-edge'));
+    cards.forEach(c => expect(c).toHaveClass('glass'));
     const nuft = cards[0];
 
     expect(within(nuft).getByText('University')).toBeInTheDocument();
@@ -289,12 +285,12 @@ describe('CvViewSwitch', () => {
     expect(within(mate).getByText('Course')).toBeInTheDocument();
   });
 
-  it('shows the languages as wine-edge cards with a large level and sublabel', () => {
+  it('shows the languages as glass cards with a large level and sublabel', () => {
     renderCv();
     const cards = screen.getAllByTestId('lang-card');
 
     expect(cards).toHaveLength(2);
-    cards.forEach(c => expect(c).toHaveClass('wine-edge'));
+    cards.forEach(c => expect(c).toHaveClass('glass'));
     expect(within(cards[0]).getByText('Ukrainian')).toBeInTheDocument();
     expect(within(cards[0]).getByText('Native')).toBeInTheDocument();
     expect(within(cards[1]).getByText('English')).toBeInTheDocument();

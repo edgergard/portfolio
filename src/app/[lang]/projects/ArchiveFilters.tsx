@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GLASS } from '@/components/layout/Section';
-import WineBadge from '@/components/ui/WineBadge';
+import Badge from '@/components/ui/Badge';
 import { PROJECT_LIST } from '@/data/projects';
 import { useT } from '@/lib/i18n-client';
 import type { Project } from '@/types/Project';
@@ -16,7 +16,7 @@ const CELL = 'min-[900px]:py-[18px] min-[900px]:align-middle';
 
 const filterClass = (on: boolean) =>
   `${MONO} rounded-full border px-3.5 py-2 text-xs tracking-[.06em] transition-colors ${
-    on ? 'border-wine bg-wine/[.18] text-ink' : 'border-chip text-muted-2 hover:text-ink'
+    on ? 'border-ink bg-ink text-bg' : 'glass-soft text-muted-2 hover:text-ink'
   }`;
 
 const ICON_LINK
@@ -41,13 +41,13 @@ const Row = ({ project }: { project: Project }) => {
   return (
     <tr
       data-testid="archive-row"
-      // Desktop: a wine wash on hover. Phones have no hover (a tap left that square wash stuck to
+      // Desktop: a soft ink wash on hover. Phones have no hover (a tap left that square wash stuck to
       // the row), so there a tap shows a rounded highlight with side room, drawn by ::before.
       className={
         'border-b border-line transition-[background-color] [-webkit-tap-highlight-color:transparent] '
-        + 'min-[900px]:hover:bg-[linear-gradient(90deg,rgba(139,20,38,.12),transparent_70%)] '
+        + 'min-[900px]:hover:bg-[linear-gradient(90deg,rgb(var(--c-ink)/.05),transparent_70%)] '
         + 'max-[899px]:relative max-[899px]:grid max-[899px]:grid-cols-[76px_1fr] max-[899px]:gap-x-4 max-[899px]:gap-y-2 max-[899px]:py-5 '
-        + "max-[899px]:before:absolute max-[899px]:before:-inset-x-3 max-[899px]:before:inset-y-1.5 max-[899px]:before:-z-[1] max-[899px]:before:rounded-2xl max-[899px]:before:bg-white/[.07] max-[899px]:before:opacity-0 max-[899px]:before:transition-opacity max-[899px]:before:duration-150 max-[899px]:before:content-[''] max-[899px]:active:before:opacity-100"
+        + "max-[899px]:before:absolute max-[899px]:before:-inset-x-3 max-[899px]:before:inset-y-1.5 max-[899px]:before:-z-[1] max-[899px]:before:rounded-2xl max-[899px]:before:bg-ink/[.07] max-[899px]:before:opacity-0 max-[899px]:before:transition-opacity max-[899px]:before:duration-150 max-[899px]:before:content-[''] max-[899px]:active:before:opacity-100"
       }
     >
       <td className={`${CELL} w-[76px] max-[899px]:row-span-4`}>
@@ -63,10 +63,10 @@ const Row = ({ project }: { project: Project }) => {
         <small className="mt-[3px] block text-[13px] font-normal text-muted-2">{t(description)}</small>
       </td>
       <td className={`${CELL} w-[120px] max-[899px]:order-3 max-[899px]:col-start-2`}>
-        {/* White on the wine glass so the type reads at a glance (Mobile and Web alike). */}
+        {/* An outlined pill so the type reads at a glance (Mobile and Web alike). */}
         <span
           data-testid="archive-type"
-          className={`${MONO} inline-block rounded-full border border-white px-2.5 py-1 text-[11px] tracking-[.05em] text-white`}
+          className={`${MONO} inline-block rounded-full border border-ink px-2.5 py-1 text-[11px] tracking-[.05em] text-ink`}
         >
           {t(`project_type_${type}`)}
         </span>
@@ -74,7 +74,7 @@ const Row = ({ project }: { project: Project }) => {
       <td className={`${CELL} max-[899px]:order-4 max-[899px]:col-start-2`}>
         <ul className="flex flex-wrap gap-1.5">
           {stack.map(tech => (
-            <WineBadge key={tech} as="li" data-testid="archive-badge">{tech}</WineBadge>
+            <Badge key={tech} as="li" data-testid="archive-badge">{tech}</Badge>
           ))}
         </ul>
       </td>

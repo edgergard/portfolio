@@ -7,8 +7,8 @@ export type Theme = 'light' | 'dark';
 /** localStorage key and cookie name for an explicit choice; the pre-paint script reads both. */
 export const THEME_KEY = 'theme';
 
-/** The site opens dark unless the visitor picked light earlier (the system setting is ignored). */
-export const DEFAULT_THEME: Theme = 'dark';
+/** The site opens light unless the visitor picked dark earlier (the system setting is ignored). */
+export const DEFAULT_THEME: Theme = 'light';
 
 const isTheme = (value: unknown): value is Theme => value === 'light' || value === 'dark';
 
@@ -29,10 +29,10 @@ export const applyTheme = (theme: Theme) => {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[theme]);
 };
 
-/** What the page should show now: a saved choice, otherwise dark. */
+/** What the page should show now: a saved choice, otherwise light. */
 export const resolveTheme = (): Theme => storedTheme() ?? DEFAULT_THEME;
 
-/** The theme on <html> right now (for code outside React, e.g. the shared wine renderer). */
+/** The theme on <html> right now (for code outside React). */
 export const currentTheme = (): Theme => {
   const value = document.documentElement.dataset.theme;
 
@@ -48,9 +48,9 @@ const subscribeTheme = (onChange: () => void) => {
 };
 
 /**
- * The theme on <html>, kept in sync when it changes (for parts that can't read CSS variables,
- * like the hero's 3D material). Read-only: use useTheme() to switch. Dark while the prerendered
- * home page hydrates (the HTML is built dark), then the real theme.
+ * The theme on <html>, kept in sync when it changes (for parts that can't read CSS variables).
+ * Read-only: use useTheme() to switch. Light while the prerendered home page hydrates (the HTML
+ * is built light), then the real theme.
  */
 export const useCurrentTheme = () => useClientValue(subscribeTheme, currentTheme, DEFAULT_THEME);
 
