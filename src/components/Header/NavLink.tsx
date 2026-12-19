@@ -12,7 +12,7 @@ type Props = {
   onClick?: () => void;
 };
 
-const CLASS = 'text-muted-2 transition-colors hover:text-ink';
+const CLASS = 'rounded-full px-3.5 py-2 text-muted-2 transition-colors hover:bg-ink/[.06] hover:text-ink';
 
 /**
  * A link to a home-page section (`/#id`, `/uk#id`) that smooth-scrolls when the home page is

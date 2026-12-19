@@ -1,7 +1,8 @@
 import { T } from '@/lib/i18n-client';
 import Button from '../ui/Button';
 import { PROJECT_COUNT } from '../../data/content';
-import HeroVisual from './HeroVisual';
+import Ribbon from '@/components/layout/Ribbon';
+import HeroLens from './HeroLens';
 
 /** Green "available" dot with a soft ring. */
 export const OpenDot = () => (
@@ -13,40 +14,29 @@ export const OpenDot = () => (
 );
 
 const OpenToWork = () => (
-  <span className="inline-flex w-max items-center gap-2.5 rounded-full border border-[rgba(34,197,94,.35)] bg-[rgba(34,197,94,.08)] px-3.5 py-2 text-[15px] leading-none text-open">
+  <span className="glass-soft inline-flex w-max items-center gap-2.5 rounded-full px-3.5 py-2 text-[14px] leading-none text-ink-2">
     <OpenDot />
     <T k="hero_open" />
   </span>
 );
 
-/** Hero facts summary: [label key, figure, unit key]. The About section has the full facts. */
+/** Hero facts beside the lens: [label key, figure]. The About section has the full facts. */
 const FACTS = [
-  ['hero_fact_experience', '2.5+', 'fact_experience_unit'],
-  ['fact_apps_label', '3', 'fact_apps_unit'],
-  ['fact_projects_label', PROJECT_COUNT, 'fact_projects_unit'],
-  ['fact_english_label', 'C1', 'hero_fact_english_unit'],
+  ['fact_apps_label', '3'],
+  ['fact_projects_label', PROJECT_COUNT],
+  ['fact_english_label', 'C1'],
 ] as const;
 
-/** Swiss-style key/value table with hairline rows. */
+/** A quiet row of three figures under the buttons. */
 const Facts = () => (
-  <table data-testid="hero-facts" className="mb-8 w-full max-w-[520px] border-collapse min-[900px]:mb-[34px]">
-    <tbody>
-      {FACTS.map(([label, figure, unit]) => (
-        <tr key={label} className="border-y border-line">
-          <th
-            scope="row"
-            className="py-3.5 pr-4 min-[900px]:w-[45%] text-left leading-tight align-baseline font-mono text-xs font-normal uppercase tracking-[.08em] text-ink-2"
-          >
-            <T k={label} />
-          </th>
-          <td className="whitespace-nowrap py-3.5 text-right align-baseline leading-tight text-[20px] font-medium tracking-[-.02em] text-ink min-[900px]:text-[22px]">
-            {figure}
-            <small className="ml-1.5 text-[13px] min-[400px]:text-[15px] font-normal tracking-normal text-ink-2"><T k={unit} /></small>
-          </td>
-        </tr>
-      ))}
-    </tbody>
-  </table>
+  <dl data-testid="hero-facts" className="mt-9 flex flex-wrap gap-x-9 gap-y-5">
+    {FACTS.map(([label, figure]) => (
+      <div key={label} className="flex flex-col-reverse gap-1">
+        <dt className="text-[13px] leading-tight text-muted"><T k={label} /></dt>
+        <dd className="text-[26px] font-semibold leading-none tracking-[-0.03em] text-ink">{figure}</dd>
+      </div>
+    ))}
+  </dl>
 );
 
 /** Document glyph before the View CV label. */
@@ -70,34 +60,31 @@ const DocIcon = () => (
 );
 
 /**
- * The home page's first screen. Server Component: the text column is static HTML; the buttons,
- * the translated strings and the 3D panel (HeroVisual) are client leaves.
+ * The home page's first screen: text on the left, the liquid glass lens with the years of
+ * experience on the right. Server Component: the text column is static HTML; the buttons,
+ * the translated strings and the lens's refraction switch are client leaves.
  */
 const Hero = () => (
   <section
     id="hero"
-    className="relative flex flex-col bg-bg text-ink min-[900px]:min-h-[max(640px,calc(100svh-72px))]"
+    className="relative isolate text-ink min-[900px]:flex min-[900px]:min-h-[max(640px,calc(100svh-96px))] min-[900px]:items-center"
   >
-    <div className="grid min-h-0 flex-1 grid-cols-1 min-[900px]:grid-cols-[1.05fr_1fr]">
-      <div className="flex flex-col justify-center px-6 pb-10 pt-8 min-[900px]:py-8 min-[900px]:pl-10 min-[900px]:pr-12">
-        <div className="mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-4 min-[900px]:mb-[34px]">
-          <p className="flex items-center gap-3 font-mono text-[13px] uppercase tracking-[.06em] text-soft">
-            <i aria-hidden className="inline-block h-0.5 w-8 shrink-0 bg-wine-3" />
-            <T k="hero_eyebrow" />
-          </p>
+    <Ribbon shape="hero" />
+    <div className="mx-auto grid w-full max-w-[1120px] grid-cols-1 items-center gap-12 px-6 pb-16 pt-12 min-[900px]:grid-cols-[1.15fr_1fr] min-[900px]:px-10 min-[900px]:py-12">
+      <div>
+        <div className="mb-7 flex flex-wrap items-center gap-x-4 gap-y-3">
           <OpenToWork />
+          <p className="font-mono text-[12px] uppercase tracking-[.06em] text-muted"><T k="hero_eyebrow" /></p>
         </div>
 
-        <h1 className="mb-[18px] text-[clamp(56px,6.4vw,92px)] font-medium leading-[.92] tracking-[-.05em]">
-          <span className="block pb-[.06em]">Oleksandr</span>{' '}
-          <span className="block pb-[.06em]">Bryksin</span>
+        <h1 className="mb-6 text-[clamp(56px,7vw,92px)] font-semibold leading-[.95] tracking-[-0.045em]">
+          <span className="block">Oleksandr</span>{' '}
+          <span className="block">Bryksin</span>
         </h1>
 
-        <p className="mb-8 max-w-[640px] text-lg leading-[1.35] text-soft min-[900px]:mb-[34px] min-[900px]:text-[20px]">
+        <p className="mb-9 max-w-[560px] text-lg leading-[1.5] text-ink-2 min-[900px]:text-[20px]">
           <T k="hero_lede" />
         </p>
-
-        <Facts />
 
         <div className="flex flex-wrap items-center gap-3">
           <Button to="/#experience" size="lg">
@@ -109,9 +96,17 @@ const Hero = () => (
             <T k="btn_view_cv" />
           </Button>
         </div>
+
+        <Facts />
       </div>
 
-      <HeroVisual />
+      <HeroLens>
+        <div>
+          <div className="text-[clamp(56px,7vw,80px)] font-semibold leading-none tracking-[-0.04em]">2.5+</div>
+          <div className="mt-2 text-[15px] text-ink-2"><T k="fact_experience_label" /></div>
+          <div className="mt-3 font-mono text-[11px] uppercase tracking-[.08em] text-muted">React Native · Web</div>
+        </div>
+      </HeroLens>
     </div>
   </section>
 );

@@ -11,11 +11,6 @@ import ProjectMedia, { POSTER_SIZES } from './ProjectMedia';
 import { renderWithI18n as render } from '../../test/renderWithI18n';
 import type { Lang } from '../../lib/locale';
 
-// The live shader is covered by its own tests; keep three.js out of these.
-vi.mock('../Wine/WineSurface', () => ({
-  default: () => <div data-testid="wine-surface" />,
-}));
-
 const stubReducedMotion = (reduce: boolean) =>
   vi.stubGlobal(
     'matchMedia',
@@ -110,24 +105,23 @@ describe('Projects section', () => {
     );
   });
 
-  it('sits on the live wine band', () => {
+  it('floats the projects in glass panels, with no hairline across the section top', () => {
     renderSection();
-    const band = screen.getByTestId('projects-band');
+    const section = document.getElementById('projects')!;
 
-    expect(band).toHaveClass('bg-wine-flow');
-    // .bg-wine-flow brightens on hover (written for buttons); a section-sized band must not flash.
-    expect(band).toHaveClass('hover:filter-none');
-    expect(within(band).getByTestId('wine-surface')).toBeInTheDocument();
+    expect(section).toHaveAttribute('data-band', 'true');
+    expect(section).not.toHaveClass('border-t');
+    screen.getAllByTestId('project-row').forEach(row => expect(row).toHaveClass('glass', 'rounded-[28px]'));
   });
 
-  it('shows stack badges on the live wine fill, like the Experience badges', () => {
+  it('shows stack badges as glass pills, like the Experience badges', () => {
     renderSection();
     const badges = screen.getAllByTestId('project-badge');
 
     expect(badges.length).toBeGreaterThan(3);
     badges.forEach(b => {
-      expect(b).toHaveClass('bg-wine-flow');
-      expect(b.querySelector('canvas')).not.toBeNull();
+      expect(b).toHaveClass('glass-soft');
+      expect(b.querySelector('canvas')).toBeNull();
     });
   });
 
@@ -181,15 +175,13 @@ describe('Projects section', () => {
     expect(rows[1].className).toContain('min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]');
   });
 
-  it('keeps the browser frame bar light in the light theme (dark stays as it was)', () => {
+  it('colours the browser frame bar from the theme', () => {
     renderSection();
     const bar = screen.getAllByTestId('frame-bar')[0];
 
-    // Dark look stays on the element itself.
-    expect(bar).toHaveClass('frame-bar', 'bg-[#161618]', 'border-[#232327]');
-    // Light theme: a light bar, and no unscoped rule touches the dark frame.
-    expect(css).toMatch(/:root\[data-theme='light'\] \.frame-bar \{[^}]*background-color: #F4F1EF/);
-    expect(css).not.toMatch(/^\.frame(-bar|-dot|-host)?\b[^{]*\{/m);
+    expect(bar).toHaveClass('frame-bar');
+    expect(bar.className).not.toMatch(/bg-\[#/);
+    expect(css).toMatch(/\.frame-bar \{[^}]*background-color: rgb\(var\(--c-surface-2\)\)/);
   });
 
   it('links to the archive with the total count', () => {
@@ -213,7 +205,8 @@ describe('Projects section', () => {
     expect(cta).toHaveTextContent('Archive · 2023 — 2026');
     expect(cta).toHaveTextContent(`See all ${PROJECT_LIST.length} projects`);
     expect(cta.querySelectorAll('img')).toHaveLength(3);
-    expect(cta).toHaveClass('backdrop-blur-[14px]');
+    expect(cta).toHaveClass('glass');
+    expect(screen.getByTestId('archive-cta-arrow')).toHaveClass('btn-solid');
   });
 
   it('translates the archive link and type to Ukrainian', () => {

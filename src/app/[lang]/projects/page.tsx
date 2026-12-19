@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import WineSurface from '@/components/Wine/WineSurface';
 import { PROJECT_LIST } from '@/data/projects';
 import { getDictionary } from '@/lib/dictionaries';
 import { T } from '@/lib/i18n-client';
@@ -28,24 +27,17 @@ const TO = Math.max(...years);
  */
 export default function ProjectsPage() {
   return (
-    // The whole page sits on the live Wine shader: a viewport-fixed layer (one screen-sized
-    // canvas, however long the list) behind everything in this isolated wrapper. .on-wine keeps
-    // the dark palette on the wine in both themes; the list sits in a glass panel to stay legible.
-    <div data-testid="archive-page" className="on-wine relative isolate text-ink">
-      {/* 100lvh, not inset-0: the largest viewport height stays put while a phone's browser bars
-          slide in and out, so the canvas isn't resized (and redrawn blank) on every scroll. */}
-      <div aria-hidden data-testid="archive-wine" className="bg-wine-flow fixed inset-x-0 top-0 -z-10 h-[100lvh] hover:filter-none">
-        <WineSurface />
-      </div>
-      <div className="mx-auto max-w-[1120px] px-6 pb-20 pt-28 min-[900px]:px-10 min-[900px]:pb-[112px] min-[900px]:pt-[140px]">
+    // The list sits in a liquid glass panel over the page's background.
+    <div data-testid="archive-page" className="relative text-ink">
+      <div className="mx-auto max-w-[1120px] px-6 pb-20 pt-16 min-[900px]:px-10 min-[900px]:pb-[112px] min-[900px]:pt-[88px]">
         <ArchiveBreadcrumb />
         <ArchiveFilters
           heading={(
             <div>
-              <h1 className="text-[clamp(44px,6vw,64px)] font-medium leading-none tracking-[-0.045em] [text-shadow:0_2px_24px_rgba(10,10,11,0.35)]">
+              <h1 className="text-[clamp(44px,6vw,64px)] font-semibold leading-none tracking-[-0.045em]">
                 <T k="archive_title" />
               </h1>
-              <p className="mt-3 text-base text-white/85">
+              <p className="mt-3 text-base text-ink-2">
                 <T k="archive_summary" vars={{ count: PROJECT_LIST.length, from: FROM, to: TO }} />
               </p>
             </div>

@@ -21,33 +21,31 @@ const Header = () => {
   ];
 
   return (
-    // pt-safe: under viewport-fit=cover the header's own background fills the phone's status bar.
-    // before:: in-app browsers (Telegram, iOS 26 Safari views) pin top:0 below their translucent
-    // top bar and let the page scroll visibly under it; a screen-tall strip of the header colour
-    // above the header hides that, so bar and header read as one. Off-screen on desktop.
-    <header className="site-chrome sticky top-0 z-50 w-full border-b border-line bg-bg pt-[env(safe-area-inset-top)] before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-screen before:bg-bg before:content-[''] font-mono text-xs uppercase tracking-[.06em] text-ink">
-      <div className="flex h-[72px] items-center justify-between px-6 min-[900px]:px-10">
-        <SectionLink section="hero" className="text-ink" data-testid="brand">
+    // A floating capsule of liquid glass. pt-safe: under viewport-fit=cover the header clears the
+    // phone's status bar. The outer strip is transparent and lets clicks through around the pill.
+    <header className="site-chrome pointer-events-none sticky top-0 z-50 w-full px-3 pt-[calc(env(safe-area-inset-top)+12px)] text-[14px] text-ink min-[900px]:px-6 min-[900px]:pt-[calc(env(safe-area-inset-top)+20px)]">
+      <div className="glass pointer-events-auto mx-auto flex h-[56px] max-w-[1120px] items-center justify-between rounded-full pl-5 pr-2 min-[900px]:w-max min-[900px]:gap-x-6 min-[900px]:pl-6">
+        <SectionLink section="hero" className="font-semibold tracking-[-0.01em] text-ink" data-testid="brand">
           Oleksandr Bryksin
         </SectionLink>
 
-        <nav className="hidden items-center gap-x-8 min-[900px]:flex">
-          <ul className="flex gap-x-8">
+        <nav className="hidden items-center gap-x-5 min-[900px]:flex">
+          <ul className="flex gap-x-1">
             {NAV_LINKS.map(({ title, path }) => (
               <li key={path}>
                 <NavLink title={title} path={path} />
               </li>
             ))}
           </ul>
-          <LocaleButton />
+          <span className="font-mono text-xs uppercase"><LocaleButton /></span>
           <ThemeButton />
         </nav>
 
-        <div className="flex items-center gap-4 min-[900px]:hidden">
+        <div className="flex items-center gap-2 min-[900px]:hidden">
           <ThemeButton />
           <button
             type="button"
-            className="min-[900px]:hidden"
+            className="grid h-10 w-10 place-items-center rounded-full min-[900px]:hidden"
             aria-label={isMenuOpen ? t('nav_menu_close') : t('nav_menu_open')}
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen((open) => !open)}
@@ -62,7 +60,7 @@ const Header = () => {
       </div>
 
       {isMenuOpen && (
-        <div className="min-[900px]:hidden">
+        <div className="glass pointer-events-auto mx-auto mt-2 max-w-[1120px] rounded-[28px] min-[900px]:hidden">
           <BurgerMenu links={NAV_LINKS} onLinkClick={() => setIsMenuOpen(false)} />
         </div>
       )}

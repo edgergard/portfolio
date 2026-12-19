@@ -1,21 +1,19 @@
 import type { ReactNode } from 'react';
-import { BAND, COLUMN } from '../layout/Section';
-import WineSurface from '../Wine/WineSurface';
+import { COLUMN, GLASS } from '../layout/Section';
 
 type Props = {
   children: ReactNode;
-  /** Classes for the inner column, so the content lines up with the page's own column. */
+  /** Classes for the outer column, so the panel lines up with the page's own column. */
   column?: string;
 };
 
 /**
- * Full-bleed band with the hero's live Wine shader; the CSS wine-flow fill shows underneath
- * while it loads or without WebGL. Holds the skills list on the home page and the web CV.
+ * A wide glass panel that holds the skills list on the home page and the web CV, lined up with
+ * the page column.
  */
 const SkillsBand = ({ children, column = COLUMN }: Props) => (
-  <div data-testid="skills-panel" className={`skills-band ${BAND} py-10 min-[900px]:py-14`}>
-    <WineSurface />
-    <div data-testid="skills-column" className={`relative ${column}`}>
+  <div data-testid="skills-column" className={column}>
+    <div data-testid="skills-panel" className={`skills-band ${GLASS} px-5 py-7 min-[900px]:px-9 min-[900px]:py-10`}>
       {children}
     </div>
   </div>

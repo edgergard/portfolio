@@ -106,7 +106,7 @@ describe('global 404 (unmatched URLs)', () => {
   });
 
   it('sets the language and theme before paint, in its own document', () => {
-    expect(html).toMatch(/^<html lang="en" data-theme="dark">/);
+    expect(html).toMatch(/^<html lang="en" data-theme="light">/);
     expect(html).toContain(NOT_FOUND_LANG_SCRIPT);
     expect(html).toContain(THEME_SCRIPT);
     expect(html.indexOf(NOT_FOUND_LANG_SCRIPT)).toBeLessThan(html.indexOf('<body'));

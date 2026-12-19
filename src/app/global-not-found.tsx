@@ -24,7 +24,7 @@ const COPIES = [
  */
 export default function GlobalNotFound() {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         {/* lang and theme are set before paint, hence suppressHydrationWarning. */}
         <script dangerouslySetInnerHTML={{ __html: NOT_FOUND_LANG_SCRIPT }} />
@@ -33,7 +33,7 @@ export default function GlobalNotFound() {
         <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>
-        <main className="min-h-screen bg-bg">
+        <main className="min-h-screen">
           {COPIES.map(({ className, dict, home }) => (
             <div key={className} className={className}>
               <NotFoundView

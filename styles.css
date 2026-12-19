@@ -67,68 +67,68 @@
 }
 
 /*
- * Theme colours (RGB channels for Tailwind's /alpha). Dark is the default; the light theme
- * applies with [data-theme="light"] on <html>, set before first paint (src/lib/theme-script.ts)
- * from the visitor's saved choice; without one the site is dark.
- * The Wine bands, buttons and the hero's 3D panel keep their dark wine look in both themes.
+ * Theme colours (RGB channels for Tailwind's /alpha). Light ("Daylight Glass") is the default;
+ * the dark theme ("Obsidian Glass") applies with [data-theme="dark"] on <html>, set before first
+ * paint (src/lib/theme-script.ts) from the visitor's saved choice.
  * Every grey keeps at least 7:1 contrast on its page background (WCAG AAA for body text), from
- * ink-2 (brightest secondary) down to muted (labels, captions).
+ * ink-2 (brightest secondary) down to muted (labels, captions). `accent` is the one quiet colour
+ * (index numbers, small dashes, link underlines): a dusty rose taken from the hero lens.
  */
 :root {
-  color-scheme: dark;
-  --c-bg: 10 10 11;
-  --c-ink: 255 255 255;
-  --c-ink-2: 190 190 196;
-  --c-muted: 154 154 162;
-  --c-muted-2: 171 171 178;
-  --c-line: 30 30 33;
-  --c-chip: 42 42 46;
-  --c-rule: 58 58 64;
-  --c-surface: 18 18 20;
-  --c-surface-2: 20 20 22;
-  --c-soft: 228 228 231;
-  --c-soft-2: 214 214 219;
-  --c-soft-3: 196 196 202;
-  --c-rose: 255 138 155;
-  --c-open: 231 251 239;
-}
-
-:root[data-theme='light'] {
   color-scheme: light;
-  --c-bg: 250 247 245;
-  --c-ink: 20 20 22;
-  --c-ink-2: 68 68 75;
-  --c-muted: 84 84 92;
-  --c-muted-2: 76 76 83;
-  --c-line: 219 210 205;
-  --c-chip: 222 214 209;
-  --c-rule: 200 191 186;
+  --c-bg: 244 242 241;
+  --c-ink: 29 29 31;
+  --c-ink-2: 70 70 78;
+  --c-muted: 78 78 86;
+  --c-muted-2: 76 76 84;
+  --c-line: 222 217 214;
+  --c-chip: 226 221 218;
+  --c-rule: 204 198 194;
   --c-surface: 255 255 255;
-  --c-surface-2: 244 239 236;
-  --c-soft: 38 38 42;
-  --c-soft-2: 50 50 55;
-  --c-soft-3: 74 74 81;
+  --c-surface-2: 250 248 247;
+  --c-soft: 40 40 44;
+  --c-soft-2: 54 54 60;
+  --c-soft-3: 76 76 84;
   --c-rose: 179 18 46;
   --c-open: 22 101 52;
+  --c-accent: 156 61 87;
+
+  /* Liquid glass: tint, rim, top highlight and drop shadow of every glass surface. */
+  --glass-bg: rgba(255, 255, 255, 0.46);
+  --glass-bg-strong: rgba(255, 255, 255, 0.66);
+  --glass-rim: rgba(255, 255, 255, 0.78);
+  --glass-hl: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 12px 40px -8px rgba(40, 30, 50, 0.12);
+  --glass-shadow-sm: 0 4px 14px -4px rgba(40, 30, 50, 0.10);
+
 }
 
-/* Wine bands keep the dark palette in the light theme too (see BAND in Section.tsx). */
-:root[data-theme='light'] .on-wine {
-  --c-bg: 10 10 11;
-  --c-ink: 255 255 255;
-  --c-ink-2: 190 190 196;
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --c-bg: 11 11 13;
+  --c-ink: 245 245 247;
+  --c-ink-2: 190 190 198;
   --c-muted: 154 154 162;
   --c-muted-2: 171 171 178;
-  --c-line: 30 30 33;
-  --c-chip: 42 42 46;
-  --c-rule: 58 58 64;
-  --c-surface: 18 18 20;
+  --c-line: 38 38 42;
+  --c-chip: 46 46 51;
+  --c-rule: 62 62 68;
+  --c-surface: 20 20 22;
   --c-surface-2: 20 20 22;
   --c-soft: 228 228 231;
   --c-soft-2: 214 214 219;
   --c-soft-3: 196 196 202;
   --c-rose: 255 138 155;
-  --c-open: 231 251 239;
+  --c-open: 139 227 165;
+  --c-accent: 232 160 178;
+
+  --glass-bg: rgba(255, 255, 255, 0.055);
+  --glass-bg-strong: rgba(255, 255, 255, 0.09);
+  --glass-rim: rgba(255, 255, 255, 0.1);
+  --glass-hl: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 20px 60px -12px rgba(0, 0, 0, 0.55);
+  --glass-shadow-sm: 0 6px 18px -6px rgba(0, 0, 0, 0.5);
+
 }
 
 body {
@@ -138,20 +138,6 @@ body {
   /* viewport-fit=cover (layout.tsx): keep content clear of a landscape notch; 0 elsewhere. */
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
-}
-
-/*
- * Wine motion pace. Reduced motion keeps the same movement, only about 1.4x slower,
- * so the fills still read as flowing liquid instead of a frozen picture.
- */
-:root {
-  --wine-slow: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --wine-slow: 1.4;
-  }
 }
 
 /*
@@ -179,155 +165,118 @@ body {
 }
 
 /*
- * .bg-wine-flow: the hero's "Wine" shader approximated in CSS, for buttons and panels.
- * Two oversized layers of soft blobs in the shader palette (#0A0A0B, #3E0712, #8B1426,
- * #B8233F) drift, swell and turn on independent, staggered 8-14s loops, so the fill keeps
- * marbling like smoke in wine and reads as moving within a couple of seconds.
- * Pure CSS (translate/scale/rotate only, composited, no WebGL).
- * Hover/focus lift brightness and saturation. Content on top should be white.
- * The element becomes a positioning context with clipped overflow (box-shadow still shows).
+ * Liquid glass surfaces.
+ * .glass: panels and cards (frosted tint, bright rim, a highlight along the top edge, soft lift).
+ * .glass-soft: small pieces on or beside glass (chips, tiles, the active nav pill).
+ * .btn-solid: the one solid control, the primary button (ink pill with a glassy top highlight).
  */
 @layer components {
-  .bg-wine-flow {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    color: #fff;
-    background-color: #5E0D1D;
-    transition: filter 200ms ease;
+  .glass {
+    background-color: var(--glass-bg);
+    border: 1px solid var(--glass-rim);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      inset 0 1px 0 var(--glass-hl),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+      var(--glass-shadow);
   }
 
-  /* Light theme: the same marbling, lifted (matches the shader's brighter light palette). */
-  :root[data-theme='light'] .bg-wine-flow {
-    background-color: #8B1426;
+  .glass-soft {
+    background-color: var(--glass-bg-strong);
+    border: 1px solid var(--glass-rim);
+    box-shadow: inset 0 1px 0 var(--glass-hl), var(--glass-shadow-sm);
   }
 
-  :root[data-theme='light'] .bg-wine-flow::before,
-  :root[data-theme='light'] .bg-wine-flow::after {
-    filter: brightness(1.45) saturate(1.1);
+  .btn-solid {
+    background-color: rgb(var(--c-ink));
+    color: rgb(var(--c-bg));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 8px 24px -8px rgba(0, 0, 0, 0.35);
+    transition: transform 200ms ease, box-shadow 200ms ease, opacity 200ms ease;
   }
 
-  /* Each layer is twice the element in both directions, so drifting never shows an edge. */
-  .bg-wine-flow::before,
-  .bg-wine-flow::after {
-    content: '';
-    position: absolute;
-    /* Below a live shader layer at z-index -1 (primary buttons), above the element's background. */
-    z-index: -2;
-    inset: -50%;
-    pointer-events: none;
-    will-change: translate, scale, rotate;
+  .btn-solid:hover {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      0 12px 30px -8px rgba(0, 0, 0, 0.42);
   }
 
-  /*
-   * Under a live shader (a WineSurface once its first frame is drawn, or a badge/button canvas the
-   * shared renderer has filled) the opaque canvas hides the
-   * marbling, so drop the two oversized animated layers: on phones they are huge GPU textures
-   * that, animating under the WebGL canvas, made the wine flicker.
-   */
-  .bg-wine-flow:has([data-testid='wine-canvas-host'][data-ready='true'])::before,
-  .bg-wine-flow:has([data-testid='wine-canvas-host'][data-ready='true'])::after,
-  .bg-wine-flow:has(> canvas[data-state='live'])::before,
-  .bg-wine-flow:has(> canvas[data-state='live'])::after {
-    display: none;
-  }
-
-  /* Base layer: deep wine with bright and dark pools. */
-  .bg-wine-flow::before {
-    background:
-      radial-gradient(circle at 34% 38%, rgba(220, 64, 94, 0.95) 0, rgba(184, 35, 63, 0) 16%),
-      radial-gradient(circle at 62% 34%, rgba(10, 10, 11, 0.9) 0, rgba(10, 10, 11, 0) 14%),
-      radial-gradient(circle at 66% 62%, rgba(190, 38, 66, 0.95) 0, rgba(184, 35, 63, 0) 17%),
-      radial-gradient(circle at 40% 66%, rgba(30, 4, 10, 0.95) 0, rgba(30, 4, 10, 0) 15%),
-      radial-gradient(circle at 50% 50%, rgba(139, 20, 38, 1) 0, rgba(139, 20, 38, 0) 26%),
-      radial-gradient(circle at 50% 50%, #8B1426 0, #5A0C1B 30%, #3E0712 60%);
-    animation:
-      wine-drift-a calc(9s * var(--wine-slow)) ease-in-out infinite alternate,
-      wine-swell-a calc(13s * var(--wine-slow)) ease-in-out infinite alternate;
-  }
-
-  /* Veil layer: smaller highlights and shadows drifting against the base. */
-  .bg-wine-flow::after {
-    background:
-      radial-gradient(circle at 44% 42%, rgba(236, 92, 120, 0.6) 0, rgba(232, 84, 112, 0) 10%),
-      radial-gradient(circle at 57% 55%, rgba(10, 10, 11, 0.65) 0, rgba(10, 10, 11, 0) 11%),
-      radial-gradient(circle at 41% 58%, rgba(184, 35, 63, 0.65) 0, rgba(184, 35, 63, 0) 11%),
-      radial-gradient(circle at 60% 41%, rgba(62, 7, 18, 0.75) 0, rgba(62, 7, 18, 0) 10%);
-    animation:
-      wine-drift-b calc(11s * var(--wine-slow)) ease-in-out infinite alternate,
-      wine-swell-b calc(8s * var(--wine-slow)) ease-in-out infinite alternate,
-      wine-turn calc(14s * var(--wine-slow)) ease-in-out infinite alternate;
-  }
-
-  .bg-wine-flow:hover,
-  .bg-wine-flow:focus-visible {
-    filter: brightness(1.15) saturate(1.15);
-  }
-
-  @keyframes wine-drift-a {
-    0% { translate: -14% -10%; }
-    35% { translate: 12% -6%; }
-    70% { translate: 8% 12%; }
-    100% { translate: -10% 14%; }
-  }
-
-  @keyframes wine-swell-a {
-    from { scale: 1; }
-    to { scale: 1.25; }
-  }
-
-  @keyframes wine-drift-b {
-    0% { translate: 14% 10%; }
-    40% { translate: -12% 12%; }
-    75% { translate: -10% -12%; }
-    100% { translate: 12% -8%; }
-  }
-
-  @keyframes wine-swell-b {
-    from { scale: 1.2; }
-    to { scale: 0.9; }
-  }
-
-  @keyframes wine-turn {
-    from { rotate: -14deg; }
-    to { rotate: 14deg; }
+  .btn-solid:active,
+  .glass-press:active {
+    transform: scale(0.97);
   }
 }
 
 /*
- * .wine-edge: a 1px animated wine-gradient frame (the Contact form card). The gradient sits
- * on the wrapper and drifts; the child paints the inner surface, leaving 1px of it visible.
+ * The hero lens (HeroLens.tsx): a round piece of glass over a slowly turning colour orb.
+ * Everywhere it is frosted glass; in Chromium (data-refract, set on the client) the backdrop is
+ * also bent through the SVG displacement filter #lens-refract, so the orb flows inside the lens.
  */
 @layer components {
-  .wine-edge {
-    padding: 1px;
-    border-radius: 20px;
-    background: linear-gradient(
-      140deg,
-      rgba(184, 35, 63, 0.95),
-      rgba(62, 7, 18, 0.15) 40%,
-      rgba(150, 24, 44, 0.8) 75%,
-      rgba(184, 35, 63, 0.15)
-    );
-    background-size: 220% 220%;
-    animation: wine-edge calc(6s * var(--wine-slow)) ease-in-out infinite alternate;
+  .lens {
+    background-color: rgba(255, 255, 255, 0.16);
+    -webkit-backdrop-filter: blur(14px) saturate(170%);
+    backdrop-filter: blur(14px) saturate(170%);
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.9),
+      inset -1px -1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 0 24px rgba(255, 255, 255, 0.4),
+      0 18px 50px -10px rgba(20, 20, 30, 0.22);
   }
 
-  /* Brighter frame for small elements (the View CV pill): a 1px ring around a short pill
-     reads much fainter than around a large card, so lift the dim stops. */
-  .wine-edge--bright {
-    background-image: linear-gradient(
-      140deg,
-      rgba(208, 33, 63, 1),
-      rgba(139, 20, 38, 0.45) 40%,
-      rgba(184, 35, 63, 0.95) 75%,
-      rgba(208, 33, 63, 0.45)
-    );
+  .lens[data-refract] {
+    backdrop-filter: url(#lens-refract) blur(2px) saturate(170%) brightness(1.06);
   }
 
-  @keyframes wine-edge {
-    from { background-position: 0% 0%; }
-    to { background-position: 100% 100%; }
+  :root[data-theme='dark'] .lens {
+    background-color: rgba(255, 255, 255, 0.06);
+    box-shadow:
+      inset 1px 1px 0 rgba(255, 255, 255, 0.35),
+      inset -1px -1px 0 rgba(255, 255, 255, 0.1),
+      inset 0 0 24px rgba(255, 255, 255, 0.08),
+      0 18px 50px -10px rgba(0, 0, 0, 0.6);
+  }
+
+  :root[data-theme='dark'] .lens[data-refract] {
+    backdrop-filter: url(#lens-refract) blur(2px) saturate(150%) brightness(0.9);
+  }
+
+  /* Variant 4 of the lens demo: the block tilts after the pointer, orb and lens sit at different
+     depths (parallax) and a soft highlight runs over the glass (--sx/--sy set by HeroLens). */
+  .lens-stage {
+    perspective: 900px;
+  }
+
+  .lens-scene {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .lens-shine {
+    background: radial-gradient(circle at var(--sx, 30%) var(--sy, 25%), rgba(255, 255, 255, 0.55), transparent 45%);
+    mix-blend-mode: soft-light;
+  }
+
+  .lens-orb {
+    background: conic-gradient(from 200deg, #f6d5dc, #e7a9b6, #d98a9a, #b9566f, #9c3d57, #d98a9a, #f6d5dc);
+    animation: lens-orb 18s ease-in-out infinite alternate;
+  }
+
+  :root[data-theme='dark'] .lens-orb {
+    filter: saturate(0.8) brightness(0.75);
+  }
+
+  @keyframes lens-orb {
+    from { rotate: 0deg; }
+    to { rotate: 60deg; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lens-orb {
+      animation: none;
+    }
   }
 }
 
@@ -345,7 +294,7 @@ body {
 }
 
 /*
- * Page scrollbar (PageScrollbar.tsx). Fine pointers get the custom wine rail instead of the
+ * Page scrollbar (PageScrollbar.tsx). Fine pointers get the custom glass rail instead of the
  * native bar; touch devices keep their native scrolling. Keyboard, wheel and anchors still
  * scroll the page natively.
  */
@@ -354,14 +303,9 @@ body {
   html::-webkit-scrollbar { display: none; }
 }
 
-/*
- * .wine-thumb: the scrollbar's floating pill. A wine base (#8B1426, never the shader's dark
- * #3E0712 / #0A0A0B) under two tiles of bright blobs (#B8233F, #D0213F, #FF4D63) that repeat
- * down the thumb. Each tile drifts by exactly one period, translate only (no rotation, no
- * scale), so the blobs never leave the thumb, and even between them it shows wine, never black.
- */
+/* .scroll-thumb: the scrollbar's floating pill, a small piece of ink glass. */
 @layer components {
-  .wine-thumb {
+  .scroll-thumb {
     position: absolute;
     top: 0;
     left: 0;
@@ -369,75 +313,22 @@ body {
     z-index: 1;
     min-height: 40px;
     border-radius: 9999px;
-    overflow: hidden;
-    isolation: isolate;
-    background-color: #8B1426;
-    box-shadow: 0 0 12px rgba(208, 33, 63, 0.45);
+    background-color: rgb(var(--c-ink) / 0.28);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
     will-change: transform;
-    transition: filter 200ms ease, box-shadow 200ms ease;
+    transition: background-color 200ms ease;
   }
 
-  /* Every blob ellipse stays inside its tile (centre +- radius within the period), so the
-     repeat has no seam. Gaps show the #8B1426 base. */
-  .wine-thumb::before,
-  .wine-thumb::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    left: 0;
-    right: 0;
-    pointer-events: none;
-    will-change: translate;
-  }
-
-  /* Main layer: one bright pool of each blob colour per 160px, drifting down one period. */
-  .wine-thumb::before {
-    /* One tile period above and below, so the drift never shows an edge. */
-    top: -160px;
-    bottom: -160px;
-    background:
-      radial-gradient(ellipse 130% 24px at 35% 32px, #FF4D63 0, rgba(255, 77, 99, 0.55) 45%, rgba(255, 77, 99, 0) 100%),
-      radial-gradient(ellipse 160% 36px at 65% 92px, #D0213F 0, rgba(208, 33, 63, 0.6) 50%, rgba(208, 33, 63, 0) 100%),
-      radial-gradient(ellipse 150% 22px at 45% 134px, #B8233F 0, rgba(184, 35, 63, 0) 100%);
-    background-size: 100% 160px;
-    animation: wine-thumb-flow calc(7s * var(--wine-slow)) ease-in-out infinite alternate;
-  }
-
-  /* Veil layer: softer highlights on a shorter period drifting the other way, so the
-     pools cross and the fill marbles instead of sliding as one stripe. */
-  .wine-thumb::after {
-    top: -100px;
-    bottom: -100px;
-    opacity: 0.7;
-    background:
-      radial-gradient(ellipse 140% 18px at 60% 24px, #FF4D63 0, rgba(255, 77, 99, 0) 100%),
-      radial-gradient(ellipse 150% 26px at 40% 70px, #D0213F 0, rgba(208, 33, 63, 0) 100%);
-    background-size: 100% 100px;
-    animation: wine-thumb-veil calc(5s * var(--wine-slow)) ease-in-out infinite alternate;
-  }
-
-  .wine-thumb:is([data-scrollbar-rail]:hover *, [data-scrollbar-rail][data-dragging] *) {
-    filter: brightness(1.15) saturate(1.1);
-    box-shadow: 0 0 16px rgba(208, 33, 63, 0.6);
-  }
-
-  @keyframes wine-thumb-flow {
-    from { translate: 0 0; }
-    to { translate: 0 160px; }
-  }
-
-  @keyframes wine-thumb-veil {
-    from { translate: 0 0; }
-    to { translate: 0 -100px; }
+  .scroll-thumb:is([data-scrollbar-rail]:hover *, [data-scrollbar-rail][data-dragging] *) {
+    background-color: rgb(var(--c-ink) / 0.5);
   }
 }
 
 /*
  * .glass-chip: the Core stack lens (useMagnify sets --s scale, --tx shift and --m glass, 0..1).
- * The chip at the pointer grows into brighter "liquid glass" (stronger blur and saturation of the
- * wine behind it, a lighter rim, a top highlight, a soft shadow); its neighbours shrink and slide
- * aside. No will-change: a promoted layer would keep the text rasterised at its old size and look
- * blurry when scaled; without it the browser re-rasterises the text sharp at the new scale.
+ * The chip at the pointer grows into clearer liquid glass (stronger blur, brighter rim and top
+ * highlight, a soft shadow); its neighbours shrink and slide aside. No will-change: a promoted
+ * layer would keep the text rasterised at its old size and look blurry when scaled.
  */
 @layer components {
   .glass-chip {
@@ -446,26 +337,17 @@ body {
     --m: 0;
     position: relative;
     transform: translateX(var(--tx)) scale(var(--s));
-    border-color: rgba(255, 255, 255, calc(0.2 + var(--m) * 0.45));
-    background-color: rgba(10, 10, 11, calc(0.4 - var(--m) * 0.22));
-    backdrop-filter: blur(calc(2px + var(--m) * 10px)) saturate(calc(100% + var(--m) * 90%));
+    -webkit-backdrop-filter: blur(calc(2px + var(--m) * 10px)) saturate(calc(100% + var(--m) * 80%));
+    backdrop-filter: blur(calc(2px + var(--m) * 10px)) saturate(calc(100% + var(--m) * 80%));
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, calc(0.06 + var(--m) * 0.45)),
-      inset 0 -6px 12px rgba(255, 255, 255, calc(var(--m) * 0.08)),
-      0 10px 26px -12px rgba(10, 10, 11, calc(var(--m) * 0.75));
+      inset 0 1px 0 var(--glass-hl),
+      0 10px 26px -12px rgba(20, 20, 30, calc(var(--m) * 0.45));
     -webkit-font-smoothing: antialiased;
     transition:
       transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      border-color 240ms ease,
-      background-color 240ms ease,
       box-shadow 240ms ease,
       backdrop-filter 240ms ease;
   }
-}
-
-/* The hero's CSS stand-in for the Wine shader (see Hero.tsx); the light gradient is below. */
-.hero-wine-fallback {
-  background: radial-gradient(circle at 50% 50%, #B8233F 0%, #8B1426 28%, #3E0712 58%, #0A0A0B 88%);
 }
 
 /*
@@ -478,38 +360,38 @@ html:not([lang='uk']) .nf-uk {
 }
 
 /*
- * Phones: the glass panels (project cards, archive list, contact) drop the live backdrop blur.
- * Re-blurring the animated wine under every card on each frame made the cards flicker on iOS
- * while scrolling. A denser tint keeps the same dark panel and legibility without it.
+ * Phones: glass panels drop the live backdrop blur (re-blurring while scrolling made panels
+ * flicker on iOS); a denser tint keeps the same frosted look and legibility without it.
  */
 @media (max-width: 899px) {
   .glass {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    background-color: rgba(12, 10, 11, 0.74);
+    background-color: var(--glass-bg-strong);
   }
 }
 
 /*
- * Contact form toast (ContactToast.tsx): the form's glass panel, an icon disc, a mono caps
- * label and a thin wine timer line. Overrides react-toastify's default toast box.
+ * Contact form toast (ContactToast.tsx): a glass panel, an icon disc, a mono caps label and a
+ * thin timer line. Overrides react-toastify's default toast box; colours follow the theme.
  */
 .Toastify__toast.contact-toast {
   min-height: 0;
   margin-bottom: 12px;
   padding: 14px 14px 16px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--glass-rim);
   border-radius: 20px;
-  background: rgba(18, 18, 20, 0.92);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 18px 50px -20px rgba(0, 0, 0, 0.6);
-  color: #fff;
+  background: rgb(var(--c-surface) / 0.9);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 var(--glass-hl), var(--glass-shadow);
+  color: rgb(var(--c-ink));
   font-family: var(--font-geist), sans-serif;
   overflow: hidden;
 }
 
 .Toastify__toast.contact-toast--error {
-  border-color: rgba(255, 138, 155, 0.35);
+  border-color: rgb(var(--c-rose) / 0.35);
 }
 
 .contact-toast .Toastify__toast-body {
@@ -528,13 +410,13 @@ html:not([lang='uk']) .nf-uk {
 }
 
 .contact-toast-icon--success {
-  background: rgba(34, 197, 94, 0.16);
-  color: #4ADE80;
+  background: rgb(var(--c-open) / 0.14);
+  color: rgb(var(--c-open));
 }
 
 .contact-toast-icon--error {
-  background: rgba(208, 33, 63, 0.2);
-  color: #FF8A9B;
+  background: rgb(var(--c-rose) / 0.14);
+  color: rgb(var(--c-rose));
 }
 
 .contact-toast-label {
@@ -542,18 +424,18 @@ html:not([lang='uk']) .nf-uk {
   font-size: 11px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #9A9AA2;
+  color: rgb(var(--c-muted));
 }
 
 .contact-toast-label--error {
-  color: #FF8A9B;
+  color: rgb(var(--c-rose));
 }
 
 .contact-toast-text {
   margin-top: 3px;
   font-size: 14px;
   line-height: 1.4;
-  color: #fff;
+  color: rgb(var(--c-ink));
 }
 
 .contact-toast-close {
@@ -561,12 +443,12 @@ html:not([lang='uk']) .nf-uk {
   margin-left: 8px;
   padding: 2px;
   border-radius: 6px;
-  color: #9A9AA2;
+  color: rgb(var(--c-muted));
   transition: color 0.15s;
 }
 
 .contact-toast-close:hover {
-  color: #fff;
+  color: rgb(var(--c-ink));
 }
 
 .contact-toast-close:focus-visible {
@@ -586,262 +468,23 @@ html:not([lang='uk']) .nf-uk {
 .Toastify__progress-bar.contact-toast-bar {
   height: 2px;
   opacity: 1;
-  background: #D0213F;
+  background: rgb(var(--c-accent));
 }
 
 .contact-toast--error .Toastify__progress-bar.contact-toast-bar {
-  background: #FF8A9B;
+  background: rgb(var(--c-rose));
 }
 
-/*
- * Light theme polish (from a page-by-page colour and contrast audit). Every rule is scoped to
- * :root[data-theme='light'], so the dark theme is untouched. Wine areas got a brighter shader in
- * the light theme; these rules retint what sits on it (glass, small text, rings) to match.
- */
-:root[data-theme='light'] .glass {
-  /* Wine-tinted glass instead of neutral black, which turned muddy brown on the brighter wine. */
-  background-color: rgba(60, 6, 18, 0.48);
-  border-color: rgba(255, 255, 255, 0.16);
+/* Project browser frames: a light browser bar in the light theme, a dark one in the dark. */
+.frame {
+  border-color: var(--glass-rim);
 }
 
-:root[data-theme='light'] [data-testid='archive-cta']:hover {
-  background-color: rgba(60, 6, 18, 0.6);
-  border-color: rgba(255, 154, 171, 0.8);
+.frame-bar {
+  background-color: rgb(var(--c-surface-2));
+  border-bottom-color: rgb(var(--c-line));
 }
 
-:root[data-theme='light'] [data-testid='archive-cta'] img {
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-/* Small wine-3 text and hover rings on wine glass: a light rose that holds contrast there. */
-:root[data-theme='light'] [data-testid='project-row'] .text-wine-3 {
-  color: #FF9AAB;
-}
-
-:root[data-theme='light'] [data-testid='project-row'] a:hover {
-  border-color: #FF9AAB;
-}
-
-/* Softer, cleaner lift under Wine bands (the dark-tuned shadow read as a grey smudge on cream). */
-:root[data-theme='light'] .on-wine.bg-wine-flow {
-  box-shadow: 0 18px 48px -30px rgba(204, 46, 77, 0.35);
-}
-
-/* Small white text that sits directly on the brighter wine. */
-:root[data-theme='light'] .hero-caption {
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 8px rgba(90, 8, 24, 0.45);
-}
-
-:root[data-theme='light'] .contact-lead {
-  color: #fff;
-  text-shadow: 0 1px 14px rgba(60, 6, 18, 0.45);
-}
-
-:root[data-theme='light'] .skills-band dt {
-  color: #fff;
-  text-shadow: 0 1px 10px rgba(60, 6, 18, 0.5);
-}
-
-:root[data-theme='light'] [data-testid='xp-metric'] span {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(62, 7, 18, 0.55);
-}
-
-:root[data-theme='light'] [data-testid='xp-metric'] b,
-:root[data-theme='light'] .wine-badge {
-  text-shadow: 0 1px 2px rgba(62, 7, 18, 0.55);
-}
-
-/* Core stack chips: wine-tinted glass, a rim that reads. */
-:root[data-theme='light'] .skills-band dd > span {
-  background-color: rgba(90, 8, 24, 0.3);
-  border-color: rgba(255, 255, 255, 0.34);
-}
-
-:root[data-theme='light'] .glass-chip {
-  background-color: rgba(90, 8, 24, calc(0.3 - var(--m) * 0.16));
-  border-color: rgba(255, 255, 255, calc(0.34 + var(--m) * 0.4));
-}
-
-/* Form placeholders on the wine glass. */
-:root[data-theme='light'] .on-wine input::placeholder,
-:root[data-theme='light'] .on-wine textarea::placeholder {
-  color: rgba(255, 255, 255, 0.6);
-}
-
-/* Card frames: the faint stops of the animated frame vanished on the light page. */
-:root[data-theme='light'] .wine-edge:not(.wine-edge--bright) {
-  background-image: linear-gradient(
-    140deg,
-    rgba(184, 35, 63, 0.9),
-    rgba(184, 35, 63, 0.35) 40%,
-    rgba(150, 24, 44, 0.75) 75%,
-    rgba(184, 35, 63, 0.35)
-  );
-}
-
-/* Education cards: white to page, like the job cards (surface-2 is darker than bg in light). */
-:root[data-theme='light'] [data-testid='edu-card'] > div {
-  background-image: linear-gradient(200deg, #fff 0%, rgb(var(--c-bg)) 75%);
-}
-
-:root[data-theme='light'] [data-testid='xp-monogram'] {
-  background-image: linear-gradient(140deg, #CC2E4D, #7A1328);
-}
-
-/* Certificate: on-brand bar fill (not neon), visible track and divider. */
-:root[data-theme='light'] .cert-fill {
-  filter: brightness(1.05) saturate(1.05);
-  box-shadow: 0 0 10px rgba(165, 28, 54, 0.35);
-}
-
-:root[data-theme='light'] [data-testid='cert-bar'] {
-  background-color: rgb(var(--c-rule) / 0.55);
-}
-
-:root[data-theme='light'] #certifications .border-line {
-  border-color: rgb(var(--c-rule));
-}
-
-/* Contact toast, light theme: the same panel on the light page (dark rules are below). */
-:root[data-theme='light'] .Toastify__toast.contact-toast {
-  background: rgba(255, 255, 255, 0.96);
-  border-color: rgb(var(--c-line));
-  color: rgb(var(--c-ink));
-  box-shadow: 0 18px 50px -24px rgba(60, 20, 30, 0.35);
-}
-
-:root[data-theme='light'] .Toastify__toast.contact-toast--error {
-  border-color: rgba(179, 18, 46, 0.35);
-}
-
-:root[data-theme='light'] .contact-toast-text {
-  color: rgb(var(--c-ink));
-}
-
-:root[data-theme='light'] .contact-toast-label,
-:root[data-theme='light'] .contact-toast-close {
-  color: rgb(var(--c-muted));
-}
-
-:root[data-theme='light'] .contact-toast-close:hover {
-  color: rgb(var(--c-ink));
-}
-
-:root[data-theme='light'] .contact-toast-icon--success {
-  background: rgba(22, 101, 52, 0.1);
-  color: #166534;
-}
-
-:root[data-theme='light'] .contact-toast-icon--error,
-:root[data-theme='light'] .contact-toast-label--error {
-  color: #B3122E;
-}
-
-:root[data-theme='light'] .contact-toast-icon--error {
-  background: rgba(179, 18, 46, 0.1);
-}
-
-:root[data-theme='light'] .Toastify__progress-bar.contact-toast-bar,
-:root[data-theme='light'] .contact-toast--error .Toastify__progress-bar.contact-toast-bar {
-  background: #A51C36;
-}
-
-/* Archive on the wine: white filter pills and link rings, readable column heads, row hover. */
-:root[data-theme='light'] [data-testid='archive-page'] [role='group'] button[aria-pressed='false'] {
-  color: rgba(255, 255, 255, 0.9);
-  border-color: rgba(255, 255, 255, 0.45);
-}
-
-:root[data-theme='light'] [data-testid='archive-page'] [role='group'] button[aria-pressed='false']:hover {
-  color: #fff;
-  border-color: #fff;
-}
-
-:root[data-theme='light'] [data-testid='archive-page'] [role='group'] button[aria-pressed='true'] {
-  background-color: rgba(10, 10, 11, 0.32);
-  border-color: #fff;
-}
-
-:root[data-theme='light'] [data-testid='archive-page'] tbody a {
-  border-color: rgba(255, 255, 255, 0.32);
-}
-
-:root[data-theme='light'] [data-testid='archive-page'] tbody a:hover {
-  border-color: #fff;
-}
-
-:root[data-theme='light'] .archive-th {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-:root[data-theme='light'] [data-testid='archive-glass'] {
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-:root[data-theme='light'] [data-testid='archive-row']:hover {
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.07), transparent 70%);
-}
-
-/* CV page: brighter active toggle, contact cards with a visible edge. */
-:root[data-theme='light'] [data-testid='toggle-highlight'] {
-  background-color: rgba(204, 46, 77, 0.12);
-  border-color: #CC2E4D;
-}
-
-:root[data-theme='light'] [role='radiogroup'] [aria-checked='true'] {
-  color: #7A1328;
-}
-
-:root[data-theme='light'] .cv-contact {
-  border-color: rgb(var(--c-rule));
-  box-shadow: 0 1px 2px rgba(20, 20, 22, 0.05), 0 4px 14px -8px rgba(122, 19, 40, 0.18);
-}
-
-:root[data-theme='light'] .cv-contact:hover {
-  border-color: #8B1426;
-}
-
-:root[data-theme='light'] .hero-wine-fallback {
-  background: radial-gradient(circle at 50% 50%, #EC5874 0%, #CC2E4D 28%, #A51C36 58%, #7A1328 88%);
-}
-
-/* Project browser frames: a light browser bar (traffic-light dots, dark address) on the light page. */
-:root[data-theme='light'] .frame {
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-:root[data-theme='light'] .frame-bar {
-  background-color: #F4F1EF;
-  border-bottom-color: #E4DDD9;
-}
-
-:root[data-theme='light'] .frame-dot:nth-child(1) {
-  background-color: #E06C75;
-}
-
-:root[data-theme='light'] .frame-dot:nth-child(2) {
-  background-color: #E5C07B;
-}
-
-:root[data-theme='light'] .frame-dot:nth-child(3) {
-  background-color: #98C379;
-}
-
-:root[data-theme='light'] .frame-host {
-  color: #55555C;
-}
-
-/* Archive table dividers: white hairlines on the wine glass (the dark-palette line read black). */
-:root[data-theme='light'] [data-testid='archive-row'],
-:root[data-theme='light'] [data-testid='archive-head'] {
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-/* Phones, light theme: the blur-free glass (see above) in the wine-tinted colour, a bit denser. */
-@media (max-width: 899px) {
-  :root[data-theme='light'] .glass {
-    background-color: rgba(60, 6, 18, 0.7);
-  }
-}
+.frame-dot:nth-child(1) { background-color: #E06C75; }
+.frame-dot:nth-child(2) { background-color: #E5C07B; }
+.frame-dot:nth-child(3) { background-color: #98C379; }

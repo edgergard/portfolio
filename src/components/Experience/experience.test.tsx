@@ -1,16 +1,7 @@
 import { screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { renderWithI18n as render } from '../../test/renderWithI18n';
 import Experience from './Experience';
-
-const loop = vi.hoisted(() => ({ unregister: vi.fn(), register: vi.fn() }));
-
-vi.mock('../ui/wineButtons/loop', () => ({ wineButtons: { register: loop.register } }));
-loop.register.mockImplementation(() => loop.unregister);
-
-afterEach(() => {
-  loop.register.mockClear();
-});
 
 const cards = () => screen.getAllByTestId('xp-card');
 
@@ -22,9 +13,9 @@ describe('Experience job cards', () => {
     expect(screen.queryByText(/Self-employed/)).not.toBeInTheDocument();
   });
 
-  it('frames each card with the animated wine edge', () => {
+  it('puts each card on liquid glass', () => {
     render(<Experience />);
-    cards().forEach(card => expect(card).toHaveClass('wine-edge'));
+    cards().forEach(card => expect(card).toHaveClass('glass', 'rounded-[28px]'));
   });
 
   it('renders the header: monogram, role, company line, period and duration', () => {
@@ -61,17 +52,15 @@ describe('Experience job cards', () => {
     ]);
   });
 
-  it('paints metric tiles and stack badges with the live Wine shader over the CSS fallback', () => {
+  it('makes metric tiles and stack badges small pieces of glass, with no canvas', () => {
     render(<Experience />);
     const tiles = screen.getAllByTestId('xp-metric');
     const badges = screen.getAllByTestId('xp-badge');
 
     for (const el of [...tiles, ...badges]) {
-      expect(el).toHaveClass('bg-wine-flow');
-      expect(el.querySelector('canvas')).not.toBeNull();
+      expect(el).toHaveClass('glass-soft');
+      expect(el.querySelector('canvas')).toBeNull();
     }
-
-    expect(loop.register).toHaveBeenCalledTimes(tiles.length + badges.length);
   });
 
   it('lists the stack as badges', () => {

@@ -107,28 +107,27 @@ describe('Core stack lens', () => {
 });
 
 describe('round 6 fixes', () => {
-  it('fills the certificate bars with the live wine', () => {
+  it('fills the certificate bars with the lens colours', () => {
     renderWithI18n(<Certifications />);
     const fills = screen.getAllByTestId('cert-bar-fill');
 
     expect(fills.length).toBeGreaterThan(0);
     fills.forEach(f => {
-      expect(f).toHaveClass('bg-wine-flow');
-      expect(f.querySelector('canvas')).not.toBeNull();
+      expect(f).toHaveClass('cert-fill', 'rounded-full');
+      expect(f.querySelector('canvas')).toBeNull();
       expect(f.style.width).toMatch(/%$/);
     });
   });
 
-  it('styles Send message like View experience (the live wine fill)', async () => {
+  it('styles Send message like View experience (the solid ink pill)', async () => {
     intersectEverything();
     renderWithI18n(<Contact />);
     const send = await screen.findByRole('button', { name: /Send message/ }, { timeout: 8000 });
 
     vi.unstubAllGlobals();
 
-    // The primary button, like View experience in the hero: the live wine fill.
-    expect(send).toHaveClass('bg-wine-flow');
-    expect(send.querySelector('canvas')).not.toBeNull();
+    // The primary button, like View experience in the hero.
+    expect(send).toHaveClass('btn-solid');
   });
 
   it('does not light the CV arrow when the rest of the CV row is hovered', () => {
@@ -142,19 +141,11 @@ describe('round 6 fixes', () => {
     expect(within(row).getAllByRole('link').length).toBeGreaterThan(1);
   });
 
-  it('puts the archive arrow on the live wine instead of a white disc', () => {
+  it('puts the archive arrow on the solid ink disc', () => {
     renderWithI18n(<ArchiveCta />);
     const arrow = screen.getByTestId('archive-cta-arrow');
 
-    expect(arrow).toHaveClass('bg-wine-flow', 'text-white');
-    expect(arrow).not.toHaveClass('bg-white');
-    expect(arrow.querySelector('canvas')).not.toBeNull();
-  });
-
-  it('keeps the dark palette inside wine bands in the light theme', () => {
-    const block = css.slice(css.indexOf(":root[data-theme='light'] .on-wine"));
-
-    expect(block).toMatch(/--c-ink: 255 255 255/);
-    expect(block).toMatch(/--c-surface: 18 18 20/);
+    expect(arrow).toHaveClass('btn-solid', 'text-bg', 'rounded-full');
+    expect(arrow.querySelector('canvas')).toBeNull();
   });
 });

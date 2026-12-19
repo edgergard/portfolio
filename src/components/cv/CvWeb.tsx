@@ -6,7 +6,6 @@ import SkillsBand from '@/components/About/SkillsBand';
 import SkillsList, { SkillsHeading } from '@/components/About/SkillsList';
 import EducationCard, { EDU_CARD_FRAME } from '@/components/Experience/EducationCard';
 import { BrandIcon, type Brand } from '@/components/Contact/icons';
-import WineCanvas from '@/components/ui/WineCanvas';
 import type { CvDoc } from '@/data/cv';
 
 /** The CV page's content column (width and side gutters); the skills band spans past it. */
@@ -26,7 +25,7 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => (
 const Bullets = ({ items, className }: { items: string[]; className: string }) => (
   <ul className={`${className} grid max-w-[64ch] list-none gap-2 text-base leading-[1.55] text-ink-2`}>
     {items.map(b => (
-      <li key={b} className="relative pl-5 before:absolute before:left-0 before:text-wine-3 before:content-['—']">
+      <li key={b} className="relative pl-5 before:absolute before:left-0 before:text-accent before:content-['—']">
         {b}
       </li>
     ))}
@@ -49,10 +48,9 @@ const platform = (href: string): { key: 'email' | 'telegram' | 'linkedin' | 'git
   return { key: 'github', brand: 'github', value: href.split('github.com/')[1] };
 };
 
-/** Icon tile with the live Wine shader (registered like a primary button; .bg-wine-flow is the fallback). */
+/** Icon tile: a small solid ink square, like the primary button. */
 const ContactTile = ({ brand }: { brand: Brand }) => (
-  <span aria-hidden className="bg-wine-flow relative isolate grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-[10px] text-white">
-    <WineCanvas />
+  <span aria-hidden className="btn-solid grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-bg">
     <BrandIcon brand={brand} size={16} />
   </span>
 );
@@ -74,7 +72,7 @@ const CvWeb = ({ doc }: { doc: CvDoc }) => {
                 <a
                   href={c.href}
                   aria-label={`${name}: ${value}`}
-                  className="cv-contact inline-flex items-center gap-3 rounded-[14px] border border-line bg-surface py-2 pl-2 pr-[18px] transition-colors hover:border-wine focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="cv-contact glass-soft inline-flex items-center gap-3 rounded-[16px] py-2 pl-2 pr-[18px] transition-colors hover:bg-[var(--glass-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   <ContactTile brand={brand} />
                   <span className="flex flex-col">
@@ -97,7 +95,7 @@ const CvWeb = ({ doc }: { doc: CvDoc }) => {
                 <div className={`${label} pt-2 text-muted-2`}>{job.period}</div>
                 <div>
                   <h3 className="text-[26px] font-medium tracking-[-0.025em]">
-                    {job.role} <span className="font-normal text-rose">· {job.company}</span>
+                    {job.role} <span className="font-normal text-accent">· {job.company}</span>
                   </h3>
                   <Bullets items={job.bullets} className="mt-4" />
                   {job.projects?.map(p => (
@@ -145,8 +143,8 @@ const CvWeb = ({ doc }: { doc: CvDoc }) => {
         <Block title={t('cv_languages')}>
           <ul className="grid list-none grid-cols-1 gap-5 min-[620px]:grid-cols-2 min-[1100px]:max-w-[66%]">
             {doc.languages.map(l => (
-              <li key={l.name} data-testid="lang-card" className="wine-edge flex">
-                <div className="flex flex-1 flex-col gap-5 rounded-[19px] bg-[linear-gradient(200deg,rgb(var(--c-surface-2))_0%,rgb(var(--c-bg))_65%)] p-7">
+              <li key={l.name} data-testid="lang-card" className="glass flex rounded-[28px]">
+                <div className="flex flex-1 flex-col gap-5 p-7">
                   <span className="font-mono text-[13px] uppercase tracking-[.08em] text-soft-3">{l.name}</span>
                   <span className="text-[48px] font-medium leading-none tracking-[-0.045em] text-ink min-[900px]:text-[60px]">
                     {l.level}

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import css from '../../styles.css?raw';
 
-/** Seconds of every `calc(<n>s * var(--wine-slow))` duration in a CSS block. */
-const durations = (block: string) =>
-  [...block.matchAll(/calc\(\s*([\d.]+)s\s*\*\s*var\(--wine-slow\)\s*\)/g)].map(m => Number(m[1]));
-
 const block = (selector: string) => {
   // The last rule for the selector is its own block (earlier hits are shared selector lists).
   const start = css.lastIndexOf(`${selector} {`);
@@ -12,58 +8,39 @@ const block = (selector: string) => {
   return css.slice(start, css.indexOf('}', start));
 };
 
-describe('wine motion styles', () => {
-  it('drifts the wine-flow blobs on several staggered 8–14s loops', () => {
-    const loops = [...durations(block('.bg-wine-flow::before')), ...durations(block('.bg-wine-flow::after'))];
+/** The first rule for a selector (the phone and dark-theme overrides come later). */
+const firstBlock = (selector: string) => {
+  const start = css.indexOf(`${selector} {`);
 
-    expect(loops.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(loops).size).toBe(loops.length);
-    for (const s of loops) {
-      expect(s).toBeGreaterThanOrEqual(8);
-      expect(s).toBeLessThanOrEqual(14);
-    }
+  return css.slice(start, css.indexOf('}', start));
+};
+
+describe('liquid glass styles', () => {
+  it('frosts glass panels with a blur, a bright rim and a top highlight', () => {
+    const glass = firstBlock('.glass');
+
+    expect(glass).toMatch(/backdrop-filter: blur\(\d+px\) saturate\(/);
+    expect(glass).toMatch(/border: 1px solid var\(--glass-rim\)/);
+    expect(glass).toMatch(/inset 0 1px 0 var\(--glass-hl\)/);
   });
 
-  it('animates translate and scale, not just a slow rotation', () => {
-    const keyframes = css.match(/@keyframes wine-[\w-]+\s*{[^@]*?}\s*}/g)?.join('\n') ?? '';
-
-    expect(keyframes).toMatch(/translate:/);
-    expect(keyframes).toMatch(/scale:/);
+  it('bends the backdrop through the SVG filter only where the lens is marked to refract', () => {
+    expect(firstBlock('.lens')).not.toMatch(/url\(/);
+    expect(block('.lens[data-refract]')).toMatch(/backdrop-filter: url\(#lens-refract\)/);
   });
 
-  it('keeps the Contact frame drifting on a short loop', () => {
-    const loops = durations(block('.wine-edge'));
-
-    expect(loops).toHaveLength(1);
-    expect(loops[0]).toBeLessThanOrEqual(8);
-  });
-
-  it('slows reduced motion by at most 1.5x and never freezes it', () => {
-    const base = css.match(/:root\s*{[^}]*--wine-slow:\s*([\d.]+)/);
-    const reduced = css.match(/prefers-reduced-motion:\s*reduce\)\s*{\s*:root\s*{\s*--wine-slow:\s*([\d.]+)/);
-
-    expect(Number(base?.[1])).toBe(1);
-    expect(Number(reduced?.[1])).toBeGreaterThan(1);
-    expect(Number(reduced?.[1])).toBeLessThanOrEqual(1.5);
-    expect(css).not.toMatch(/animation(-duration)?:\s*(none|[2-9]\d+s|\d{3,}s)/);
-    expect(css).not.toMatch(/animation-play-state:\s*paused/);
+  it('turns the lens orb slowly and stops it under reduced motion', () => {
+    expect(firstBlock('.lens-orb')).toMatch(/animation: lens-orb \d+s/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*{\s*\.lens-orb\s*{\s*animation: none/);
   });
 });
 
 describe('page scrollbar thumb', () => {
-  it('sits on a wine base, never the dark shader colours', () => {
-    const thumb = block('.wine-thumb');
-    const fill = block('.wine-thumb::before') + block('.wine-thumb::after');
+  it('is a small ink glass pill that darkens on hover', () => {
+    const thumb = block('.scroll-thumb');
 
-    expect(thumb).toMatch(/background(-color)?:\s*#8B1426/i);
-    expect(fill + thumb).not.toMatch(/#0A0A0B|#3E0712|rgba\(\s*(10|30|62),/i);
-    expect(fill).toMatch(/#FF4D63/i);
-  });
-
-  it('keeps drifting (slower under reduced motion) without rotating the blobs away', () => {
-    expect(durations(block('.wine-thumb::before')).length).toBeGreaterThanOrEqual(1);
-    expect(durations(block('.wine-thumb::after')).length).toBeGreaterThanOrEqual(1);
-    expect(css).not.toMatch(/@keyframes wine-thumb[\w-]*\s*{[^@]*rotate/);
+    expect(thumb).toMatch(/border-radius: 9999px/);
+    expect(thumb).toMatch(/background-color: rgb\(var\(--c-ink\) \/ 0\.\d+\)/);
   });
 
   it('hides the native page scrollbar for fine pointers only', () => {
@@ -75,8 +52,8 @@ describe('page scrollbar thumb', () => {
 const sources = import.meta.glob(
   [
     '../components/layout/{Reveal,Section}.tsx',
-    '../components/ui/{Button,WineBadge,WineCanvas,ChunkBoundary}.tsx',
-    '../components/Wine/{WineSurface,WineCanvas}.tsx',
+    '../components/ui/{Button,Badge,ChunkBoundary}.tsx',
+    '../components/Hero/HeroLens.tsx',
   ],
   { query: '?raw', import: 'default', eager: true },
 ) as Record<string, string>;
@@ -109,19 +86,17 @@ describe('client islands', () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\[data-reveal\] \{\s*transform: none;/);
   });
 
-  it('keeps Section and WineBadge as Server Components', () => {
+  it('keeps Section and Badge as Server Components', () => {
     expect(source('layout/Section.tsx')).not.toMatch(/['"]use client['"]/);
-    expect(source('ui/WineBadge.tsx')).not.toMatch(/['"]use client['"]/);
+    expect(source('ui/Badge.tsx')).not.toMatch(/['"]use client['"]/);
   });
 
   it('marks the components with hooks, state or browser APIs as client', () => {
     for (const path of [
       'layout/Reveal.tsx',
       'ui/Button.tsx',
-      'ui/WineCanvas.tsx',
       'ui/ChunkBoundary.tsx',
-      'Wine/WineSurface.tsx',
-      'Wine/WineCanvas.tsx',
+      'Hero/HeroLens.tsx',
     ]) {
       expect(isClient(source(path)), path).toBe(true);
     }

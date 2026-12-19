@@ -7,26 +7,18 @@ import en from '@/translations/en.json';
 import ua from '@/translations/ua.json';
 import Button, { buttonClass } from './Button';
 
-const loop = vi.hoisted(() => ({ unregister: vi.fn(), register: vi.fn() }));
-
-vi.mock('./wineButtons/loop', () => ({ wineButtons: { register: loop.register } }));
-loop.register.mockImplementation(() => loop.unregister);
-
 /** Route links read the page language, as on the site. */
 const InLang = ({ lang = 'en', children }: { lang?: Lang; children: ReactNode }) => (
   <I18nProvider lang={lang} dict={lang === 'uk' ? ua : en}>{children}</I18nProvider>
 );
 
-/** The shader layer inside a button, if any. */
-const layer = (el: HTMLElement) => el.querySelector('canvas');
-
 describe('Button', () => {
-  it('renders a native button with the wine-flow fill by default', () => {
+  it('renders a native button as the solid ink pill by default', () => {
     render(<Button type="submit">Send</Button>);
     const button = screen.getByRole('button', { name: 'Send' });
 
     expect(button).toHaveAttribute('type', 'submit');
-    expect(button).toHaveClass('bg-wine-flow');
+    expect(button).toHaveClass('btn-solid', 'text-bg');
     expect(button.className).not.toMatch(/translate/);
   });
 
@@ -41,7 +33,7 @@ describe('Button', () => {
 
     expect(link).toHaveAttribute('href', '/cv.pdf');
     expect(link).toHaveAttribute('download');
-    expect(link).toHaveClass('bg-wine-flow');
+    expect(link).toHaveClass('btn-solid');
   });
 
   it('renders a locale route link when given to', () => {
@@ -53,7 +45,7 @@ describe('Button', () => {
     const link = screen.getByRole('link', { name: 'View CV' });
 
     expect(link).toHaveAttribute('href', '/cv');
-    expect(link).not.toHaveClass('bg-wine-flow');
+    expect(link).not.toHaveClass('btn-solid');
     expect(link.className).toMatch(/border/);
   });
 
@@ -97,20 +89,7 @@ describe('Button', () => {
     expect(buttonClass()).toMatch(/focus-visible:/);
   });
 
-  it('gives primary buttons a hidden canvas layer for the shared Wine shader, over the CSS fill', () => {
-    loop.register.mockClear();
-    render(<Button type="submit">Send</Button>);
-    const button = screen.getByRole('button', { name: 'Send' });
-    const canvas = layer(button);
-
-    expect(button).toHaveClass('bg-wine-flow');
-    expect(button).toHaveTextContent(/^Send$/);
-    expect(canvas).toHaveAttribute('aria-hidden', 'true');
-    expect(canvas).toHaveClass('absolute', 'inset-0', 'pointer-events-none', '-z-[1]', 'opacity-0');
-    expect(loop.register).toHaveBeenCalledWith(canvas);
-  });
-
-  it('adds the layer to primary links too, and never to outline buttons', () => {
+  it('draws no canvas: every variant is plain CSS', () => {
     render(
       <InLang>
         <Button href="/cv.pdf" download>Download</Button>
@@ -118,13 +97,11 @@ describe('Button', () => {
         <Button to="/cv" variant="outline">View CV</Button>
       </InLang>,
     );
-    expect(layer(screen.getByRole('link', { name: 'Download' }))).not.toBeNull();
-    expect(layer(screen.getByRole('link', { name: 'Experience' }))).not.toBeNull();
-    expect(layer(screen.getByRole('link', { name: 'View CV' }))).toBeNull();
+    expect(document.querySelector('canvas')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveTextContent(/^Download$/);
   });
 
-  it('has an edge variant: a dark pill inside the animated wine frame, without the shader layer', () => {
-    loop.register.mockClear();
+  it('has an edge variant: a liquid glass pill that squishes when pressed', () => {
     render(
       <InLang>
         <Button to="/cv" variant="edge" size="lg">View CV</Button>
@@ -132,20 +109,8 @@ describe('Button', () => {
     );
     const link = screen.getByRole('link', { name: 'View CV' });
 
-    expect(link).toHaveClass('wine-edge', 'rounded-full', 'before:bg-surface', 'before:inset-px');
+    expect(link).toHaveClass('glass', 'glass-press', 'rounded-full', 'text-ink');
     expect(link).toHaveClass('text-[17px]', 'focus-visible:outline');
-    expect(link.className).toMatch(/hover:brightness-/);
-    expect(link).not.toHaveClass('bg-wine-flow');
-    expect(layer(link)).toBeNull();
-    expect(loop.register).not.toHaveBeenCalled();
-  });
-
-  it('unregisters its layer on unmount', () => {
-    loop.unregister.mockClear();
-    const { unmount } = render(<Button>Send</Button>);
-
-    expect(loop.unregister).not.toHaveBeenCalled();
-    unmount();
-    expect(loop.unregister).toHaveBeenCalledTimes(1);
+    expect(link).not.toHaveClass('btn-solid');
   });
 });

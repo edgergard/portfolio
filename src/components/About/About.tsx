@@ -6,7 +6,7 @@ import SkillsBand from './SkillsBand';
 import SkillsList, { SkillsHeading } from './SkillsList';
 
 const Skills = () => (
-  <Reveal className="mt-14">
+  <Reveal className="mt-14 pb-20 min-[900px]:pb-[112px]">
     <div className={COLUMN}>
       <SkillsHeading as="h3"><T k="about_skills_heading" /></SkillsHeading>
     </div>

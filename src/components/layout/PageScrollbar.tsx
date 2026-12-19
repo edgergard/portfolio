@@ -25,7 +25,7 @@ const finePointer = mediaQuery(FINE_POINTER);
 const useFinePointer = () => useClientValue(finePointer.subscribe, finePointer.getSnapshot, false);
 
 /**
- * The page's scrollbar on fine-pointer devices: a floating wine pill (styles.css .wine-thumb)
+ * The page's scrollbar on fine-pointer devices: a floating glass pill (styles.css .scroll-thumb)
  * on a faint rail, over native scrolling (styles.css hides the native bar there). It follows
  * the page's scroll and size, drags to scroll and pages toward rail clicks; keyboard, wheel
  * and anchor scrolling stay native. Decorative, so hidden from assistive tech. Touch devices
@@ -162,7 +162,7 @@ const PageScrollbar = () => {
         + 'hover:before:opacity-100 data-[active]:before:opacity-100'
       }
     >
-      <div ref={thumb} data-scrollbar-thumb className="wine-thumb" />
+      <div ref={thumb} data-scrollbar-thumb className="scroll-thumb" />
     </div>
   );
 };

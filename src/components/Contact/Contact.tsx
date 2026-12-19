@@ -21,8 +21,8 @@ const social = (id: Social['id']) => SOCIALS.find(s => s.id === id)!;
 
 const Text = ({ name, handle }: { name: ReactNode; handle: string }) => (
   <span className="grid min-w-0">
-    <span className="text-[17px] leading-snug text-white">{name}</span>
-    <span className="font-mono text-[11px] text-white/60 [overflow-wrap:anywhere] min-[420px]:text-[13px]">{handle}</span>
+    <span className="text-[17px] leading-snug text-ink">{name}</span>
+    <span className="font-mono text-[11px] text-muted [overflow-wrap:anywhere] min-[420px]:text-[13px]">{handle}</span>
   </span>
 );
 
@@ -43,7 +43,7 @@ const ProfileRow = ({ id }: { id: Social['id'] }) => {
 
 const Group = ({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) => (
   <div className={`${GLASS} mt-6 px-5 pb-2 pt-5 min-[900px]:px-7`}>
-    <h3 id={id} className="mb-1.5 font-mono text-[13px] font-normal uppercase tracking-[.07em] text-white/70">
+    <h3 id={id} className="mb-1.5 font-mono text-[13px] font-normal uppercase tracking-[.07em] text-muted">
       {title}
     </h3>
     <ul aria-labelledby={id} className="[&>li:last-child>[data-row]]:border-b-0 [&>li:last-child]:border-b-0">
@@ -58,10 +58,10 @@ const Contact = () => (
     <Reveal>
       <div className="grid grid-cols-1 gap-14 min-[900px]:grid-cols-2">
         <div>
-          <p className="text-[clamp(40px,5vw,72px)] font-medium leading-none tracking-[-0.045em] text-white [text-shadow:0_2px_24px_rgba(10,10,11,0.35)]">
+          <p className="text-[clamp(40px,5vw,72px)] font-medium leading-none tracking-[-0.045em] text-ink">
             <T k="contact_headline" />
           </p>
-          <p className="contact-lead mt-[18px] max-w-[40ch] text-[17px] leading-relaxed text-white/85"><T k="contact_lead" /></p>
+          <p className="contact-lead mt-[18px] max-w-[40ch] text-[17px] leading-relaxed text-ink-2"><T k="contact_lead" /></p>
 
           <Group id="contact-direct" title={<T k="contact_group_direct" />}>
             <li className={ROW}>

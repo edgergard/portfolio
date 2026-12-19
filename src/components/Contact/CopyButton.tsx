@@ -40,8 +40,8 @@ const CopyButton = ({ value, labelKey }: Props) => {
   };
 
   const state = copied
-    ? 'border-white bg-white/10 text-white'
-    : 'border-white/25 text-white/90 hover:border-white hover:text-white group-hover:border-white/60';
+    ? 'border-ink bg-ink/10 text-ink'
+    : 'border-ink/25 text-ink-2 hover:border-ink hover:text-ink group-hover:border-ink/60';
 
   return (
     <>
@@ -53,7 +53,7 @@ const CopyButton = ({ value, labelKey }: Props) => {
         className={
           'inline-flex h-9 shrink-0 items-center rounded-full border px-3 sm:px-3.5 font-mono text-[13px] tracking-[.02em] '
           + 'transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 '
-          + `focus-visible:outline-white ${state}`
+          + `focus-visible:outline-ink ${state}`
         }
       >
         {copied ? t('contact_copied') : t('contact_copy')}

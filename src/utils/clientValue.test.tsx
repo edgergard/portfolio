@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { usePrefersReducedMotion } from '../components/Hero/sceneSupport';
+import { usePrefersReducedMotion } from './reducedMotion';
 import { useCurrentTheme } from '../theme';
 
 const ThemeProbe = () => <span data-testid="theme">{useCurrentTheme()}</span>;
@@ -13,19 +13,19 @@ describe('server-safe first render', () => {
     delete document.documentElement.dataset.theme;
   });
 
-  it('renders the dark theme on the server even for a visitor who saved light', () => {
-    localStorage.setItem('theme', 'light');
-    document.documentElement.dataset.theme = 'light';
+  it('renders the light theme on the server even for a visitor who saved dark', () => {
+    localStorage.setItem('theme', 'dark');
+    document.documentElement.dataset.theme = 'dark';
 
-    expect(renderToString(<ThemeProbe />)).toContain('dark');
+    expect(renderToString(<ThemeProbe />)).toContain('light');
   });
 
-  it('shows the saved light theme on the client', () => {
-    localStorage.setItem('theme', 'light');
-    document.documentElement.dataset.theme = 'light';
+  it('shows the saved dark theme on the client', () => {
+    localStorage.setItem('theme', 'dark');
+    document.documentElement.dataset.theme = 'dark';
     render(<ThemeProbe />);
 
-    expect(screen.getByTestId('theme')).toHaveTextContent('light');
+    expect(screen.getByTestId('theme')).toHaveTextContent('dark');
   });
 
   it('renders reduced-motion on the server without touching matchMedia', () => {

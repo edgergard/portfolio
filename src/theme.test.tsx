@@ -43,24 +43,24 @@ describe('theme', () => {
     vi.restoreAllMocks();
   });
 
-  it('defaults to dark, even when the system prefers light', () => {
-    systemLight = true;
-    expect(resolveTheme()).toBe('dark');
+  it('defaults to light, even when the system prefers dark', () => {
+    systemLight = false;
+    expect(resolveTheme()).toBe('light');
   });
 
   it('uses a saved choice', () => {
-    localStorage.setItem(THEME_KEY, 'light');
-    expect(resolveTheme()).toBe('light');
+    localStorage.setItem(THEME_KEY, 'dark');
+    expect(resolveTheme()).toBe('dark');
   });
 
   it('toggles the theme on <html> and saves the choice', async () => {
     render(<ThemeButton />);
-    expect(screen.getByTestId('theme-toggle')).toHaveAccessibleName('Switch to light theme');
+    expect(screen.getByTestId('theme-toggle')).toHaveAccessibleName('Switch to dark theme');
 
     await userEvent.click(screen.getByTestId('theme-toggle'));
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(localStorage.getItem(THEME_KEY)).toBe('light');
-    expect(await screen.findByRole('button', { name: 'Switch to dark theme' })).toBeInTheDocument();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(localStorage.getItem(THEME_KEY)).toBe('dark');
+    expect(await screen.findByRole('button', { name: 'Switch to light theme' })).toBeInTheDocument();
   });
 
   it('also saves the choice in a cookie so the server-rendered page can read it', async () => {
@@ -68,18 +68,18 @@ describe('theme', () => {
 
     render(<ThemeButton />);
     await userEvent.click(screen.getByTestId('theme-toggle'));
-    expect(localStorage.getItem(THEME_KEY)).toBe('light');
-    expect(setCookie).toHaveBeenCalledWith('theme=light; path=/; max-age=31536000; samesite=lax');
-    expect(document.cookie).toContain('theme=light');
+    expect(localStorage.getItem(THEME_KEY)).toBe('dark');
+    expect(setCookie).toHaveBeenCalledWith('theme=dark; path=/; max-age=31536000; samesite=lax');
+    expect(document.cookie).toContain('theme=dark');
   });
 
-  it('reports theme changes to readers like the 3D knot', async () => {
+  it('reports theme changes to readers', async () => {
     const Reader = () => <span data-testid="reader">{useCurrentTheme()}</span>;
 
     render(<><ThemeButton /><Reader /></>);
-    expect(screen.getByTestId('reader')).toHaveTextContent('dark');
+    expect(screen.getByTestId('reader')).toHaveTextContent('light');
     await userEvent.click(screen.getByTestId('theme-toggle'));
-    expect(await screen.findByText('light')).toBeInTheDocument();
+    expect(await screen.findByText('dark')).toBeInTheDocument();
   });
 
   it('keeps both header toggles in sync (one shows on desktop, one on mobile)', async () => {
@@ -87,16 +87,16 @@ describe('theme', () => {
     const [desktop, mobile] = screen.getAllByTestId('theme-toggle');
 
     await userEvent.click(mobile);
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(await screen.findAllByRole('button', { name: 'Switch to dark theme' })).toHaveLength(2);
-    await userEvent.click(desktop);
     expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(await screen.findAllByRole('button', { name: 'Switch to light theme' })).toHaveLength(2);
+    await userEvent.click(desktop);
+    expect(document.documentElement.dataset.theme).toBe('light');
   });
 
-  it('sets the theme before first paint from the saved choice, dark otherwise', () => {
+  it('sets the theme before first paint from the saved choice, light otherwise', () => {
     expect(THEME_SCRIPT).toMatch(/localStorage\.getItem\('theme'\)/);
     expect(THEME_SCRIPT).not.toMatch(/prefers-color-scheme/);
-    expect(THEME_SCRIPT).toMatch(/t === 'light' \? 'light' : 'dark'/);
+    expect(THEME_SCRIPT).toMatch(/t === 'dark' \? 'dark' : 'light'/);
   });
 });
 

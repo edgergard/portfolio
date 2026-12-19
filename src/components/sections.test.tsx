@@ -30,41 +30,24 @@ describe('About', () => {
     }
   });
 
-  it('shows every skill as a pill on a wine-flow panel', () => {
+  it('shows every skill as a glass pill in a glass panel', () => {
     render(<About />);
     const panel = screen.getByTestId('skills-panel');
     const pills = within(panel).getAllByTestId('skill-pill');
 
-    expect(panel).toHaveClass('bg-wine-flow');
+    expect(panel).toHaveClass('glass');
     expect(pills).toHaveLength(SKILLS.flatMap(g => g.items).length);
+    pills.forEach(pill => expect(pill).toHaveClass('glass-soft'));
     expect(within(panel).getByText('React Native')).toBeInTheDocument();
     expect(within(panel).getByText('TanStack Query')).toBeInTheDocument();
   });
 
-  it('layers the hero Wine shader over the CSS fill, under the pills', () => {
+  it('lines the skills panel up with the centred column', () => {
     render(<About />);
-    const panel = screen.getByTestId('skills-panel');
-    const layer = within(panel).getByTestId('wine-surface');
-
-    expect(panel).toHaveClass('bg-wine-flow');
-    expect(layer).toHaveClass('absolute', 'inset-0');
-    // The column comes after the layer and is positioned, so it paints on top.
-    expect(layer.compareDocumentPosition(within(panel).getByTestId('skills-column')))
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(within(panel).getByTestId('skills-column')).toHaveClass('relative');
-  });
-
-  it('runs the skills panel full-bleed with its content on the centred column', () => {
-    render(<About />);
-    const panel = screen.getByTestId('skills-panel');
-
-    // Not boxed by the section's 1120px column, so it can span the page edge to edge...
-    expect(panel.parentElement?.closest('[class*="max-w-[1120px]"]')).toBeNull();
-    expect(panel).not.toHaveClass('rounded-[24px]');
-    // ...while the labels and pills sit in a column matching the section content.
-    const column = within(panel).getByTestId('skills-column');
+    const column = screen.getByTestId('skills-column');
 
     expect(column).toHaveClass('mx-auto', 'max-w-[1120px]', 'px-6', 'min-[900px]:px-10');
+    expect(within(column).getByTestId('skills-panel')).toHaveClass('rounded-[28px]');
     expect(within(column).getAllByTestId('skill-pill')).toHaveLength(SKILLS.flatMap(g => g.items).length);
   });
 });
@@ -77,7 +60,7 @@ describe('Experience', () => {
     const cards = screen.getAllByTestId('edu-card');
 
     expect(cards).toHaveLength(3);
-    cards.forEach(card => expect(card).toHaveClass('wine-edge'));
+    cards.forEach(card => expect(card).toHaveClass('glass'));
     expect(screen.getByRole('heading', { level: 3, name: 'Education' })).toBeInTheDocument();
 
     const [nuft, kpi, mate] = cards;
@@ -160,7 +143,7 @@ describe('Certifications', () => {
 
     expect(cards).toHaveLength(2);
     for (const card of cards) {
-      expect(card).toHaveClass('wine-edge');
+      expect(card).toHaveClass('glass');
     }
   });
 });

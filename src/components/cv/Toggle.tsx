@@ -16,7 +16,7 @@ type Props<T extends string> = {
 };
 
 /**
- * Two-option segmented control that reads like a toggle: one capsule, a wine highlight that
+ * Two-option segmented control that reads like a toggle: one glass capsule, an ink highlight that
  * slides under the active option. A radiogroup with roving tabindex, so Tab lands on the
  * selected option and the arrow keys (plus Home/End) move the selection.
  */
@@ -51,12 +51,12 @@ const Toggle = <T extends string>({ options, value, onChange, groupLabel }: Prop
     <div
       role="radiogroup"
       aria-label={groupLabel}
-      className="relative inline-grid grid-cols-2 rounded-full border border-chip p-[3px]"
+      className="glass relative inline-grid grid-cols-2 rounded-full p-[3px]"
     >
       <span
         aria-hidden
         data-testid="toggle-highlight"
-        className={`pointer-events-none absolute bottom-[3px] left-[3px] top-[3px] w-[calc(50%-3px)] rounded-full border border-wine-3 bg-wine/25 transition-transform duration-300 ease-out motion-reduce:transition-none ${
+        className={`pointer-events-none absolute bottom-[3px] left-[3px] top-[3px] w-[calc(50%-3px)] rounded-full bg-ink transition-transform duration-300 ease-out motion-reduce:transition-none ${
           active ? 'translate-x-full' : 'translate-x-0'
         }`}
       />
@@ -70,7 +70,7 @@ const Toggle = <T extends string>({ options, value, onChange, groupLabel }: Prop
           tabIndex: i === active ? 0 : -1,
           onKeyDown,
           className: `relative z-[1] whitespace-nowrap rounded-full px-4 py-2 text-center font-mono text-xs uppercase tracking-[.06em] transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-            i === active ? 'text-ink' : 'text-muted-2 hover:text-ink-2'
+            i === active ? 'text-bg' : 'text-muted-2 hover:text-ink-2'
           }`,
         };
 

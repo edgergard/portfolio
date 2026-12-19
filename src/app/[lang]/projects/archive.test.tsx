@@ -1,4 +1,3 @@
-import archiveCss from '../../../../styles.css?raw';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import en from '@/translations/en.json';
@@ -72,26 +71,21 @@ describe('ArchivePage', () => {
     });
   });
 
-  it('shows stack badges on the live wine fill, like the Experience badges', () => {
+  it('shows stack badges as glass pills, like the Experience badges', () => {
     renderPage();
     const badges = screen.getAllByTestId('archive-badge');
 
     expect(badges.length).toBeGreaterThan(6);
     badges.forEach(b => {
-      expect(b).toHaveClass('bg-wine-flow');
-      expect(b.querySelector('canvas')).not.toBeNull();
+      expect(b).toHaveClass('glass-soft');
+      expect(b.querySelector('canvas')).toBeNull();
     });
   });
 
-  it('sits on the live wine shader with the list in a glass panel', () => {
+  it('puts the list in a liquid glass panel, with no backdrop canvas', () => {
     renderPage();
-    const wine = screen.getByTestId('archive-wine');
-
-    // Sized by the largest viewport (100lvh), so a phone's sliding browser bars never resize the canvas.
-    expect(wine).toHaveClass('bg-wine-flow', 'fixed', 'inset-x-0', 'top-0', 'h-[100lvh]');
-    expect(wine).not.toHaveClass('inset-0');
-    expect(within(wine).getByTestId('wine-surface')).toBeInTheDocument();
-    expect(screen.getByTestId('archive-page')).toHaveClass('on-wine', 'isolate');
+    expect(screen.queryByTestId('archive-wine')).toBeNull();
+    expect(screen.getByTestId('archive-glass')).toHaveClass('glass');
     expect(within(screen.getByTestId('archive-glass')).getByRole('table')).toBeInTheDocument();
   });
 
@@ -109,10 +103,10 @@ describe('ArchivePage', () => {
     );
   });
 
-  it('shows the type pill in white text with a white border', () => {
+  it('shows the type pill as an outlined ink pill', () => {
     renderPage();
     screen.getAllByTestId('archive-type').forEach(pill => {
-      expect(pill).toHaveClass('text-white', 'border-white');
+      expect(pill).toHaveClass('text-ink', 'border-ink');
     });
   });
 
@@ -142,11 +136,5 @@ describe('route', () => {
 
     expect(meta.title).toBe(ua.meta_projects_title);
     expect(meta.alternates?.canonical).toBe('/uk/projects');
-  });
-});
-
-describe('archive row dividers', () => {
-  it('turns the row and header dividers white on the wine glass in the light theme', () => {
-    expect(archiveCss).toMatch(/:root\[data-theme='light'\] \[data-testid='archive-row'\],\s*:root\[data-theme='light'\] \[data-testid='archive-head'\] \{\s*border-color: rgba\(255, 255, 255/);
   });
 });
