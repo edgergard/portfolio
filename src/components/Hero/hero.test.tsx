@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Hero from './Hero';
@@ -88,6 +88,34 @@ describe('Hero', () => {
     expect(document.getElementById('lens-refract')?.querySelector('feDisplacementMap')).not.toBeNull();
     // jsdom is not Chromium: the lens stays frosted.
     expect(screen.getByTestId('hero-lens').querySelector('.lens')).not.toHaveAttribute('data-refract');
+  });
+
+  it('tilts the lens block in 3D after the pointer, orb behind and glass in front', async () => {
+    renderHero();
+    const stage = screen.getByTestId('hero-lens');
+    const scene = screen.getByTestId('hero-lens-scene');
+
+    expect(stage).toHaveClass('lens-stage');
+    expect(stage.querySelector('.lens-orb')?.className).toContain('translateZ(-40px)');
+    expect(stage.querySelector('.lens')?.className).toContain('translateZ(60px)');
+    expect(stage.querySelector('.lens .lens-shine')).not.toBeNull();
+    vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(
+      { left: 0, top: 0, width: 400, height: 400 } as DOMRect,
+    );
+    // jsdom's PointerEvent drops clientX, so send a MouseEvent named pointermove.
+    fireEvent(stage, new MouseEvent('pointermove', { bubbles: true, clientX: 400, clientY: 0 }));
+    await waitFor(() => expect(scene.style.transform).toMatch(/rotateY\(\d/));
+  });
+
+  it('keeps the lens still under reduced motion', async () => {
+    stubReducedMotion(true);
+    renderHero();
+    const stage = screen.getByTestId('hero-lens');
+
+    // jsdom's PointerEvent drops clientX, so send a MouseEvent named pointermove.
+    fireEvent(stage, new MouseEvent('pointermove', { bubbles: true, clientX: 400, clientY: 0 }));
+    await new Promise(r => setTimeout(r, 50));
+    expect(screen.getByTestId('hero-lens-scene').style.transform).toBe('');
   });
 
   it('summarises the other facts under the buttons (EN)', () => {

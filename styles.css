@@ -263,6 +263,22 @@ body::before {
     backdrop-filter: url(#lens-refract) blur(2px) saturate(150%) brightness(0.9);
   }
 
+  /* Variant 4 of the lens demo: the block tilts after the pointer, orb and lens sit at different
+     depths (parallax) and a soft highlight runs over the glass (--sx/--sy set by HeroLens). */
+  .lens-stage {
+    perspective: 900px;
+  }
+
+  .lens-scene {
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  .lens-shine {
+    background: radial-gradient(circle at var(--sx, 30%) var(--sy, 25%), rgba(255, 255, 255, 0.55), transparent 45%);
+    mix-blend-mode: soft-light;
+  }
+
   .lens-orb {
     background: conic-gradient(from 200deg, #d98a9a, #f2c6a0, #9fb6e8, #c7b8f0, #d98a9a);
     animation: lens-orb 18s ease-in-out infinite alternate;
