@@ -260,7 +260,7 @@ body {
   }
 
   .lens-orb {
-    background: conic-gradient(from 200deg, #d98a9a, #f2c6a0, #9fb6e8, #c7b8f0, #d98a9a);
+    background: conic-gradient(from 200deg, #f6d5dc, #e7a9b6, #d98a9a, #b9566f, #9c3d57, #d98a9a, #f6d5dc);
     animation: lens-orb 18s ease-in-out infinite alternate;
   }
 

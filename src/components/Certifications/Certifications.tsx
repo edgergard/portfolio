@@ -24,7 +24,7 @@ const ScoreBody = ({ cert }: { cert: ScoreCertificate }) => (
             <span
               data-testid="cert-bar-fill"
               style={{ width: `${(part.value / cert.max) * 100}%` } as CSSProperties}
-              className="cert-fill absolute inset-y-0 left-0 block rounded-full bg-[linear-gradient(90deg,#d98a9a,#c7b8f0,#9fb6e8)]"
+              className="cert-fill absolute inset-y-0 left-0 block rounded-full bg-[linear-gradient(90deg,#f0b8c4,#d98a9a,#9c3d57)]"
             />
           </i>
           <em className="text-right font-mono text-xs not-italic text-ink">{part.value}</em>

@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { T } from '@/lib/i18n-client';
+import Ribbon, { type RibbonShape } from './Ribbon';
 
 type Props = {
-  id: string;
+  /** Also picks the section's background ribbon (Ribbon.tsx RIBBONS). */
+  id: RibbonShape;
   index: number;
   labelKey: string;
   children: ReactNode;
@@ -13,7 +15,7 @@ type Props = {
   bleed?: ReactNode;
   /**
    * A feature section (Work, Contact): no hairline on top, so its glass panels float on the
-   * page's background ribbon without a rule cutting across them.
+   * section's ribbon without a rule cutting across them.
    */
   band?: boolean;
 };
@@ -46,8 +48,9 @@ const Section = ({ id, index, labelKey, children, bleed, band = false }: Props) 
     id={id}
     aria-labelledby={`${id}-heading`}
     data-band={band || undefined}
-    className={`text-ink ${band ? '' : 'border-t border-line'}`}
+    className={`relative isolate text-ink ${band ? '' : 'border-t border-line'}`}
   >
+    <Ribbon shape={id} />
     <div className={`${COLUMN} ${TOP} ${bleed ? '' : BOTTOM}`}>
       <Heading id={id} index={index} labelKey={labelKey} />
       <div>{children}</div>

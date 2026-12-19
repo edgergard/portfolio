@@ -176,6 +176,7 @@ describe('Hero static HTML', () => {
 
     expect(doc.querySelector('[data-testid="hero-lens"] .lens')).not.toBeNull();
     expect(doc.querySelector('.lens[data-refract]')).toBeNull();
-    expect(doc.querySelectorAll('canvas')).toHaveLength(0);
+    // The only canvas is the background ribbon; the lens itself is plain HTML and CSS.
+    expect([...doc.querySelectorAll('canvas')].map(c => c.dataset.testid)).toEqual(['ribbon-hero']);
   });
 });

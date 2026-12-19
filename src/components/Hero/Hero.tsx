@@ -1,6 +1,7 @@
 import { T } from '@/lib/i18n-client';
 import Button from '../ui/Button';
 import { PROJECT_COUNT } from '../../data/content';
+import Ribbon from '@/components/layout/Ribbon';
 import HeroLens from './HeroLens';
 
 /** Green "available" dot with a soft ring. */
@@ -66,8 +67,9 @@ const DocIcon = () => (
 const Hero = () => (
   <section
     id="hero"
-    className="relative text-ink min-[900px]:flex min-[900px]:min-h-[max(640px,calc(100svh-96px))] min-[900px]:items-center"
+    className="relative isolate text-ink min-[900px]:flex min-[900px]:min-h-[max(640px,calc(100svh-96px))] min-[900px]:items-center"
   >
+    <Ribbon shape="hero" />
     <div className="mx-auto grid w-full max-w-[1120px] grid-cols-1 items-center gap-12 px-6 pb-16 pt-12 min-[900px]:grid-cols-[1.15fr_1fr] min-[900px]:px-10 min-[900px]:py-12">
       <div>
         <div className="mb-7 flex flex-wrap items-center gap-x-4 gap-y-3">
