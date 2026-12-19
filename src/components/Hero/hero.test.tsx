@@ -107,6 +107,11 @@ describe('Hero', () => {
     await waitFor(() => expect(scene.style.transform).toMatch(/rotateY\(\d/));
   });
 
+  it('sways the lens block slowly on its own, with no pointer', async () => {
+    renderHero();
+    await waitFor(() => expect(screen.getByTestId('hero-lens-scene').style.transform).toMatch(/rotateY/));
+  });
+
   it('keeps the lens still under reduced motion', async () => {
     stubReducedMotion(true);
     renderHero();

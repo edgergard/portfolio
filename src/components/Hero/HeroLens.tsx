@@ -20,80 +20,82 @@ const canRefract = () => {
 const TILT_Y = 18;
 const TILT_X = 14;
 
-type Spring = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; raf: number };
+type Tilt = {
+  x: number; y: number; vx: number; vy: number; px: number; py: number; hover: boolean;
+};
+
+/** Idle sway: a slow figure the block drifts along on its own, as a share of the full tilt. */
+const idle = (t: number) => ({ x: Math.sin(t / 2900) * 0.38, y: Math.sin(t / 3700 + 1) * 0.32 });
 
 /**
  * The hero's liquid glass lens: a round piece of glass over a slowly turning colour orb
  * (styles.css .lens, .lens-orb). Frosted everywhere (and in the static HTML); once on the client
  * in Chromium it also refracts, so the orb flows inside the glass like liquid.
- * The block tilts in 3D after the pointer, with the orb behind and the lens in front (parallax)
- * and a highlight running over the glass; it eases back when the pointer leaves. Still under
- * reduced motion.
+ * The block tilts in 3D with the orb behind and the lens in front (parallax) and a highlight
+ * running over the glass: on its own it sways slowly; under the pointer it follows it, quicker.
+ * Still under reduced motion.
  */
 const HeroLens = ({ children }: { children: ReactNode }) => {
   const [refract, setRefract] = useState(false);
   const reduced = usePrefersReducedMotion();
   const scene = useRef<HTMLDivElement>(null);
   const shine = useRef<HTMLDivElement>(null);
-  const spring = useRef<Spring>({ x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, raf: 0 });
+  const tilt = useRef<Tilt>({ x: 0, y: 0, vx: 0, vy: 0, px: 0, py: 0, hover: false });
 
   useEffect(() => {
     setRefract(canRefract());
-    const s = spring.current;
-
-    return () => cancelAnimationFrame(s.raf);
   }, []);
 
-  const apply = (x: number, y: number) => {
-    if (scene.current) {
-      scene.current.style.transform = `rotateY(${x * TILT_Y}deg) rotateX(${-y * TILT_X}deg)`;
+  useEffect(() => {
+    if (reduced) {
+      return undefined;
     }
 
-    if (shine.current) {
-      shine.current.style.setProperty('--sx', `${50 - x * 80}%`);
-      shine.current.style.setProperty('--sy', `${45 - y * 80}%`);
-    }
-  };
+    const s = tilt.current;
+    let raf = 0;
 
-  const tick = () => {
-    const s = spring.current;
+    const frame = (t: number) => {
+      const target = s.hover ? { x: s.px, y: s.py } : idle(t);
+      // Stiff spring under the pointer, a lazy one while drifting.
+      const [k, damp] = s.hover ? [0.09, 0.78] : [0.012, 0.9];
 
-    s.vx = (s.vx + (s.tx - s.x) * 0.08) * 0.8;
-    s.vy = (s.vy + (s.ty - s.y) * 0.08) * 0.8;
-    s.x += s.vx;
-    s.y += s.vy;
-    apply(s.x, s.y);
-    const rest = Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y);
-    const moving = rest > 0.001;
+      s.vx = (s.vx + (target.x - s.x) * k) * damp;
+      s.vy = (s.vy + (target.y - s.y) * k) * damp;
+      s.x += s.vx;
+      s.y += s.vy;
+      if (scene.current) {
+        scene.current.style.transform = `rotateY(${s.x * TILT_Y}deg) rotateX(${-s.y * TILT_X}deg)`;
+      }
 
-    s.raf = moving ? requestAnimationFrame(tick) : 0;
-  };
+      if (shine.current) {
+        shine.current.style.setProperty('--sx', `${50 - s.x * 80}%`);
+        shine.current.style.setProperty('--sy', `${45 - s.y * 80}%`);
+      }
 
-  const aim = (x: number, y: number) => {
-    const s = spring.current;
+      raf = requestAnimationFrame(frame);
+    };
 
-    s.tx = x;
-    s.ty = y;
-    if (!s.raf) {
-      s.raf = requestAnimationFrame(tick);
-    }
-  };
+    raf = requestAnimationFrame(frame);
+
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
 
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reduced) {
-      return;
-    }
-
     const r = e.currentTarget.getBoundingClientRect();
+    const s = tilt.current;
 
-    aim((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
+    s.hover = true;
+    s.px = (e.clientX - r.left) / r.width - 0.5;
+    s.py = (e.clientY - r.top) / r.height - 0.5;
   };
 
   return (
     <div
       data-testid="hero-lens"
       onPointerMove={onMove}
-      onPointerLeave={() => aim(0, 0)}
+      onPointerLeave={() => {
+        tilt.current.hover = false; 
+      }}
       className="lens-stage relative mx-auto aspect-square w-full max-w-[320px] min-[900px]:max-w-[420px]"
     >
       <svg aria-hidden width="0" height="0" className="absolute">
