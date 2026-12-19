@@ -13,7 +13,7 @@ type Props = {
   bleed?: ReactNode;
   /**
    * A feature section (Work, Contact): no hairline on top, so its glass panels float on the
-   * page's colour pools without a rule cutting across them.
+   * page's background ribbon without a rule cutting across them.
    */
   band?: boolean;
 };

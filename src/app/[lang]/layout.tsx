@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/layout/Footer';
 import PageScrollbar from '@/components/layout/PageScrollbar';
+import RibbonBackdrop from '@/components/layout/RibbonBackdrop';
 import { getDictionary } from '@/lib/dictionaries';
 import { I18nProvider } from '@/lib/i18n-client';
 import { SITE_ICONS, SITE_VIEWPORT } from '@/lib/metadata';
@@ -60,6 +61,7 @@ export default async function RootLayout({
         <link rel="preload" href="/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
       </head>
       <body>
+        <RibbonBackdrop />
         <I18nProvider lang={lang} dict={dict}>
           <Header />
           <main className="min-h-screen">{children}</main>

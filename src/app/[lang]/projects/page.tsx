@@ -27,7 +27,7 @@ const TO = Math.max(...years);
  */
 export default function ProjectsPage() {
   return (
-    // The list sits in a liquid glass panel over the page's colour pools.
+    // The list sits in a liquid glass panel over the page's background.
     <div data-testid="archive-page" className="relative text-ink">
       <div className="mx-auto max-w-[1120px] px-6 pb-20 pt-16 min-[900px]:px-10 min-[900px]:pb-[112px] min-[900px]:pt-[88px]">
         <ArchiveBreadcrumb />
