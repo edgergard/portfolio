@@ -13,7 +13,11 @@ import { SITE_URL } from '@/lib/site';
 import { THEME_COLORS, THEME_SCRIPT } from '@/lib/theme-script';
 import { DEBUG_SCRIPT } from '@/lib/debug-script';
 import DebugOverlay from '@/components/debug/DebugOverlay';
+import GlassLight from '@/components/glass/GlassLight';
 import '../../../styles.css';
+import '../../../glass.css';
+import '../../../hero.css';
+import '../../../studio.css';
 
 export const dynamicParams = false;
 
@@ -65,6 +69,7 @@ export default async function RootLayout({
           <main className="min-h-screen bg-bg">{children}</main>
           <Footer />
           <PageScrollbar />
+          <GlassLight />
         </I18nProvider>
         <SpeedInsights />
         <DebugOverlay />

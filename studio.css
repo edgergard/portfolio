@@ -1,0 +1,412 @@
+/* ---------- The contact section: ways to reach out, the form and the 3D window ---------- */
+.contact-grid,
+.contact-ways {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.contact-grid {
+  gap: 24px;
+}
+
+.contact-ways {
+  align-content: start;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+@media (min-width: 900px) {
+  /* The window stands under the form, next to the profiles, where the section had nothing. */
+  .contact-grid {
+    grid-template: auto 1fr / repeat(2, minmax(0, 1fr));
+    gap: 24px 56px;
+  }
+
+  /* Whatever the window needs goes to the headline: both columns end together. */
+  .contact-ways {
+    grid-row: span 2;
+    grid-template-rows: 1fr;
+    margin-bottom: 0;
+  }
+}
+
+/* ---------- The 3D window: a conversation with Claude about the model in it (Studio.tsx) ---------- */
+.studio {
+  position: relative;
+  display: grid;
+  height: 100%;
+  min-height: 580px;
+  overflow: hidden;
+}
+
+/* Lies over the canvas; only the conversation takes the pointer, the rest turns the model. */
+.studio-ui {
+  position: relative;
+  display: grid;
+  /* However long the conversation, the model keeps a place to stand. */
+  grid-template: auto minmax(220px, 1fr) auto / minmax(0, 1fr);
+  gap: 12px;
+  padding: 24px 28px;
+  pointer-events: none;
+}
+
+.studio-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  min-height: 32px;
+}
+
+/* Next to a long title there is no room for the strips: they get a row of their own. */
+.studio {
+  container-type: inline-size;
+}
+
+@container (max-width: 459px) {
+  .studio-top .tour {
+    width: 100%;
+  }
+
+  .studio-top .tour-step {
+    flex: 1;
+  }
+}
+
+.studio-dock {
+  display: grid;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+@media (max-width: 599px) {
+  .studio-ui {
+    padding: 22px 20px 20px;
+  }
+}
+
+.studio-off {
+  font-size: 15px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.studio-hint {
+  font-size: 15px;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* ---------- Conversation ---------- */
+.turns {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.turns li {
+  display: grid;
+  gap: 6px;
+}
+
+/* One exchange at a time: the model matters more. */
+.turns li:not(:last-child) {
+  display: none;
+}
+
+.turn-you,
+.turn-claude {
+  width: fit-content;
+  max-width: 82%;
+  padding: 10px 16px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* A long prompt is cut, so the model above keeps its size; screen readers get all of it. */
+.turn-you span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.turn-you {
+  justify-self: end;
+  border-bottom-right-radius: 6px;
+  background: #fff;
+  color: #3d0815;
+}
+
+.turn-claude {
+  border-bottom-left-radius: 6px;
+  background: rgba(24, 4, 10, 0.5);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+/* Claude is at work: light runs over the words. */
+.turn-claude[data-waiting] > span {
+  display: inline-block;
+  background: linear-gradient(100deg, #fff 40%, #ff8fa3 50%, #fff 60%) 100% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: turn-shine 2.6s linear infinite;
+}
+
+.turn-claude[data-waiting] > .thought {
+  animation: turn-shine 2.6s linear infinite, thought-in 420ms ease-out;
+}
+
+@keyframes turn-shine {
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes thought-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* Nothing back yet. */
+.turn-claude > span:empty::after {
+  content: '…';
+}
+
+/* ---------- Prompt field ---------- */
+.prompt-bar {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 6px 0 22px;
+  border-radius: 999px;
+}
+
+:root[data-theme] .prompt-bar > .lens {
+  background: rgba(40, 6, 16, 0.38);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -8px 16px -10px rgba(255, 255, 255, 0.18),
+    0 20px 44px -20px rgba(20, 0, 6, 0.7);
+}
+
+:root[data-theme] .prompt-bar > .lens[data-refract] {
+  backdrop-filter: blur(6px) var(--lens) saturate(1.4);
+}
+
+.prompt-bar:focus-within {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* 17px: below 16px iOS zooms the page into a focused field. */
+.prompt-bar input {
+  /* No width of its own, or the field would be wider than a small phone. */
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 17px;
+  outline: none;
+}
+
+:root[data-theme] .on-wine .prompt-bar input::placeholder {
+  color: rgba(255, 255, 255, 0.84);
+  opacity: 1;
+}
+
+.prompt-bar button {
+  flex: none;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: #5c0d1f;
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 200ms ease;
+}
+
+.prompt-bar button[aria-disabled] {
+  background: rgba(255, 255, 255, 0.72);
+  cursor: default;
+}
+
+.prompt-bar button:not([aria-disabled]):hover {
+  background: #ffe4e9;
+}
+
+.prompt-bar button:focus-visible {
+  outline: 2px solid #5c0d1f;
+  outline-offset: -5px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.2;
+  transition: background-color 200ms ease;
+}
+
+.chip:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* The wine is brighter in the light theme: darker glass keeps white text readable. */
+:root[data-theme='light'] .chip {
+  background: rgba(64, 6, 20, 0.34);
+}
+
+:root[data-theme='light'] .chip:hover {
+  background: rgba(64, 6, 20, 0.5);
+}
+
+:root[data-theme='light'] .studio-hint {
+  color: #fff;
+  text-shadow: 0 0 12px rgba(64, 6, 20, 0.7);
+}
+
+.chip:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ---------- Saved models taking turns ---------- */
+.tour {
+  display: flex;
+  align-items: center;
+  margin-right: -10px;
+  pointer-events: auto;
+}
+
+.tour-step {
+  display: grid;
+  align-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0 3px;
+}
+
+.tour-step span {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.34);
+  transition: background-color 200ms ease;
+}
+
+.tour-step:hover span,
+.tour-step[aria-current] span {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* Fills up while the finished model stands. */
+.tour-step span[data-running] {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.tour-step span[data-running]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  transform-origin: left;
+  animation: tour-fill linear both;
+  animation-duration: inherit;
+}
+
+@keyframes tour-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.tour-pause {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  color: #fff;
+}
+
+.tour-step:focus-visible,
+.tour-pause:focus-visible {
+  outline: 2px solid #fff;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-claude[data-waiting] > span {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
+}
+
+@media (max-width: 599px) {
+  /* An answer takes one line or two: the model above keeps its place while they change. */
+  .turns {
+    align-content: end;
+    min-height: 106px;
+  }
+}
+
+/* Two suggestions side by side on a phone. */
+@media (max-width: 429px) {
+  .chip {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] .prompt-bar > .lens,
+  .turn-claude {
+    background: #35060f;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media print {
+  .studio {
+    display: none;
+  }
+}
+
+/* ---------- The form's messages stay above the assistant's button in the same corner ---------- */
+.Toastify__toast-container.Toastify__toast-container--bottom-right {
+  bottom: calc(104px + env(safe-area-inset-bottom));
+}

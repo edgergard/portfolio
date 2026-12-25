@@ -71,15 +71,15 @@ const DocIcon = () => (
 
 /**
  * The home page's first screen. Server Component: the text column is static HTML; the buttons,
- * the translated strings and the 3D panel (HeroVisual) are client leaves.
+ * the translated strings and the wine panel (HeroVisual) are client leaves.
  */
 const Hero = () => (
   <section
     id="hero"
-    className="relative flex flex-col bg-bg text-ink min-[900px]:min-h-[max(640px,calc(100svh-72px))]"
+    className="relative -mt-[var(--header-h)] flex flex-col bg-bg text-ink min-[900px]:min-h-[max(720px,100svh)]"
   >
     <div className="grid min-h-0 flex-1 grid-cols-1 min-[900px]:grid-cols-[1.05fr_1fr]">
-      <div className="flex flex-col justify-center px-6 pb-10 pt-8 min-[900px]:py-8 min-[900px]:pl-10 min-[900px]:pr-12">
+      <div className="flex flex-col justify-center px-6 pb-10 pt-[calc(var(--header-h)+24px)] min-[900px]:pb-8 min-[900px]:pl-10 min-[900px]:pr-12">
         <div className="mb-7 flex flex-wrap items-center justify-between gap-x-4 gap-y-4 min-[900px]:mb-[34px]">
           <p className="flex items-center gap-3 font-mono text-[13px] uppercase tracking-[.06em] text-soft">
             <i aria-hidden className="inline-block h-0.5 w-8 shrink-0 bg-wine-3" />

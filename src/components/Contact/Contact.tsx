@@ -7,6 +7,7 @@ import CopyButton from './CopyButton';
 import CvRow from './CvRow';
 import { ArrowUpRightIcon, BrandIcon, PhoneIcon, type Brand } from './icons';
 import LazyForm from './LazyForm';
+import LazyStudio from './LazyStudio';
 import { CIRCLE, FOCUS, MAIN, ROW, Tile } from './rows';
 
 const BRAND: Record<Social['id'], Brand> = {
@@ -42,7 +43,7 @@ const ProfileRow = ({ id }: { id: Social['id'] }) => {
 };
 
 const Group = ({ id, title, children }: { id: string; title: ReactNode; children: ReactNode }) => (
-  <div className={`${GLASS} mt-6 px-5 pb-2 pt-5 min-[900px]:px-7`}>
+  <div className={`${GLASS} px-5 pb-2 pt-5 min-[900px]:px-7`}>
     <h3 id={id} className="mb-1.5 font-mono text-[13px] font-normal uppercase tracking-[.07em] text-white/70">
       {title}
     </h3>
@@ -56,12 +57,14 @@ const Group = ({ id, title, children }: { id: string; title: ReactNode; children
 const Contact = () => (
   <Section id="contact" index={5} labelKey="section_contact" band>
     <Reveal>
-      <div className="grid grid-cols-1 gap-14 min-[900px]:grid-cols-2">
-        <div>
-          <p className="text-[clamp(40px,5vw,72px)] font-medium leading-none tracking-[-0.045em] text-white [text-shadow:0_2px_24px_rgba(10,10,11,0.35)]">
-            <T k="contact_headline" />
-          </p>
-          <p className="contact-lead mt-[18px] max-w-[40ch] text-[17px] leading-relaxed text-white/85"><T k="contact_lead" /></p>
+      <div className="contact-grid">
+        <div className="contact-ways">
+          <div>
+            <p className="text-[clamp(40px,5vw,72px)] font-medium leading-none tracking-[-0.045em] text-white [text-shadow:0_2px_24px_rgba(10,10,11,0.35)]">
+              <T k="contact_headline" />
+            </p>
+            <p className="contact-lead mt-[18px] max-w-[40ch] text-[17px] leading-relaxed text-white/85"><T k="contact_lead" /></p>
+          </div>
 
           <Group id="contact-direct" title={<T k="contact_group_direct" />}>
             <li className={ROW}>
@@ -90,6 +93,7 @@ const Contact = () => (
           </Group>
         </div>
         <LazyForm />
+        <LazyStudio />
       </div>
     </Reveal>
   </Section>
