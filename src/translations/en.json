@@ -201,7 +201,6 @@
   "ai_new": "New object",
   "ai_suggestions": "Suggestions",
   "ai_thread": "Conversation with Claude",
-  "ai_how": "Claude streams the parts in this site's colors, three.js draws them.",
   "ai_thinking": "Claude is planning the model",
   "ai_building": "placing part {{n}}",
   "ai_done_live": "{{n}} parts, built in {{s}} s",

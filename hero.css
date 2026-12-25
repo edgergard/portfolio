@@ -43,8 +43,8 @@
   text-wrap: balance;
 }
 
-.studio-how {
-  font-size: 13px;
+.studio-hint {
+  font-size: 15px;
   line-height: 1.4;
   text-align: center;
   text-wrap: balance;
@@ -215,7 +215,7 @@
   background: rgba(64, 6, 20, 0.5);
 }
 
-:root[data-theme='light'] .studio-how {
+:root[data-theme='light'] .studio-hint {
   color: #fff;
   text-shadow: 0 0 12px rgba(64, 6, 20, 0.7);
 }

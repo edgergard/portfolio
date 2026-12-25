@@ -245,7 +245,7 @@ const Studio = () => {
                     </li>
                   ))}
                 </ul>
-                <p className="studio-how">{t(tooShort ? 'ai_error_invalid' : 'ai_how')}</p>
+                {tooShort && <p className="studio-hint">{t('ai_error_invalid')}</p>}
               </>
             )}
         </div>

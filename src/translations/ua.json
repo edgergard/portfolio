@@ -201,7 +201,6 @@
   "ai_new": "Новий предмет",
   "ai_suggestions": "Підказки",
   "ai_thread": "Розмова з Claude",
-  "ai_how": "Claude надсилає деталі в кольорах цього сайту, three.js їх малює.",
   "ai_thinking": "Claude продумує модель",
   "ai_building": "ставлю деталь {{n}}",
   "ai_done_live": "деталей {{n}}, зібрано за {{s}} с",
