@@ -12,13 +12,8 @@ import { damp, MAX_DT, motionSpeed } from '../Hero/motion';
 import { useOnScreen } from '../Hero/sceneSupport';
 import { buildStudioEnvironment, whenProgramsReady } from '../Hero/warmup';
 import ModelParts, { materialOf } from './ModelParts';
-import type { WaitVariant } from './waiting/demo';
-import Drop from './waiting/Drop';
-import Kit from './waiting/Kit';
 import Stardust from './waiting/Stardust';
 import type { WaitPhase } from './waiting/types';
-
-const WAITS = { 1: Stardust, 2: Drop, 3: Kit };
 
 /** The part of the panel the model stands in, as fractions of the panel (y down, like CSS). */
 export type Stage = { left: number; top: number; right: number; bottom: number };
@@ -265,7 +260,7 @@ type TurntableProps = Props & { host: RefObject<HTMLElement | null>; speed: numb
 
 /** Stands the model on a shadow, fits it to the stage as it grows and turns it. */
 const Turntable = ({
-  parts, fresh, away, growing, wait, variant, stage, reducedMotion, host, speed,
+  parts, fresh, away, growing, wait, stage, reducedMotion, host, speed,
 }: TurntableProps) => {
   const drag = useDrag(host);
   const pointer = usePointer(host);
@@ -277,7 +272,6 @@ const Turntable = ({
   /** The newest part, measured in the model's space and carried over to the stage's in every frame. */
   const landed = useRef({ n: 0, at: new Vector3(), size: 0 });
   const newest = useRef({ center: new Vector3(), size: 0 });
-  const Wait = WAITS[variant];
   const viewport = useThree(state => state.viewport);
   const time = useRef(0);
   /** Where the model's middle is and how big it is, from its parts as they will end up. */
@@ -400,7 +394,7 @@ const Turntable = ({
         </group>
       </group>
       <group ref={place}>
-        <Wait
+        <Stardust
           phase={wait}
           landed={landed}
           model={model}
@@ -423,7 +417,6 @@ type Props = {
   growing: boolean;
   /** How far Claude is with the visitor's model. */
   wait: WaitPhase;
-  variant: WaitVariant;
   stage: Stage;
   reducedMotion: boolean;
   /** The scene is compiled and visible. */

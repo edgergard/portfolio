@@ -13,7 +13,6 @@ import Thinking from './Thinking';
 import Tour from './Tour';
 import { useBuilder, type Build } from './useBuilder';
 import { useTour } from './useTour';
-import { rehearsal, useWaitDemo } from './waiting/demo';
 
 // Lazy so three.js stays in the 3D chunk, out of the main bundle.
 const ModelCanvas = lazy(() => import('./ModelCanvas'));
@@ -123,7 +122,6 @@ const Studio = () => {
   const stage = useStage(panel, hole);
   const onScreen = useOnScreen(panel, IN_VIEW);
   const [ready, setReady] = useState(false);
-  const demo = useWaitDemo();
   const reply = replyOf(t, build);
   const working = build.status === 'thinking' || build.status === 'building';
   // A saved model is known in full while it plays; a live one can only be changed once it is done.
@@ -216,37 +214,14 @@ const Studio = () => {
     };
   }, [held]);
 
-  // Demo only: a wait like the real one, without a request.
-  const rehearse = () => {
-    const next = EXAMPLES[(tour.index + demo.run) % EXAMPLES.length];
-
-    endTour();
-    setTurns([{ prompt: t(next.prompt) }]);
-    setExample(null);
-    setStartingOver(false);
-    ask(t(next.prompt), { source: rehearsal({ title: t(next.title), parts: next.parts }) });
-  };
-
-  const latest = useRef(rehearse);
-
-  useEffect(() => {
-    latest.current = rehearse;
-  });
-
-  useEffect(() => {
-    if (demo.run > 0 && ready) {
-      latest.current();
-    }
-  }, [demo.run, ready]);
-
   const onReady = useCallback(() => setReady(true), []);
 
   // The first model builds itself in front of the visitor, unless they were faster.
   useEffect(() => {
-    if (ready && onScreen && build.status === 'idle' && demo.run === 0) {
+    if (ready && onScreen && build.status === 'idle') {
       show(0);
     }
-  }, [ready, onScreen, build.status, show, demo.run]);
+  }, [ready, onScreen, build.status, show]);
 
   // A pressed suggestion leaves the list; the keyboard goes on from the one that stays.
   useEffect(() => {
@@ -286,7 +261,6 @@ const Studio = () => {
               away={away}
               growing={build.status === 'building'}
               wait={wait}
-              variant={demo.variant}
               stage={stage}
               reducedMotion={reducedMotion}
               onReady={onReady}
