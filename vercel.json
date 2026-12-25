@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "src/app/api/model/route.ts": { "supportsCancellation": true }
+    "src/app/api/model/route.ts": { "supportsCancellation": true },
+    "src/app/api/assistant/route.ts": { "supportsCancellation": true },
+    "src/app/api/assistant/hear/route.ts": { "supportsCancellation": true }
   },
   "ignoreCommand": "git show HEAD:package.json | grep -q '\"next\"' && exit 1 || exit 0"
 }
