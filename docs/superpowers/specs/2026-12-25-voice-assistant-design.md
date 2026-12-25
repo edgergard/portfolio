@@ -1,6 +1,6 @@
 # Voice assistant: design
 
-Date: 2026-12-25 · Status: waiting for the owner's approval
+Date: 2026-12-25 · Status: approved by the owner on 2026-12-25, with Claude Sonnet 5.6
 
 ## Intent
 
