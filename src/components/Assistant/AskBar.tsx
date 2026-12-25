@@ -1,10 +1,9 @@
 import { useId, useState, type FormEvent } from 'react';
+import { LIMITS } from '@/lib/assistant/protocol';
 import { useT } from '@/lib/i18n-client';
 import Lens from '../glass/Lens';
 import { useAssistant } from './context';
 import { SendIcon } from './icons';
-
-const MAX_QUESTION = 500;
 
 /** The field for a typed question. */
 const AskBar = () => {
@@ -32,7 +31,7 @@ const AskBar = () => {
         value={text}
         onChange={e => setText(e.target.value)}
         placeholder={t('va_placeholder')}
-        maxLength={MAX_QUESTION}
+        maxLength={LIMITS.question}
         autoComplete="off"
         enterKeyHint="send"
       />

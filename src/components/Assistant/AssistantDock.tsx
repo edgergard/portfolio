@@ -6,6 +6,8 @@ import { usePrefersReducedMotion } from '../Hero/sceneSupport';
 import AskBar from './AskBar';
 import { currentSentence, lastOf, useAssistant, type Turn } from './context';
 import { CloseIcon } from './icons';
+import Notice from './Notice';
+import SoundSwitch from './SoundSwitch';
 import Suggestions from './Suggestions';
 import { useTravel } from './useTravel';
 import VoiceButton from './VoiceButton';
@@ -36,30 +38,32 @@ const nowSaying = (turn: Turn | undefined) => {
 /** The conversation so far, with the last words lighting up as they are said. */
 const Log = () => {
   const t = useT();
-  const { turns, status, heard } = useAssistant();
+  const { turns, status, notice } = useAssistant();
   const end = useRef<HTMLLIElement>(null);
   const last = lastOf(turns);
 
   useEffect(() => {
     end.current?.parentElement?.scrollTo({ top: 1e6 });
-  }, [last?.spoken, heard, status]);
+  }, [last?.spoken, last?.words.length, notice, status]);
 
   return (
     <ol className="va-log">
       {turns.map(turn => (
         <li key={turn.id}>
           {turn.question && <p className="va-you">{turn.question}</p>}
-          <p className="va-said">
-            {status === 'thinking' && turn === last
-              ? <span className="va-wait">{t('va_thinking')}</span>
-              : turn.words.map((word, i) => (
+          {turn.words.length > 0 && (
+            <p className="va-said" lang={turn.lang}>
+              {turn.words.map((word, i) => (
                 <span key={i} data-said={i < turn.spoken ? '' : undefined}>{`${word} `}</span>
               ))}
-          </p>
+            </p>
+          )}
         </li>
       ))}
       <li ref={end}>
-        {status === 'listening' && <p className="va-you" data-live>{heard || t('va_listening')}</p>}
+        {status === 'thinking' && <p><span className="va-wait">{t('va_thinking')}</span></p>}
+        {status === 'listening' && <p className="va-you" data-live>{t('va_listening')}</p>}
+        <Notice />
       </li>
     </ol>
   );
@@ -70,7 +74,7 @@ const AssistantDock = () => {
   const t = useT();
   const reduced = usePrefersReducedMotion();
   const {
-    away, berth, open, setAway, setOpen, status, talk, introduce, turns, heard,
+    away, berth, open, setAway, setOpen, status, talk, introduce, turns, notice,
   } = useAssistant();
   const button = useRef<HTMLButtonElement>(null);
   const corner = useRef<HTMLSpanElement>(null);
@@ -87,7 +91,7 @@ const AssistantDock = () => {
   const unfold = () => {
     setOpen(true);
 
-    if (!turns.length && status === 'idle') {
+    if (!turns.length && status === 'idle' && !notice) {
       introduce();
     }
   };
@@ -102,11 +106,16 @@ const AssistantDock = () => {
       return nowSaying(last);
     }
 
-    if (status === 'listening') {
-      return heard || t('va_listening');
+    return t(status === 'listening' || status === 'thinking' ? `va_${status}` : 'va_title');
+  };
+
+  /** Screen readers get an answer once and whole, unless the voice has just read it. */
+  const news = () => {
+    if (notice) {
+      return t(`va_error_${notice}`);
     }
 
-    return t(status === 'thinking' ? 'va_thinking' : 'va_title');
+    return status === 'idle' && last && !last.aloud ? last.words.join(' ') : '';
   };
 
   return (
@@ -118,6 +127,8 @@ const AssistantDock = () => {
         }
       }}
     >
+      <p aria-live="polite" className="sr-only">{news()}</p>
+
       <VoiceButton buttonRef={button} onPress={away && !open ? unfold : talk} />
 
       <div
@@ -135,10 +146,12 @@ const AssistantDock = () => {
                 {t('va_title')}
                 <small>{t('va_about')}</small>
               </p>
+              <SoundSwitch />
               <button type="button" onClick={fold} aria-label={t('va_close')}><CloseIcon size={20} /></button>
             </div>
             <Log />
             <Suggestions fresh />
+            <p className="va-fine">{t('va_privacy')}</p>
           </div>
         </div>
 

@@ -7,6 +7,7 @@ import Captions from './Captions';
 import { useAssistant } from './context';
 import { MicIcon } from './icons';
 import Rings from './Rings';
+import SoundSwitch from './SoundSwitch';
 import Suggestions from './Suggestions';
 import { useTalkLabel } from './useTalkLabel';
 
@@ -33,7 +34,11 @@ const HeroAssistant = () => {
 
       <div className="va-tools">
         <Suggestions />
-        <AskBar />
+        <div className="va-row">
+          <AskBar />
+          <SoundSwitch className="glass-pill" />
+        </div>
+        <p className="va-fine">{t('va_privacy')}</p>
       </div>
 
       {/* The keyboard's way to the voice: the flying button comes last in the page. */}

@@ -6,7 +6,9 @@ import { CheckIcon, MicIcon, StopIcon } from './icons';
 import { useLevelVar } from './useLevelVar';
 import { useTalkLabel } from './useTalkLabel';
 
-const ICONS = { idle: MicIcon, listening: CheckIcon, thinking: StopIcon, speaking: StopIcon };
+const ICONS = {
+  idle: MicIcon, listening: CheckIcon, thinking: StopIcon, speaking: StopIcon, writing: StopIcon,
+};
 
 type Props = {
   buttonRef: RefObject<HTMLButtonElement | null>;

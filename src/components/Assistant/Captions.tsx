@@ -1,5 +1,6 @@
 import { useT } from '@/lib/i18n-client';
 import { currentSentence, lastOf, useAssistant } from './context';
+import Notice from './Notice';
 
 type WordsProps = { words: string[]; spoken: number };
 
@@ -11,56 +12,41 @@ const Words = ({ words, spoken }: WordsProps) => words.map((word, i) => (
 /** The words of the conversation on the first screen: a greeting, then whoever is speaking. */
 const Captions = () => {
   const t = useT();
-  const { status, turns, heard } = useAssistant();
+  const { status, turns, notice } = useAssistant();
   const turn = lastOf(turns);
-
-  const said = () => {
-    if (status === 'listening') {
-      return { above: t('va_listening'), words: heard ? heard.split(' ') : [], spoken: 99, key: 'heard' };
-    }
-
-    if (status === 'thinking') {
-      return { above: turn?.question, words: [], spoken: 0, key: 'thinking' };
-    }
-
-    if (status === 'speaking') {
-      const { words, spoken, at } = currentSentence(turn);
-
-      return { above: turn?.question, words, spoken, key: `said-${at}` };
-    }
-
-    return null;
-  };
-
-  const now = said();
+  const { words, spoken, at } = currentSentence(turn);
+  const live = status === 'listening' || status === 'thinking' || status === 'speaking';
+  // While the microphone opens the last answer is already history.
+  const question = status === 'speaking' || !turn?.words.length ? turn?.question : undefined;
 
   return (
     <div className="va-text">
-      {now && (
+      {live && (
         <div aria-hidden>
-          {now.above && <p className="va-above">{now.above}</p>}
-          <p key={now.key} className="va-caption">
-            {status === 'thinking' ? <span className="va-wait">{t('va_thinking')}</span> : <Words {...now} />}
+          {question && <p className="va-above">{question}</p>}
+          <p key={status === 'speaking' ? at : status} className="va-caption" lang={turn?.lang}>
+            {status === 'speaking'
+              ? <Words words={words} spoken={spoken} />
+              : <span className="va-wait">{t(`va_${status}`)}</span>}
           </p>
         </div>
       )}
 
-      {!now && turn && (
-        <div aria-hidden>
+      {!live && turn && (
+        <div>
           {turn.question && <p className="va-above">{turn.question}</p>}
-          <p className="va-answer">{turn.words.join(' ')}</p>
+          {turn.words.length > 0 && (
+            <p className="va-answer" lang={turn.lang}>{turn.words.join(' ')}</p>
+          )}
         </div>
       )}
 
-      <div className={now || turn ? 'sr-only' : undefined}>
+      <div className={live || turn ? 'sr-only' : undefined}>
         <h2 id="va-title" className="va-title">{t('va_title')}</h2>
-        <p className="va-lede">{t('va_lede')}</p>
+        {!notice && <p className="va-lede">{t('va_lede')}</p>}
       </div>
 
-      {/* Screen readers get each answer once and whole, not word by word. */}
-      <p aria-live="polite" className="sr-only">
-        {status === 'speaking' && turn ? turn.words.join(' ') : ''}
-      </p>
+      <Notice />
     </div>
   );
 };

@@ -1,27 +1,40 @@
 import { createContext, useContext, type RefObject } from 'react';
+import type { AssistantError } from '@/lib/assistant/protocol';
+import type { Lang } from '@/lib/locale';
+import type { MicError } from './voice/recorder';
 
-/** What the assistant is doing right now. */
-export type Status = 'idle' | 'listening' | 'thinking' | 'speaking';
+/** What the assistant is doing right now; 'writing' is an answer without a voice. */
+export type Status = 'idle' | 'listening' | 'thinking' | 'speaking' | 'writing';
+
+/** What went wrong: 'unheard' when nothing was said, 'deaf' when recordings can't be understood. */
+export type Notice = AssistantError | MicError | 'unheard' | 'deaf';
 
 export type Turn = {
   id: number;
   /** Empty for the introduction, which nobody asked for in words. */
   question: string;
+  /** The answer as far as it has come. */
   words: string[];
-  /** Words said aloud so far. */
+  /** Words said aloud so far; all of them when nobody reads them. */
   spoken: number;
+  /** A voice reads it, or read it. */
+  aloud?: boolean;
+  /** The language of the answer. */
+  lang: Lang;
 };
 
 export type Assistant = {
   status: Status;
   turns: Turn[];
-  /** The visitor's words while they are still speaking. */
-  heard: string;
+  notice: Notice | null;
   /** Loudness of whoever speaks now, 0 to 1, updated every frame without rendering. */
   level: RefObject<number>;
+  /** Answers are read aloud. */
+  sound: boolean;
+  setSound: (on: boolean) => void;
   ask: (question: string) => void;
-  /** The introduction. */
-  introduce: () => void;
+  /** The introduction, as an answer to the question if there was one. */
+  introduce: (question?: string) => void;
   /** Starts listening, finishes the question, or stops the answer, whichever fits. */
   talk: () => void;
   stop: () => void;
@@ -42,8 +55,10 @@ const nothing = () => {};
 const SILENT: Assistant = {
   status: 'idle',
   turns: [],
-  heard: '',
+  notice: null,
   level: { current: 0 },
+  sound: true,
+  setSound: nothing,
   ask: nothing,
   introduce: nothing,
   talk: nothing,
