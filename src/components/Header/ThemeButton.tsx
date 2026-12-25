@@ -18,7 +18,7 @@ const ThemeButton = () => {
       title={t(toLight ? 'theme_to_light' : 'theme_to_dark')}
       data-testid="theme-toggle"
       className={
-        'glass-ink grid h-9 w-9 place-items-center rounded-full border border-current/20 bg-white/[.08] transition-colors '
+        'glass-ink grid h-9 w-9 place-items-center rounded-full border border-[rgb(var(--bar-ink)/.2)] bg-white/[.08] transition-colors '
         + 'hover:bg-white/[.18] focus-visible:outline focus-visible:outline-2 '
         + 'focus-visible:outline-offset-2 focus-visible:outline-ink'
       }

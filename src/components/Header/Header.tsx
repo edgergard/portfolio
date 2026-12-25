@@ -64,7 +64,7 @@ const Header = () => {
       </div>
 
       {isMenuOpen && (
-        <div className="glass-pill glass-bar pointer-events-auto relative isolate mt-2 rounded-[28px] min-[900px]:hidden">
+        <div className="glass-pill glass-bar glass-bar--menu pointer-events-auto relative isolate mt-2 rounded-[28px] min-[900px]:hidden">
           <Lens />
           <BurgerMenu links={NAV_LINKS} onLinkClick={() => setIsMenuOpen(false)} />
         </div>

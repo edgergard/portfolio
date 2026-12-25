@@ -95,6 +95,11 @@
   background: var(--bar-tint);
 }
 
+/* The open phone menu sits right on the headline: a denser tint keeps its links readable. */
+:root[data-theme='dark'] .glass-bar--menu .lens {
+  background: rgba(16, 9, 12, 0.86);
+}
+
 .glass-bar::before {
   background:
     radial-gradient(160px circle at var(--lx) var(--ly), rgba(255, 255, 255, calc(0.85 * var(--lit))), transparent 75%),
