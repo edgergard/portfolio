@@ -14,7 +14,6 @@ import { THEME_COLORS, THEME_SCRIPT } from '@/lib/theme-script';
 import { DEBUG_SCRIPT } from '@/lib/debug-script';
 import DebugOverlay from '@/components/debug/DebugOverlay';
 import GlassLight from '@/components/glass/GlassLight';
-import DemoBar from '@/components/Studio/DemoBar';
 import AssistantProvider from '@/components/Assistant/AssistantProvider';
 import AssistantDock from '@/components/Assistant/AssistantDock';
 import '../../../styles.css';
@@ -76,7 +75,6 @@ export default async function RootLayout({
             <PageScrollbar />
             <AssistantDock />
             <GlassLight />
-            <DemoBar />
           </AssistantProvider>
         </I18nProvider>
         <SpeedInsights />

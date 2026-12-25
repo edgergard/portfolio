@@ -11,8 +11,8 @@ const LookSwitch = () => {
   const { look, setLook } = useAssistant();
 
   return (
-    <div role="group" aria-label="Вид ассистента" className="variant-switch look-switch print:hidden">
-      <span className="variant-label">Вид</span>
+    <div role="group" aria-label="Вид ассистента" className="look-switch print:hidden">
+      <span className="look-label">Вид</span>
       {LOOKS.map(([id, name], i) => (
         <button key={id} type="button" aria-pressed={id === look} onClick={() => setLook(id)}>
           <b>{i + 1}</b>

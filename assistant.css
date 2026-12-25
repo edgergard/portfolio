@@ -778,13 +778,52 @@
   }
 }
 
-/* ---------- Demo only: my switcher instead of the 3D window's, which has a page of its own ---------- */
-.variant-switch:not(.look-switch) {
-  display: none;
+/* ---------- Demo only: the bar that switches the look ---------- */
+.look-switch {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 24px;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  color: #141416;
+  font-size: 14px;
 }
 
-.look-switch {
-  color: #141416;
+.look-switch button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.look-switch button[aria-pressed='true'] {
+  background: #141416;
+  color: #fff;
+}
+
+.look-label {
+  align-self: center;
+  padding: 0 4px 0 12px;
+  color: #6b6b73;
+  white-space: nowrap;
+}
+
+.look-switch b {
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .look-switch button:not([aria-pressed='true']) span {
+    display: none;
+  }
 }
 
 @media (max-width: 899px) {
