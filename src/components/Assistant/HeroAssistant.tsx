@@ -1,7 +1,7 @@
 'use client';
 
 import { useT } from '@/lib/i18n-client';
-import { usePrefersReducedMotion } from '../Hero/sceneSupport';
+import { useIdleMount, usePrefersReducedMotion } from '../Hero/sceneSupport';
 import AskBar from './AskBar';
 import Captions from './Captions';
 import { useAssistant } from './context';
@@ -14,12 +14,14 @@ import { useTalkLabel } from './useTalkLabel';
 const HeroAssistant = () => {
   const t = useT();
   const reduced = usePrefersReducedMotion();
+  // Creating a WebGL context blocks: after the text has painted, like the wine underneath.
+  const idle = useIdleMount();
   const talkLabel = useTalkLabel();
   const { away, status, talk, setBerth } = useAssistant();
 
   return (
     <div role="region" aria-labelledby="va-title" className="va-hero" data-status={status}>
-      <Rings reduced={reduced} />
+      {idle && <Rings reduced={reduced} />}
 
       <div className="va-stage">
         {/* The flying button lands here (AssistantDock). */}

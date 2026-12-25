@@ -44,6 +44,18 @@ type Options = {
 /** Longest step a frame takes, so a stalled tab does not make the picture jump. */
 const MAX_DT = 0.05;
 
+/** The rings are decoration: a driver that rejects the shader must not take the page down. */
+const tryProgram = (gl: WebGL2RenderingContext, fragment: string) => {
+  try {
+    return createProgram(gl, fragment);
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn('The assistant draws without rings.', error);
+
+    return null;
+  }
+};
+
 /** Draws a shader into the canvas while it is on screen. Without WebGL 2 the canvas stays empty. */
 export const useShader = ({ fragment, frame, maxDpr = 2 }: Options) => {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -64,7 +76,12 @@ export const useShader = ({ fragment, frame, maxDpr = 2 }: Options) => {
       return undefined;
     }
 
-    const program = createProgram(gl, fragment);
+    const program = tryProgram(gl, fragment);
+
+    if (!program) {
+      return undefined;
+    }
+
     const places = new Map<string, WebGLUniformLocation | null>();
     const set: SetUniform = (name, ...values) => {
       if (!places.has(name)) {
