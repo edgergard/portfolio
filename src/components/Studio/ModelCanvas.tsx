@@ -4,7 +4,8 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   Box3, HalfFloatType, Mesh, NeutralToneMapping, Vector3, WebGLRenderTarget,
-  type Camera, type Group, type Scene, type Texture, type WebGLRenderer,
+  type Camera, type Group, type Matrix4, type Object3D, type Scene, type Texture,
+  type WebGLRenderer,
 } from 'three';
 import { FINISHES, type Part } from '@/lib/model3d/spec';
 import { useCurrentTheme } from '../../theme';
@@ -14,6 +15,13 @@ import { buildStudioEnvironment, whenProgramsReady } from '../Hero/warmup';
 import WineBackdrop from '../Hero/WineBackdrop';
 import { WINE_THEMES } from '../Hero/wineShader';
 import ModelParts, { materialOf } from './ModelParts';
+import type { WaitVariant } from './waiting/demo';
+import Drop from './waiting/Drop';
+import Kit from './waiting/Kit';
+import Stardust from './waiting/Stardust';
+import type { WaitPhase } from './waiting/types';
+
+const WAITS = { 1: Stardust, 2: Drop, 3: Kit };
 
 /** The part of the panel the model stands in, as fractions of the panel (y down, like CSS). */
 export type Stage = { left: number; top: number; right: number; bottom: number };
@@ -27,6 +35,10 @@ const FIT_RATE = 5;
 const MAX_FLING = 9;
 /** Smallest size to fit to: a part squashed to a point has none. */
 const MIN_SIZE = 0.05;
+/** A model that is still growing gets at least this much room, or the first small part would fill the stage. */
+const GROWING = { radius: 1.7, height: 3.2 };
+/** The wine flows faster while Claude works. */
+const RUSH = 2.4;
 /** Room left around the model inside its stage. */
 const AIR = 0.9;
 /** Soft studio light from all sides; the key light on top of it draws the shadows. */
@@ -189,13 +201,89 @@ const useDrag = (host: RefObject<HTMLElement | null>) => {
   return drag;
 };
 
+/** The box around what's in the object at full size: parts are still growing in when they arrive. */
+const measure = (group: Object3D, toLocal: Matrix4) => {
+  const box = new Box3();
+  const one = new Box3();
+
+  group.traverse((object) => {
+    const { full } = object.userData as { full?: [number, number, number] };
+
+    // The shadow under the model has no full size and doesn't count.
+    if (object instanceof Mesh && full) {
+      const { x, y, z } = object.scale;
+
+      object.scale.set(...full);
+      object.updateWorldMatrix(true, false);
+      object.geometry.computeBoundingBox();
+      one.copy(object.geometry.boundingBox as Box3)
+        .applyMatrix4(object.matrixWorld.clone().premultiply(toLocal));
+      box.union(one);
+      object.scale.set(x, y, z);
+    }
+  });
+
+  return box;
+};
+
+/** The pointer over the panel, −1…1 both ways, y up. */
+const usePointer = (host: RefObject<HTMLElement | null>) => {
+  const pointer = useRef({ x: 0, y: 0, active: false });
+
+  useEffect(() => {
+    const el = host.current;
+
+    if (!el) {
+      return;
+    }
+
+    const move = (e: PointerEvent) => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+
+      pointer.current = {
+        x: ((e.clientX - left) / width) * 2 - 1,
+        y: 1 - ((e.clientY - top) / height) * 2,
+        active: true,
+      };
+    };
+
+    const leave = () => {
+      pointer.current.active = false;
+    };
+
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerdown', move);
+    el.addEventListener('pointerleave', leave);
+    el.addEventListener('pointercancel', leave);
+
+    return () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerdown', move);
+      el.removeEventListener('pointerleave', leave);
+      el.removeEventListener('pointercancel', leave);
+    };
+  }, [host]);
+
+  return pointer;
+};
+
 type TurntableProps = Props & { host: RefObject<HTMLElement | null>; speed: number };
 
 /** Stands the model on a shadow, fits it to the stage as it grows and turns it. */
-const Turntable = ({ parts, stage, reducedMotion, host, speed }: TurntableProps) => {
+const Turntable = ({
+  parts, fresh, away, growing, wait, variant, stage, reducedMotion, host, speed,
+}: TurntableProps) => {
   const drag = useDrag(host);
+  const pointer = usePointer(host);
   const holder = useRef<Group>(null);
   const model = useRef<Group>(null);
+  /** The middle of the stage, where the wait for Claude plays. */
+  const place = useRef<Group>(null);
+  const near = useRef({ x: 0, y: 0, active: false });
+  /** The newest part, measured in the model's space and carried over to the stage's in every frame. */
+  const landed = useRef({ n: 0, at: new Vector3(), size: 0 });
+  const newest = useRef({ center: new Vector3(), size: 0 });
+  const Wait = WAITS[variant];
   const viewport = useThree(state => state.viewport);
   const time = useRef(0);
   /** Where the model's middle is and how big it is, from its parts as they will end up. */
@@ -209,29 +297,9 @@ const Turntable = ({ parts, stage, reducedMotion, host, speed }: TurntableProps)
       return;
     }
 
-    // Measure at full size: parts are still growing in when they arrive.
-    const box = new Box3();
-    const one = new Box3();
-
     group.updateWorldMatrix(true, true);
-    const inverse = group.matrixWorld.clone().invert();
-
-    group.traverse((object) => {
-      const { full } = object.userData as { full?: [number, number, number] };
-
-      // The shadow under the model has no full size and doesn't count.
-      if (object instanceof Mesh && full) {
-        const { x, y, z } = object.scale;
-
-        object.scale.set(...full);
-        object.updateWorldMatrix(true, false);
-        object.geometry.computeBoundingBox();
-        one.copy(object.geometry.boundingBox as Box3)
-          .applyMatrix4(object.matrixWorld.clone().premultiply(inverse));
-        box.union(one);
-        object.scale.set(x, y, z);
-      }
-    });
+    const toLocal = group.matrixWorld.clone().invert();
+    const box = measure(group, toLocal);
 
     if (box.isEmpty()) {
       return;
@@ -243,7 +311,17 @@ const Turntable = ({ parts, stage, reducedMotion, host, speed }: TurntableProps)
     fit.current.height = Math.max(MIN_SIZE, size.y);
     // Turning sweeps a circle: its radius decides how wide a place the model needs.
     fit.current.radius = Math.max(MIN_SIZE, Math.hypot(size.x, size.z) / 2);
-  }, [parts]);
+
+    const last = group.children.find(child => child.userData.part === parts[fresh - 1]);
+
+    if (last) {
+      const one = measure(last, toLocal);
+
+      one.getCenter(newest.current.center);
+      newest.current.size = one.getSize(new Vector3()).length() / 2;
+      landed.current.n += 1;
+    }
+  }, [parts, fresh]);
 
   useFrame((_, delta) => {
     const group = holder.current;
@@ -253,13 +331,16 @@ const Turntable = ({ parts, stage, reducedMotion, host, speed }: TurntableProps)
     }
 
     const dt = Math.min(delta, MAX_DT);
-    const { center, radius, height } = fit.current;
+    const { center } = fit.current;
+    const radius = Math.max(fit.current.radius, growing ? GROWING.radius : 0);
+    const height = Math.max(fit.current.height, growing ? GROWING.height : 0);
+    const middle = Math.max(center.y, growing ? GROWING.height / 2 : -Infinity);
     const width = (stage.right - stage.left) * viewport.width;
     const tall = (stage.bottom - stage.top) * viewport.height;
     // The pitch shows some of the model's depth as height.
     const seen = height * Math.cos(PITCH) + radius * 1.6 * Math.sin(PITCH);
     const scale = AIR * Math.min(width / (radius * 1.8), tall / seen);
-    const target = { x: -center.x, y: -center.y, z: -center.z, scale };
+    const target = { x: -center.x, y: -middle, z: -center.z, scale };
     const now = eased.current ?? target;
     const rate = eased.current ? FIT_RATE : 1000;
 
@@ -292,25 +373,63 @@ const Turntable = ({ parts, stage, reducedMotion, host, speed }: TurntableProps)
     const sway = -SWAY.angle * Math.sin(time.current * SWAY.pace + 0.9);
 
     group.rotation.set(PITCH, spin.angle + sway, 0);
+
+    const spot = place.current;
+
+    if (spot) {
+      const unit = Math.min(width, tall) / 2;
+
+      spot.position.copy(group.position);
+      spot.scale.setScalar(unit);
+      near.current.x = ((pointer.current.x * viewport.width) / 2 - spot.position.x) / unit;
+      near.current.y = ((pointer.current.y * viewport.height) / 2 - spot.position.y) / unit;
+      near.current.active = pointer.current.active;
+      spot.updateWorldMatrix(true, false);
+      model.current.updateWorldMatrix(true, false);
+      landed.current.at.copy(newest.current.center).applyMatrix4(model.current.matrixWorld);
+      spot.worldToLocal(landed.current.at);
+      landed.current.size = (newest.current.size * eased.current.scale) / unit;
+    }
   });
 
   return (
-    <group ref={holder}>
-      <group ref={model}>
-        <ModelParts parts={parts} still={reducedMotion} />
-        {parts.length > 0 && (
-          <mesh rotation-x={-Math.PI / 2} position-y={-0.01} receiveShadow>
-            <circleGeometry args={[9, 48]} />
-            <shadowMaterial transparent opacity={0.42} />
-          </mesh>
-        )}
+    <>
+      <group ref={holder}>
+        <group ref={model}>
+          <ModelParts parts={parts} still={reducedMotion} away={away} />
+          {parts.length > 0 && (
+            <mesh rotation-x={-Math.PI / 2} position-y={-0.01} receiveShadow>
+              <circleGeometry args={[9, 48]} />
+              <shadowMaterial transparent opacity={0.42} />
+            </mesh>
+          )}
+        </group>
       </group>
-    </group>
+      <group ref={place}>
+        <Wait
+          phase={wait}
+          landed={landed}
+          model={model}
+          pointer={near}
+          speed={speed}
+          still={reducedMotion}
+        />
+      </group>
+    </>
   );
 };
 
 type Props = {
   parts: Part[];
+  /** How many of them are in the current answer. */
+  fresh: number;
+  /** The model leaves the stage, or waits off it. */
+  away: boolean;
+  /** More parts are coming. */
+  growing: boolean;
+  /** How far Claude is with the visitor's model. */
+  wait: WaitPhase;
+  variant: WaitVariant;
   stage: Stage;
   reducedMotion: boolean;
   /** The scene is compiled and visible. */
@@ -378,7 +497,7 @@ const ModelCanvas = (props: Props) => {
         />
         <directionalLight position={[-5, 2, -3]} intensity={1.2} color="#ff8fa3" />
         <group visible={ready}>
-          <WineBackdrop pointer={RESTING_POINTER} speed={speed} />
+          <WineBackdrop pointer={RESTING_POINTER} speed={props.wait === 'off' ? speed : speed * RUSH} />
           <Turntable {...props} host={host} speed={speed} />
         </group>
       </Canvas>

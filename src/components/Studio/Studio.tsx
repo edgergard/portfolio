@@ -3,12 +3,16 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useT } from '@/lib/i18n-client';
 import type { BuildError } from '@/lib/model3d/spec';
-import { useIdleWebGL, usePrefersReducedMotion } from '../Hero/sceneSupport';
+import { useIdleWebGL, useOnScreen, usePrefersReducedMotion } from '../Hero/sceneSupport';
 import { CanvasBoundary } from '../Wine/WineSurface';
 import { EXAMPLES, type Example } from './examples';
 import type { Stage } from './ModelCanvas';
 import PromptBar from './PromptBar';
+import Thinking from './Thinking';
+import Tour from './Tour';
 import { useBuilder, type Build } from './useBuilder';
+import { useTour } from './useTour';
+import { rehearsal, useWaitDemo } from './waiting/demo';
 
 // Lazy so three.js stays in the 3D chunk, out of the main bundle.
 const ModelCanvas = lazy(() => import('./ModelCanvas'));
@@ -17,11 +21,15 @@ type T = ReturnType<typeof useT>;
 
 /** Claude's side of the conversation, in one sentence. */
 const replyOf = (t: T, { status, source, title, parts, fresh, ms, error }: Build) => {
+  const n = Math.max(1, fresh);
+
   switch (status) {
     case 'thinking':
       return t('ai_thinking');
     case 'building':
-      return `${title}: ${t('ai_building', { n: Math.max(1, fresh) })}`;
+      return `${title}: ${source === 'live'
+        ? t('ai_placing', { n, name: parts[n - 1]?.name ?? '' })
+        : t('ai_building', { n })}`;
     case 'done':
       return `${title}: ${source === 'live'
         ? t('ai_done_live', { n: parts.length, s: ((ms ?? 0) / 1000).toFixed(1) })
@@ -80,9 +88,9 @@ const WORTH_RETRYING: BuildError[] = ['busy', 'failed', 'rate_limited'];
 const FIRST = EXAMPLES[0];
 
 /**
- * The hero's right side: a conversation with Claude about the 3D model on screen. A prompt goes to
- * /api/model, the parts come back one by one, and the next prompt changes the model or names
- * another object. A saved model opens the conversation, so there is something to change.
+ * The hero's right side: a conversation with Claude about the 3D model on screen. Until the visitor
+ * writes something, saved models take turns, each built from nothing. A prompt goes to /api/model,
+ * the parts come back one by one, and the next prompt changes the model or names another object.
  */
 const Studio = () => {
   const t = useT();
@@ -96,18 +104,45 @@ const Studio = () => {
   const [example, setExample] = useState<Example | null>(FIRST);
   /** The visitor wants another object: the next prompt starts a new conversation. */
   const [startingOver, setStartingOver] = useState(false);
+  /** Build was pressed with next to nothing in the field. */
+  const [tooShort, setTooShort] = useState(false);
+  /** Nobody has asked for anything yet, so the saved models take turns. */
+  const [touring, setTouring] = useState(true);
+  const [stopped, setStopped] = useState<boolean | null>(null);
+  /** The visitor is in the field or turns the model: it stays where it is. */
+  const [inField, setInField] = useState(false);
+  const [held, setHeld] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const hole = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const another = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
-  /** Build was pressed with next to nothing in the field. */
-  const [tooShort, setTooShort] = useState(false);
   const stage = useStage(panel, hole);
+  const onScreen = useOnScreen(panel);
+  const demo = useWaitDemo();
   const reply = replyOf(t, build);
   const working = build.status === 'thinking' || build.status === 'building';
   // A saved model is known in full while it plays; a live one can only be changed once it is done.
   const busy = working && build.source === 'live' && !startingOver;
+  // Under reduced motion nothing changes by itself.
+  const paused = stopped ?? reducedMotion;
+  const running = touring && !paused && !inField && !text && !held && onScreen && build.status === 'done';
+
+  const show = useCallback((index: number) => {
+    const next = EXAMPLES[index];
+
+    setExample(next);
+    setTurns([{ prompt: t(next.prompt) }]);
+    play({ title: t(next.title), parts: next.parts }, { atOnce: reducedMotion });
+  }, [play, reducedMotion, t]);
+
+  const tour = useTour({ count: EXAMPLES.length, running, onShow: show });
+
+  /** From here on the model on screen is the visitor's own choice and stays. */
+  const endTour = () => {
+    tour.cancel();
+    setTouring(false);
+  };
 
   const say = (prompt: string) => {
     // The last answer is settled now; one cut off halfway, or before it began, keeps only its name.
@@ -128,8 +163,9 @@ const Studio = () => {
     play({ title: t(next.title), parts: next.parts }, { atOnce: reducedMotion });
   };
 
-  const change = ({ title, prompt, parts }: NonNullable<Example['change']>) => {
+  const change = ({ title, prompt, parts }: Example['change']) => {
     pressed.current = true;
+    endTour();
     say(t(prompt));
     setExample(null);
     play({ title: t(title), parts }, { atOnce: reducedMotion, change: true });
@@ -143,6 +179,7 @@ const Studio = () => {
       return;
     }
 
+    endTour();
     say(prompt);
     setText('');
     setExample(null);
@@ -158,12 +195,35 @@ const Studio = () => {
     }
   };
 
+  // Demo only: a wait like the real one, without a request.
+  const rehearse = () => {
+    const next = EXAMPLES[(tour.index + demo.run) % EXAMPLES.length];
+
+    endTour();
+    setTurns([{ prompt: t(next.prompt) }]);
+    setExample(null);
+    setStartingOver(false);
+    ask(t(next.prompt), { source: rehearsal({ title: t(next.title), parts: next.parts }) });
+  };
+
+  const latest = useRef(rehearse);
+
+  useEffect(() => {
+    latest.current = rehearse;
+  });
+
+  useEffect(() => {
+    if (demo.run > 0) {
+      latest.current();
+    }
+  }, [demo.run]);
+
   // The first model builds itself once the scene is ready, unless the visitor was faster.
   const onReady = useCallback(() => {
     if (build.status === 'idle') {
-      play({ title: t(FIRST.title), parts: FIRST.parts }, { atOnce: reducedMotion });
+      show(0);
     }
-  }, [build.status, play, reducedMotion, t]);
+  }, [build.status, show]);
 
   // A pressed suggestion leaves the list; the keyboard goes on from the one that stays.
   useEffect(() => {
@@ -175,6 +235,7 @@ const Studio = () => {
   }, [turns]);
 
   const startOver = () => {
+    endTour();
     setStartingOver(true);
     input.current?.focus({ preventScroll: true });
   };
@@ -187,14 +248,28 @@ const Studio = () => {
       ...(saved ? [{ key: 'change', text: t(saved.prompt), onClick: () => change(saved) }] : []),
       { key: 'new', text: t('ai_new'), onClick: startOver },
     ];
+  const wait = working && build.source === 'live' ? build.status as 'thinking' | 'building' : 'off';
+  const away = tour.leaving || wait === 'thinking';
+  const anew = touring || startingOver;
 
   return (
-    <div ref={panel} className="studio">
+    <div
+      ref={panel}
+      className="studio"
+      onPointerDown={() => setHeld(true)}
+      onPointerUp={() => setHeld(false)}
+      onPointerCancel={() => setHeld(false)}
+    >
       {webGL && !failed && (
         <CanvasBoundary onError={() => setFailed(true)}>
           <Suspense fallback={null}>
             <ModelCanvas
               parts={build.parts}
+              fresh={build.fresh}
+              away={away}
+              growing={build.status === 'building'}
+              wait={wait}
+              variant={demo.variant}
               stage={stage}
               reducedMotion={reducedMotion}
               onReady={onReady}
@@ -215,22 +290,26 @@ const Studio = () => {
                   {turns.slice(-SHOWN).map((turn, i, all) => (
                     <li key={turns.length - all.length + i}>
                       <p className="turn-you"><span>{turn.prompt}</span></p>
-                      <p className="turn-claude">{i === all.length - 1 ? reply : turn.reply}</p>
+                      <p className="turn-claude" data-waiting={(i === all.length - 1 && wait !== 'off') || undefined}>
+                        {i < all.length - 1 ? turn.reply : wait === 'thinking' ? <Thinking /> : <span>{reply}</span>}
+                      </p>
                     </li>
                   ))}
                 </ol>
                 <PromptBar
                   inputRef={input}
-                  label={t(startingOver ? 'ai_label' : 'ai_label_change')}
-                  placeholder={t(startingOver ? 'ai_placeholder' : 'ai_placeholder_change')}
+                  label={t(anew ? 'ai_label' : 'ai_label_change')}
+                  placeholder={t(anew ? 'ai_placeholder' : 'ai_placeholder_change')}
                   text={text}
                   busy={busy}
+                  onFocusChange={setInField}
                   onText={(next) => {
                     setText(next);
                     setTooShort(false);
                   }}
                   onSubmit={submit}
                 />
+                {tooShort && <p className="studio-hint">{t('ai_error_invalid')}</p>}
                 <ul className="chips" aria-label={t('ai_suggestions')}>
                   {chips.map(({ key, text: words, onClick }) => (
                     <li key={key}>
@@ -245,15 +324,23 @@ const Studio = () => {
                     </li>
                   ))}
                 </ul>
-                {tooShort && <p className="studio-hint">{t('ai_error_invalid')}</p>}
+                {touring && (
+                  <Tour
+                    index={tour.index}
+                    running={running && !tour.leaving}
+                    paused={paused}
+                    onGo={tour.go}
+                    onPause={setStopped}
+                  />
+                )}
               </>
             )}
         </div>
       </div>
 
-      {/* Announced once per stage, not for every part. */}
+      {/* Announced once per stage, not for every part; the tour would never stop talking. */}
       <p role="status" className="sr-only">
-        {tooShort ? t('ai_error_invalid') : build.status !== 'building' && reply}
+        {tooShort ? t('ai_error_invalid') : !touring && build.status !== 'building' && reply}
       </p>
     </div>
   );

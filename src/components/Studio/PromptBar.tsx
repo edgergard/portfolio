@@ -12,11 +12,14 @@ type Props = {
   busy: boolean;
   onText: (text: string) => void;
   onSubmit: (prompt: string) => void;
+  onFocusChange: (focused: boolean) => void;
   inputRef?: Ref<HTMLInputElement>;
 };
 
 /** The glass field a visitor writes a prompt in. */
-const PromptBar = ({ label, placeholder, text, busy, onText, onSubmit, inputRef }: Props) => {
+const PromptBar = ({
+  label, placeholder, text, busy, onText, onSubmit, onFocusChange, inputRef,
+}: Props) => {
   const t = useT();
   const id = useId();
   const prompt = text.trim();
@@ -38,6 +41,8 @@ const PromptBar = ({ label, placeholder, text, busy, onText, onSubmit, inputRef 
         id={id}
         value={text}
         onChange={e => onText(e.target.value)}
+        onFocus={() => onFocusChange(true)}
+        onBlur={() => onFocusChange(false)}
         placeholder={placeholder}
         maxLength={LIMITS.prompt}
         autoComplete="off"

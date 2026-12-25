@@ -14,6 +14,7 @@ import { THEME_COLORS, THEME_SCRIPT } from '@/lib/theme-script';
 import { DEBUG_SCRIPT } from '@/lib/debug-script';
 import DebugOverlay from '@/components/debug/DebugOverlay';
 import GlassLight from '@/components/glass/GlassLight';
+import WaitSwitch from '@/components/Studio/waiting/WaitSwitch';
 import '../../../styles.css';
 import '../../../glass.css';
 import '../../../hero.css';
@@ -69,6 +70,7 @@ export default async function RootLayout({
           <Footer />
           <PageScrollbar />
           <GlassLight />
+          <WaitSwitch />
         </I18nProvider>
         <SpeedInsights />
         <DebugOverlay />

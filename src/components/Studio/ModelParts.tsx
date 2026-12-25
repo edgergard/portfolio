@@ -9,6 +9,9 @@ import { geometryOf, isFaceted, placesOf } from './geometry';
 const SPIN = 2.4;
 /** How long a new part takes to pop into place, seconds. */
 const POP = 0.5;
+/** Parts leave faster, the last ones first: how long each takes, and all of them to set off, seconds. */
+const LEAVE = 0.22;
+const SET_OFF = 0.2;
 
 /** The five finishes as three.js materials. */
 export const materialOf = ({ finish, color }: Pick<Part, 'finish' | 'color'>, flatShading = false): Material => {
@@ -50,15 +53,24 @@ type Vec3 = [number, number, number];
 
 const from = ([x, y, z]: Vec3, to: Vec3): Vec3 => [to[0] - x, to[1] - y, to[2] - z];
 
-type PartProps = { part: Part; still: boolean };
+type PartProps = {
+  part: Part;
+  still: boolean;
+  away: boolean;
+  /** Its place in the model, 0…1: first parts first. */
+  order: number;
+};
 
-const PartMesh = ({ part, still }: PartProps) => {
+const PartMesh = ({ part, still, away, order }: PartProps) => {
   const geometry = useMemo(() => geometryOf(part), [part]);
   const material = useMemo(() => materialOf(part, isFaceted(part)), [part]);
   const places = useMemo(() => placesOf(part), [part]);
   const root = useRef<Group>(null);
   const age = useRef(still ? POP : 0);
   const turned = useRef(0);
+  /** Seconds until this part follows when the whole model leaves or comes back. */
+  const delay = useRef(0);
+  const wasAway = useRef(away);
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
@@ -72,9 +84,22 @@ const PartMesh = ({ part, still }: PartProps) => {
 
     const dt = Math.min(delta, MAX_DT);
 
-    if (age.current < POP) {
-      age.current = Math.min(POP, age.current + dt);
+    if (wasAway.current !== away) {
+      wasAway.current = away;
+      delay.current = SET_OFF * (away ? 1 - order : order);
     }
+
+    if (still) {
+      age.current = away ? 0 : POP;
+    } else if (delay.current > 0) {
+      delay.current -= dt;
+    } else {
+      age.current = away
+        ? Math.max(0, age.current - dt * (POP / LEAVE))
+        : Math.min(POP, age.current + dt);
+    }
+
+    group.visible = !away || age.current > 0;
 
     const scale = Math.max(0.001, pop(age.current / POP));
 
@@ -134,7 +159,7 @@ const PartMesh = ({ part, still }: PartProps) => {
   );
 
   return (
-    <group ref={root}>
+    <group ref={root} userData={{ part }}>
       {copies(false)}
       {mirror && <group scale={[mirror === 'x' ? -1 : 1, 1, mirror === 'z' ? -1 : 1]}>{copies(true)}</group>}
     </group>
@@ -145,12 +170,22 @@ type Props = {
   parts: Part[];
   /** No pops and no spinning (reduced motion). */
   still: boolean;
+  /** The model leaves the stage, or waits off it. */
+  away: boolean;
 };
 
 /** The model itself: one component per part, so a part that arrives doesn't rebuild the others. */
-const ModelParts = ({ parts, still }: Props) => (
+const ModelParts = ({ parts, still, away }: Props) => (
   <>
-    {parts.map((part, i) => <PartMesh key={`${i}:${part.name}`} part={part} still={still} />)}
+    {parts.map((part, i) => (
+      <PartMesh
+        key={`${i}:${part.name}`}
+        part={part}
+        still={still}
+        away={away}
+        order={i / parts.length}
+      />
+    ))}
   </>
 );
 

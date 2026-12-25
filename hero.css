@@ -101,6 +101,33 @@
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
+/* Claude is at work: light runs over the words. */
+.turn-claude[data-waiting] > span {
+  display: inline-block;
+  background: linear-gradient(100deg, #fff 40%, #ff8fa3 50%, #fff 60%) 100% 0 / 250% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: turn-shine 2.6s linear infinite;
+}
+
+.turn-claude[data-waiting] > .thought {
+  animation: turn-shine 2.6s linear infinite, thought-in 420ms ease-out;
+}
+
+@keyframes turn-shine {
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes thought-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 /* Nothing back yet. */
 .turn-claude:empty::after {
   content: '…';
@@ -223,6 +250,78 @@
 .chip:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* ---------- Saved models taking turns ---------- */
+.tour {
+  display: flex;
+  align-items: center;
+}
+
+.tour-step {
+  display: grid;
+  align-items: center;
+  width: 40px;
+  height: 32px;
+  padding: 0 4px;
+}
+
+.tour-step span {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.34);
+  transition: background-color 200ms ease;
+}
+
+.tour-step:hover span,
+.tour-step[aria-current] span {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* Fills up while the finished model stands. */
+.tour-step span[data-running] {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.tour-step span[data-running]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  transform-origin: left;
+  animation: tour-fill linear both;
+  animation-duration: inherit;
+}
+
+@keyframes tour-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.tour-pause {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 32px;
+  color: #fff;
+}
+
+.tour-step:focus-visible,
+.tour-pause:focus-visible {
+  outline: 2px solid #fff;
+  border-radius: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-claude[data-waiting] > span {
+    background: none;
+    color: inherit;
+    animation: none;
+  }
 }
 
 @media (max-width: 899px) {
