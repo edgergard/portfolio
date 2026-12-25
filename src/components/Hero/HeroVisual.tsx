@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { Component, useState, type ReactNode } from 'react';
 import { useT } from '@/lib/i18n-client';
+import { useGlassVariant } from '../glass/variant';
 import { useIdleWebGL, usePrefersReducedMotion } from './sceneSupport';
 
 // Client-only and code-split, so three.js stays out of the main bundle and the text paints first.
@@ -35,13 +36,14 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 /** The hero's 3D panel: the gradient, then the live scene once idle (if WebGL works), and the caption. */
 const HeroVisual = () => {
   const t = useT();
+  const variant = useGlassVariant();
   const reducedMotion = usePrefersReducedMotion();
   const [fps, setFps] = useState<number | null>(null);
   // Probed once, when idle (the gradient shows meanwhile, and in the static HTML).
   const webGL = useIdleWebGL();
 
   return (
-    <div className="relative h-[45vh] border-t border-line min-[900px]:h-auto min-[900px]:border-l min-[900px]:border-t-0">
+    <div className="hero-visual relative h-[45vh] border-t border-line min-[900px]:h-auto min-[900px]:border-l min-[900px]:border-t-0">
       {webGL === false ? (
         <WineFallback data-testid="hero-fallback" />
       ) : webGL ? (
@@ -60,8 +62,12 @@ const HeroVisual = () => {
         <span>{t('hero_caption_figure')}</span>
         <span aria-hidden>·</span>
         {/* Both materials are in the HTML; CSS shows the one for the current theme. */}
-        <span className="[:root[data-theme=light]_&]:hidden">{t('hero_caption_material')}</span>
-        <span className="hidden [:root[data-theme=light]_&]:inline">{t('hero_caption_material_light')}</span>
+        {variant === 'c' ? <span>{t('hero_caption_material_glass')}</span> : (
+          <>
+            <span className="[:root[data-theme=light]_&]:hidden">{t('hero_caption_material')}</span>
+            <span className="hidden [:root[data-theme=light]_&]:inline">{t('hero_caption_material_light')}</span>
+          </>
+        )}
         <span aria-hidden>·</span>
         <span>
           <b className="font-medium text-white">{fps === null ? '—' : fps}</b> {t('hero_caption_fps')}

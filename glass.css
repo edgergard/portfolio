@@ -1,0 +1,395 @@
+/*
+ * Liquid glass. One material in three weights:
+ *   .lens        the backdrop of a control (header capsule, clear buttons): blur, and in Chromium
+ *                a refracting rim (Lens.tsx draws the displacement map);
+ *   .glass       a panel over the wine (project cards, contact, archive): blur and tint;
+ *   .glass-rim   the light on the edge alone, over the wine-filled buttons.
+ * The rim is a 1px ring lit from the top left with its reflection bottom right; under a mouse it
+ * also brightens near the pointer (GlassLight sets --lx, --ly and --lit).
+ */
+@property --lit {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  --header-h: calc(72px + env(safe-area-inset-top));
+  --lx: 50%;
+  --ly: 0px;
+  /* Bar and pill: smoked glass, dark enough for white text over a white screenshot. */
+  --bar-tint: rgba(16, 9, 12, 0.6);
+  --bar-ink: 255 255 255;
+  --pill-tint: rgba(255, 255, 255, 0.1);
+  --rim-hi: rgba(255, 255, 255, 0.55);
+  --rim-mid: rgba(255, 255, 255, 0.12);
+  --rim-lo: rgba(255, 255, 255, 0.05);
+  --rim-back: rgba(255, 255, 255, 0.34);
+  --panel-tint: rgba(14, 6, 9, 0.5);
+  --card-tint: rgba(255, 255, 255, 0.035);
+  --glass-drop: 0 18px 44px -20px rgba(0, 0, 0, 0.65);
+}
+
+:root[data-theme='light'] {
+  --bar-tint: rgba(255, 251, 249, 0.8);
+  --bar-ink: 20 20 22;
+  --pill-tint: rgba(255, 255, 255, 0.5);
+  --rim-hi: rgba(255, 255, 255, 1);
+  --rim-mid: rgba(255, 255, 255, 0.6);
+  --rim-lo: rgba(122, 19, 40, 0.12);
+  --rim-back: rgba(122, 19, 40, 0.24);
+  --panel-tint: rgba(70, 6, 22, 0.42);
+  --card-tint: rgba(255, 255, 255, 0.55);
+  --glass-drop: 0 18px 44px -24px rgba(90, 14, 34, 0.35);
+}
+
+.glass,
+.glass-pill {
+  position: relative;
+  isolation: isolate;
+  transition: --lit 260ms ease;
+}
+
+/* The light on the edge. */
+.glass::before,
+.glass-pill::before,
+.glass-rim {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(160px circle at var(--lx) var(--ly), rgba(255, 255, 255, calc(0.85 * var(--lit))), transparent 75%),
+    linear-gradient(140deg, var(--rim-hi) 0%, var(--rim-mid) 22%, var(--rim-lo) 52%, var(--rim-mid) 80%, var(--rim-back) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* The backdrop of a control. */
+.lens {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--pill-tint);
+  -webkit-backdrop-filter: blur(14px) saturate(1.7);
+  backdrop-filter: blur(14px) saturate(1.7);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.22),
+    inset 0 -8px 16px -10px rgba(255, 255, 255, 0.16),
+    var(--glass-drop);
+}
+
+/* Chromium: less blur, so the bent picture is visible in the rim. */
+.lens[data-refract] {
+  backdrop-filter: blur(8px) var(--lens) saturate(1.7);
+}
+
+/* Smoked, and lit from straight above: on a wide capsule a slanted light would read as an outline. */
+.glass-bar .lens {
+  background: var(--bar-tint);
+}
+
+.glass-bar::before {
+  background:
+    radial-gradient(160px circle at var(--lx) var(--ly), rgba(255, 255, 255, calc(0.85 * var(--lit))), transparent 75%),
+    linear-gradient(178deg, var(--rim-hi) 0%, var(--rim-mid) 45%, var(--rim-lo) 65%, var(--rim-back) 100%);
+}
+
+.glass-pill:not(.glass-bar) > .lens {
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+  backdrop-filter: blur(14px) saturate(1.25);
+}
+
+.glass-pill:not(.glass-bar) > .lens[data-refract] {
+  backdrop-filter: blur(4px) var(--lens) saturate(1.25);
+}
+
+.glass-pill:not(.glass-bar):hover > .lens {
+  background: color-mix(in srgb, var(--pill-tint), rgba(255, 255, 255, 0.5) 22%);
+}
+
+/* On the light page white glass needs a hairline of its own: a white rim alone would vanish. */
+:root[data-theme='light'] .glass-pill > .lens {
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+  box-shadow:
+    0 0 0 1px rgba(122, 19, 40, 0.1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    var(--glass-drop);
+}
+
+:root[data-theme='light'] .glass-pill > .lens[data-refract] {
+  backdrop-filter: blur(8px) var(--lens) saturate(1.1);
+}
+
+.glass-ink {
+  color: rgb(var(--bar-ink));
+}
+
+.glass-ink-2 {
+  color: rgb(var(--bar-ink) / 0.82);
+}
+
+.glass-ink-2:hover {
+  color: rgb(var(--bar-ink));
+}
+
+.nav-link:hover {
+  background: rgb(var(--bar-ink) / 0.07);
+}
+
+.nav-link[aria-current] {
+  color: rgb(var(--bar-ink));
+  background: rgb(var(--bar-ink) / 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+/* A panel over the wine. */
+.glass {
+  background: var(--panel-tint);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.14),
+    inset 0 -24px 40px -30px rgba(255, 255, 255, 0.14),
+    var(--glass-drop);
+}
+
+:root[data-theme='light'] .glass {
+  background: var(--panel-tint);
+  --rim-hi: rgba(255, 255, 255, 0.75);
+  --rim-mid: rgba(255, 255, 255, 0.2);
+  --rim-lo: rgba(255, 255, 255, 0.08);
+  --rim-back: rgba(255, 255, 255, 0.4);
+}
+
+/* The wine-filled buttons keep their live fill and get the glass edge. */
+.glass-rim {
+  --rim-hi: rgba(255, 255, 255, 0.75);
+  --rim-mid: rgba(255, 255, 255, 0.22);
+  --rim-lo: rgba(255, 255, 255, 0.1);
+  --rim-back: rgba(255, 255, 255, 0.45);
+}
+
+/* The live fill drifts through near-black moments; this keeps the main button wine throughout. */
+.btn-wine-tint {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(208, 33, 63, 0.5), rgba(139, 20, 38, 0.55));
+}
+
+.ambient {
+  display: none;
+}
+
+/* ---------- C and B: the cards on the page become glass too, over soft wine light ---------- */
+:root:is([data-glass='b'], [data-glass='c']) .ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+  background:
+    radial-gradient(620px 460px at 8% 24%, rgba(139, 20, 38, 0.34), transparent 72%),
+    radial-gradient(720px 560px at 96% 70%, rgba(184, 35, 63, 0.24), transparent 72%);
+}
+
+:root[data-theme='light']:is([data-glass='b'], [data-glass='c']) .ambient {
+  background:
+    radial-gradient(620px 460px at 8% 24%, rgba(204, 46, 77, 0.2), transparent 72%),
+    radial-gradient(720px 560px at 96% 70%, rgba(236, 88, 116, 0.2), transparent 72%);
+}
+
+:root:is([data-glass='b'], [data-glass='c']) .wine-edge {
+  position: relative;
+  padding: 0;
+  background: var(--card-tint);
+  animation: none;
+  -webkit-backdrop-filter: blur(26px) saturate(1.5);
+  backdrop-filter: blur(26px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.12),
+    var(--glass-drop);
+}
+
+:root:is([data-glass='b'], [data-glass='c']) .wine-edge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(140deg, var(--rim-hi) 0%, var(--rim-mid) 22%, var(--rim-lo) 52%, var(--rim-mid) 80%, var(--rim-back) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+:root[data-theme='light']:is([data-glass='b'], [data-glass='c']) .wine-edge:not(.wine-edge--bright) {
+  background: var(--card-tint);
+  box-shadow:
+    0 0 0 1px rgba(122, 19, 40, 0.1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.9),
+    var(--glass-drop);
+}
+
+:root[data-theme='dark']:is([data-glass='b'], [data-glass='c']) .wine-edge {
+  --c-line: 58 48 52;
+}
+
+:root:is([data-glass='b'], [data-glass='c']) .wine-edge > * {
+  background: none !important;
+}
+
+/* ---------- B: one wine hero, the text on a sheet of glass ---------- */
+:root[data-glass='b'] .hero-visual {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border: 0;
+}
+
+:root[data-glass='b'] .hero-sheet {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  margin: calc(var(--header-h) + 4px) 12px 46vh;
+  padding: 26px 20px 26px;
+  border-radius: 32px;
+}
+
+:root[data-glass='b'] .hero-sheet tr {
+  border-color: rgb(var(--c-ink) / 0.16);
+}
+
+:root[data-glass='b'] .hero-caption {
+  right: 28px;
+  left: auto;
+}
+
+:root[data-glass='b'] .hero-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(140deg, var(--rim-hi) 0%, var(--rim-mid) 22%, var(--rim-lo) 52%, var(--rim-mid) 80%, var(--rim-back) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+:root[data-glass='b'] .hero-sheet > .lens {
+  background: rgba(12, 5, 8, 0.52);
+}
+
+:root[data-theme='light'][data-glass='b'] .hero-sheet > .lens {
+  background: rgba(252, 248, 246, 0.86);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+@media (min-width: 900px) {
+  :root[data-glass='b'] .hero-sheet {
+    margin: calc(var(--header-h) + 10px) 0 20px 20px;
+    padding: 28px 44px;
+    border-radius: 40px;
+  }
+}
+
+/* ---------- Phones: one blurred layer (the bar); panels are tinted, see styles.css ---------- */
+@media (max-width: 899px) {
+  .glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(18, 7, 11, 0.74);
+  }
+
+  :root[data-theme='light'] .glass {
+    background: rgba(74, 8, 24, 0.7);
+  }
+
+  :root[data-glass='b'] .hero-sheet > .lens {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgba(20, 7, 11, 0.74);
+  }
+
+  :root[data-theme='light'][data-glass='b'] .hero-sheet > .lens {
+    background: rgba(252, 246, 244, 0.9);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --bar-tint: rgb(20, 12, 15);
+    --pill-tint: rgb(var(--c-surface));
+    --panel-tint: rgb(26, 10, 15);
+    --card-tint: rgb(var(--c-surface));
+  }
+
+  :root[data-theme='light'] {
+    --bar-tint: rgb(255, 252, 250);
+    --panel-tint: rgb(84, 12, 28);
+  }
+
+  .lens,
+  .lens[data-refract],
+  .glass,
+  .wine-edge {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* ---------- Demo only: the variant bar ---------- */
+.variant-switch {
+  position: fixed;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
+  color: #141416;
+  font-size: 14px;
+  transform: translateX(-50%);
+}
+
+.variant-switch button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.variant-switch button[aria-pressed='true'] {
+  background: #141416;
+  color: #fff;
+}
+
+.variant-switch b {
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .variant-switch button:not([aria-pressed='true']) span {
+    display: none;
+  }
+}

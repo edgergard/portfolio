@@ -36,7 +36,7 @@ export const BAND
   = 'on-wine bg-wine-flow border-y border-white/10 shadow-[0_24px_80px_-32px_rgba(139,20,38,0.55)] hover:filter-none';
 
 /** Dark glass panel that keeps text readable over a Wine band. */
-export const GLASS = 'glass rounded-[28px] border border-white/10 bg-[rgba(10,10,11,0.55)] backdrop-blur-[14px]';
+export const GLASS = 'glass rounded-[28px]';
 
 type HeadingProps = { id: string; index: number; labelKey: string; onWine: boolean };
 
@@ -72,7 +72,8 @@ const Section = ({ id, index, labelKey, children, bleed, band = false }: Props) 
   }
 
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="border-t border-line bg-bg text-ink">
+    <section id={id} aria-labelledby={`${id}-heading`} className="relative isolate overflow-clip border-t border-line bg-bg text-ink">
+      <div aria-hidden className="ambient" />
       <div className={`${COLUMN} ${TOP} ${bleed ? '' : BOTTOM}`}>
         <Heading id={id} index={index} labelKey={labelKey} onWine={false} />
         <div>{children}</div>

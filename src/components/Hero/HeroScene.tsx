@@ -114,6 +114,10 @@ const HeroScene = ({ reducedMotion, onFps }: Props) => {
         dpr={[1, 2]}
         camera={{ fov: 32, position: [0, 0, 8], near: 0.1, far: 100 }}
         gl={{ toneMapping: ACESFilmicToneMapping }}
+        // The glass knot samples the scene behind it from a second buffer; a smaller one looks the same.
+        onCreated={({ gl }) => {
+          gl.transmissionResolutionScale = 0.6;
+        }}
         frameloop={frameloop}
         // Transparent until warm-up is done: the gradient underneath shows instead of a blank frame.
         style={{ opacity: ready ? 1 : 0 }}

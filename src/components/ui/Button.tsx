@@ -6,6 +6,7 @@ import { useLang } from '@/lib/i18n-client';
 import { localeHref } from '@/lib/locale';
 import { SectionLink } from '../Header/NavLink';
 import WineCanvas from './WineCanvas';
+import Lens from '../glass/Lens';
 
 export type ButtonVariant = 'primary' | 'outline' | 'edge';
 export type ButtonSize = 'sm' | 'md' | 'lg';
@@ -28,11 +29,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   // .bg-wine-flow (styles.css) is the CSS fill under the live shader layer; hover lifts both.
   primary: 'bg-wine-flow text-white shadow-[0_8px_28px_-10px_rgba(184,35,63,.7)] hover:shadow-[0_10px_34px_-8px_rgba(184,35,63,.85)]',
   outline: 'border border-rule bg-transparent hover:border-ink hover:bg-ink/[.06]',
-  // .wine-edge (styles.css) paints the animated 1px wine frame as the element's background;
-  // the ::before inset by 1px is the dark pill surface. The size padding overrides .wine-edge's.
-  edge:
-    'wine-edge wine-edge--bright relative isolate rounded-full hover:brightness-[1.2] '
-    + "before:pointer-events-none before:absolute before:inset-px before:-z-[1] before:rounded-full before:bg-surface before:content-['']",
+  // Clear glass (glass.css): the lens layer behind the label blurs and bends what it lies on.
+  edge: 'glass-pill relative isolate rounded-full',
 };
 
 /** Class list for a button-looking element; use it when you can't render <Button>. */
@@ -48,7 +46,8 @@ export type ButtonProps = AsButton | AsAnchor | AsRoute;
 
 const withLayer = (variant: ButtonVariant | undefined, children: ReactNode) => (
   <>
-    {(variant ?? 'primary') === 'primary' && <WineCanvas />}
+    {(variant ?? 'primary') === 'primary' && <><WineCanvas /><i aria-hidden className="btn-wine-tint" /><i aria-hidden className="glass-rim" /></>}
+    {variant === 'edge' && <Lens bezel={10} depth={26} />}
     {children}
   </>
 );

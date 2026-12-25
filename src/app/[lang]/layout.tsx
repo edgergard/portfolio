@@ -13,7 +13,11 @@ import { SITE_URL } from '@/lib/site';
 import { THEME_COLORS, THEME_SCRIPT } from '@/lib/theme-script';
 import { DEBUG_SCRIPT } from '@/lib/debug-script';
 import DebugOverlay from '@/components/debug/DebugOverlay';
+import GlassLight from '@/components/glass/GlassLight';
+import VariantSwitch from '@/components/glass/VariantSwitch';
+import { VARIANT_SCRIPT } from '@/components/glass/variant';
 import '../../../styles.css';
+import '../../../glass.css';
 
 export const dynamicParams = false;
 
@@ -48,12 +52,13 @@ export default async function RootLayout({
   const dict = await getDictionary(lang);
 
   return (
-    <html lang={lang === 'uk' ? 'uk' : 'en'} data-theme="dark" suppressHydrationWarning>
+    <html lang={lang === 'uk' ? 'uk' : 'en'} data-theme="dark" data-glass="c" suppressHydrationWarning>
       <head>
         {/* Theme before first paint; it may change data-theme, hence suppressHydrationWarning. */}
         {/* Before the theme script, which switches it to the light colour when needed. */}
         <meta name="theme-color" content={THEME_COLORS.dark} />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: VARIANT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: DEBUG_SCRIPT }} />
         {/* Fonts are @font-face rules in styles.css; only the latin subsets are needed up front. */}
         <link rel="preload" href="/fonts/geist-latin.woff2" as="font" type="font/woff2" crossOrigin="" />
@@ -65,6 +70,8 @@ export default async function RootLayout({
           <main className="min-h-screen bg-bg">{children}</main>
           <Footer />
           <PageScrollbar />
+          <GlassLight />
+          <VariantSwitch />
         </I18nProvider>
         <SpeedInsights />
         <DebugOverlay />
