@@ -16,7 +16,6 @@ import DebugOverlay from '@/components/debug/DebugOverlay';
 import GlassLight from '@/components/glass/GlassLight';
 import AssistantProvider from '@/components/Assistant/AssistantProvider';
 import AssistantDock from '@/components/Assistant/AssistantDock';
-import WaitSwitch from '@/components/Studio/waiting/WaitSwitch';
 import '../../../styles.css';
 import '../../../glass.css';
 import '../../../hero.css';
@@ -76,7 +75,6 @@ export default async function RootLayout({
             <PageScrollbar />
             <AssistantDock />
             <GlassLight />
-            <WaitSwitch />
           </AssistantProvider>
         </I18nProvider>
         <SpeedInsights />

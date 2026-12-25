@@ -60,12 +60,9 @@ const errorIn = async (response: Response): Promise<BuildError> => {
 };
 
 type Question = { prompt: string; base?: Model };
-/** Answers a prompt with a stream of parts, or says why it can't. */
-export type Source = (
-  question: Question, signal: AbortSignal,
-) => Promise<AsyncIterable<BuildEvent> | BuildError>;
 
-const claude: Source = async (question, signal) => {
+/** Answers a prompt with a stream of parts, or says why it can't. */
+const askClaude = async (question: Question, signal: AbortSignal) => {
   const response = await fetch(MODEL_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -126,7 +123,7 @@ export const useBuilder = (first: Model) => {
    * Asks Claude for a model; with `change`, for a change to the last one (Claude may still answer
    * with another object). Resolves to what went wrong, or to nothing: done, or stopped on the way.
    */
-  const ask = useCallback(async (prompt: string, { change = false, source = claude } = {}) => {
+  const ask = useCallback(async (prompt: string, { change = false } = {}) => {
     stop.current();
     const controller = new AbortController();
     const { signal } = controller;
@@ -150,7 +147,7 @@ export const useBuilder = (first: Model) => {
     setBuild(now => ({ ...now, status: 'thinking', source: 'live', fresh: 0, error: undefined }));
 
     try {
-      const events = await source({ prompt, base }, signal);
+      const events = await askClaude({ prompt, base }, signal);
 
       if (typeof events === 'string') {
         return fail(events);
