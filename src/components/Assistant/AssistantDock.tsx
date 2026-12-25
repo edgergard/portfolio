@@ -43,7 +43,11 @@ const Log = () => {
   const last = lastOf(turns);
 
   useEffect(() => {
-    end.current?.parentElement?.scrollTo({ top: 1e6 });
+    const log = end.current?.parentElement;
+
+    if (log) {
+      log.scrollTop = log.scrollHeight;
+    }
   }, [last?.spoken, last?.words.length, notice, status]);
 
   return (

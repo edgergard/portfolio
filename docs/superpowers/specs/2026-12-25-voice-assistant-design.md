@@ -40,7 +40,7 @@ It has failed if it invents a fact, chats about anything at all at the owner's e
 
 1. **Listening.** A press starts recording. It ends by itself after 1.6 s of silence, by a second press, or after 45 s. The recording goes to `POST /api/assistant/hear`, which returns the text. The visitor sees what was heard.
 2. **Answering.** `POST /api/assistant` takes `{ question, history, lang, voice }` and streams JSON Lines: `text` pieces, `audio` pieces, then `done` or `error`. Claude's words go into the voice as they are written, so the sound starts before the answer is finished.
-3. **Introducing.** `GET /api/assistant/intro?lang=` streams the same lines for the fixed text and is cached by the CDN, so the voice is paid for about once per release.
+3. **Introducing.** `GET /api/assistant/intro/en` (or `uk`) streams the same lines for the fixed text and is cached by the CDN, so the voice is paid for about once per release.
 4. **Playing.** The browser plays the pieces through Web Audio, which also gives the loudness for the rings. Words light up in step with the sound.
 
 **Without voice** (credits spent, the service down, sound turned off) the same answer comes as text. Without a microphone, or when it is refused, the field stays and one line says why. Nothing makes a sound or asks for the microphone before a press.
@@ -67,12 +67,10 @@ About two cents per spoken answer. Sonnet rather than Opus because a visitor wai
 
 File layout inside `src/lib/assistant`, `src/components/Assistant` and `src/app/api/assistant`; the recording format per browser (Safari records MP4, others WebM); how words are timed to the sound; exact wording of errors in both languages.
 
-The demo voice and its prepared answers (`src/components/Assistant/demo`) go once the real one works.
-
 ## How we know it works
 
 - Unit tests: the fact sheet holds every job, project and contact from the data; the request limits; the stream reader; each failure falls back as described.
-- A list of about 40 questions in both languages (facts, traps, personal, off-topic, attempts to break the rules) is asked of the real model before release, and the answers are read against the fact sheet.
+- A list of about 50 questions in both languages (facts, traps, personal, off-topic, attempts to break the rules; `scripts/ask-assistant.mjs`) is asked of the real model before release, and the answers are read against the fact sheet.
 - By hand on an iPhone and an Android phone: recording, sound with the ring switch off, Stop. First sound within three seconds.
 
 ## Needed from the owner
