@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Hero from './Hero';
@@ -149,13 +149,6 @@ describe('Hero', () => {
     expect(screen.getByText('Відкритий до роботи')).toBeInTheDocument();
   });
 
-  it('opens a conversation about a 3D model in place of a picture', () => {
-    renderHero();
-    expect(screen.getByLabelText(EN.ai_label)).toHaveAttribute('maxlength', '160');
-    expect(within(screen.getByRole('list', { name: EN.ai_thread })).getByText(EN.ai_ex_computer_prompt))
-      .toBeInTheDocument();
-  });
-
   it('has no bottom strip: no metric pills and no scroll hint', () => {
     renderHero();
     expect(screen.queryByText(/yrs commercial/)).not.toBeInTheDocument();
@@ -175,29 +168,12 @@ describe('Hero', () => {
     );
   });
 
-  it('falls back to a gradient without WebGL', async () => {
-    vi.stubGlobal('WebGLRenderingContext', undefined);
-    renderHero();
-    await screen.findByText(EN.ai_no_webgl, {}, SCENE_WAIT);
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('canvas')).not.toBeInTheDocument();
-  });
-
-  it('falls back to a gradient when a context cannot be created', async () => {
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    renderHero();
-    await screen.findByText(EN.ai_no_webgl, {}, SCENE_WAIT);
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('canvas')).not.toBeInTheDocument();
-  });
-
-  it('keeps the page up and shows the fallback when the scene throws', async () => {
+  it('keeps the page up and shows the gradient when the scene throws', async () => {
     scene.fail = true;
     // React logs the caught error; it is expected here.
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderHero();
-    await screen.findByText(EN.ai_no_webgl, {}, SCENE_WAIT);
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('wine-surface')).toHaveAttribute('data-state', 'fallback'), SCENE_WAIT);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 });
@@ -214,13 +190,11 @@ describe('Hero static HTML', () => {
     return { html, doc };
   };
 
-  it.each(['en', 'uk'] as const)('has the gradient, the prompt field and no 3D canvas (%s)', lang => {
+  it.each(['en', 'uk'] as const)('has the gradient and no 3D canvas (%s)', lang => {
     const { html, doc } = staticHtml(lang);
     const dict = lang === 'uk' ? UA : EN;
 
     expect(html).toContain('hero-wine-fallback');
-    expect(html).toContain(dict.ai_label);
-    expect(html).toContain(dict.ai_ex_computer_prompt);
     // The scene mounts on the client only; the one <canvas> is the primary button's Wine layer.
     const canvases = [...doc.querySelectorAll('canvas')];
 

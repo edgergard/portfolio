@@ -316,6 +316,13 @@
   color: #fff;
 }
 
+.variant-label {
+  align-self: center;
+  padding: 0 4px 0 12px;
+  color: #6b6b73;
+  white-space: nowrap;
+}
+
 .variant-switch b {
   font-weight: 600;
 }

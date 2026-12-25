@@ -8,12 +8,9 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { FINISHES, type Part } from '@/lib/model3d/spec';
-import { useCurrentTheme } from '../../theme';
-import { damp, MAX_DT, motionSpeed, type ScenePointer } from '../Hero/motion';
+import { damp, MAX_DT, motionSpeed } from '../Hero/motion';
 import { useOnScreen } from '../Hero/sceneSupport';
 import { buildStudioEnvironment, whenProgramsReady } from '../Hero/warmup';
-import WineBackdrop from '../Hero/WineBackdrop';
-import { WINE_THEMES } from '../Hero/wineShader';
 import ModelParts, { materialOf } from './ModelParts';
 import type { WaitVariant } from './waiting/demo';
 import Drop from './waiting/Drop';
@@ -26,7 +23,6 @@ const WAITS = { 1: Stardust, 2: Drop, 3: Kit };
 /** The part of the panel the model stands in, as fractions of the panel (y down, like CSS). */
 export type Stage = { left: number; top: number; right: number; bottom: number };
 
-const RESTING_POINTER = { current: { x: 0, y: 0, hovering: false } satisfies ScenePointer };
 /** Looking slightly down on the model, so its top and the shadow under it show. */
 const PITCH = 0.27;
 const SWAY = { angle: 0.55, pace: 0.32 };
@@ -37,8 +33,6 @@ const MAX_FLING = 9;
 const MIN_SIZE = 0.05;
 /** A model that is still growing gets at least this much room, or the first small part would fill the stage. */
 const GROWING = { radius: 1.7, height: 3.2 };
-/** The wine flows faster while Claude works. */
-const RUSH = 2.4;
 /** Room left around the model inside its stage. */
 const AIR = 0.9;
 /** Soft studio light from all sides; the key light on top of it draws the shadows. */
@@ -437,15 +431,14 @@ type Props = {
 };
 
 /**
- * The hero's live panel: the wine shader and, in front of it, the model Claude described, lit like
- * a product shot. One canvas for both, so glass parts bend the wine behind them.
+ * The model Claude described, lit like a product shot. The canvas is clear: the section's wine and
+ * the window's glass show behind the model.
  * Pauses off-screen and in hidden tabs. Lazy-loaded so three.js stays out of the main bundle.
  */
 const ModelCanvas = (props: Props) => {
   const host = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(host);
   const speed = motionSpeed(props.reducedMotion);
-  const theme = useCurrentTheme();
   const [ready, setReady] = useState(false);
   /** Goes up to start the scene anew: what lived in a lost context doesn't come back with it. */
   const [life, setLife] = useState(0);
@@ -456,7 +449,7 @@ const ModelCanvas = (props: Props) => {
     latest.current?.();
   }, []);
 
-  // The CSS wine shows meanwhile.
+  // The window's glass shows meanwhile.
   const lost = useCallback(() => setReady(false), []);
   const restored = useCallback(() => setLife(now => now + 1), []);
 
@@ -479,7 +472,6 @@ const ModelCanvas = (props: Props) => {
         frameloop={onScreen ? 'always' : 'demand'}
         style={{ opacity: ready ? 1 : 0, transition: 'opacity 400ms ease' }}
       >
-        <color attach="background" args={[WINE_THEMES[theme].bg]} />
         <Warmup onReady={warm} onLost={lost} onRestored={restored} />
         <Swatches />
         <directionalLight
@@ -497,7 +489,6 @@ const ModelCanvas = (props: Props) => {
         />
         <directionalLight position={[-5, 2, -3]} intensity={1.2} color="#ff8fa3" />
         <group visible={ready}>
-          <WineBackdrop pointer={RESTING_POINTER} speed={props.wait === 'off' ? speed : speed * RUSH} />
           <Turntable {...props} host={host} speed={speed} />
         </group>
       </Canvas>

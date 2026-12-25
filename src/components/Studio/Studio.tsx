@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObjec
 import { useT } from '@/lib/i18n-client';
 import type { BuildError } from '@/lib/model3d/spec';
 import { useIdleWebGL, useOnScreen, usePrefersReducedMotion } from '../Hero/sceneSupport';
+import { GLASS } from '../layout/Section';
 import { CanvasBoundary } from '../Wine/WineSurface';
 import { EXAMPLES, type Example } from './examples';
 import type { Stage } from './ModelCanvas';
@@ -83,12 +84,14 @@ type Turn = { prompt: string; reply?: string };
 
 /** Turns kept on screen; older ones make room for the model. */
 const SHOWN = 2;
+/** How much of the window has to be on screen before the saved models start. */
+const IN_VIEW = 0.4;
 /** After these the same words may work a little later, so they go back into the field. */
 const WORTH_RETRYING: BuildError[] = ['busy', 'failed', 'rate_limited'];
 const FIRST = EXAMPLES[0];
 
 /**
- * The hero's right side: a conversation with Claude about the 3D model on screen. Until the visitor
+ * The window next to the contact form: a conversation with Claude about the 3D model in it. Until the visitor
  * writes something, saved models take turns, each built from nothing. A prompt goes to /api/model,
  * the parts come back one by one, and the next prompt changes the model or names another object.
  */
@@ -118,7 +121,8 @@ const Studio = () => {
   const another = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
   const stage = useStage(panel, hole);
-  const onScreen = useOnScreen(panel);
+  const onScreen = useOnScreen(panel, IN_VIEW);
+  const [ready, setReady] = useState(false);
   const demo = useWaitDemo();
   const reply = replyOf(t, build);
   const working = build.status === 'thinking' || build.status === 'building';
@@ -235,12 +239,14 @@ const Studio = () => {
     }
   }, [demo.run]);
 
-  // The first model builds itself once the scene is ready, unless the visitor was faster.
-  const onReady = useCallback(() => {
-    if (build.status === 'idle') {
+  const onReady = useCallback(() => setReady(true), []);
+
+  // The first model builds itself in front of the visitor, unless they were faster.
+  useEffect(() => {
+    if (ready && onScreen && build.status === 'idle') {
       show(0);
     }
-  }, [build.status, show]);
+  }, [ready, onScreen, build.status, show]);
 
   // A pressed suggestion leaves the list; the keyboard goes on from the one that stays.
   useEffect(() => {
@@ -270,7 +276,7 @@ const Studio = () => {
   const anew = touring || startingOver;
 
   return (
-    <div ref={panel} className="studio" onPointerDown={() => setHeld(true)}>
+    <div ref={panel} className={`${GLASS} studio`} onPointerDown={() => setHeld(true)}>
       {webGL && !failed && (
         <CanvasBoundary onError={() => setFailed(true)}>
           <Suspense fallback={null}>
@@ -290,6 +296,18 @@ const Studio = () => {
       )}
 
       <div className="studio-ui">
+        <div className="studio-top">
+          <h3 className="text-xl font-medium tracking-[-0.01em]">{t('ai_title')}</h3>
+          {touring && webGL !== false && !failed && (
+            <Tour
+              index={tour.index}
+              running={running && !tour.leaving}
+              paused={paused}
+              onGo={tour.go}
+              onPause={setStopped}
+            />
+          )}
+        </div>
         <div ref={hole} className="studio-hole" role={build.title ? 'img' : undefined} aria-label={build.title || undefined} />
 
         <div className="studio-dock">
@@ -335,15 +353,6 @@ const Studio = () => {
                     </li>
                   ))}
                 </ul>
-                {touring && (
-                  <Tour
-                    index={tour.index}
-                    running={running && !tour.leaving}
-                    paused={paused}
-                    onGo={tour.go}
-                    onPause={setStopped}
-                  />
-                )}
               </>
             )}
         </div>

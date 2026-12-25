@@ -14,9 +14,11 @@ import { THEME_COLORS, THEME_SCRIPT } from '@/lib/theme-script';
 import { DEBUG_SCRIPT } from '@/lib/debug-script';
 import DebugOverlay from '@/components/debug/DebugOverlay';
 import GlassLight from '@/components/glass/GlassLight';
+import DemoBar from '@/components/Studio/DemoBar';
 import '../../../styles.css';
 import '../../../glass.css';
 import '../../../hero.css';
+import '../../../studio.css';
 
 export const dynamicParams = false;
 
@@ -69,6 +71,7 @@ export default async function RootLayout({
           <Footer />
           <PageScrollbar />
           <GlassLight />
+          <DemoBar />
         </I18nProvider>
         <SpeedInsights />
         <DebugOverlay />

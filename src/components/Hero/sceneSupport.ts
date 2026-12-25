@@ -92,8 +92,8 @@ export const useIdleWebGL = () => {
   return webGL;
 };
 
-/** True while the element intersects the viewport and the tab is visible. */
-export const useOnScreen = (ref: RefObject<HTMLElement | null>) => {
+/** True while the element (or the given share of it) is in the viewport and the tab is visible. */
+export const useOnScreen = (ref: RefObject<HTMLElement | null>, share = 0) => {
   const [intersecting, setIntersecting] = useState(true);
   const pageVisible = useClientValue(subscribeVisibility, isPageVisible, true);
 
@@ -104,12 +104,17 @@ export const useOnScreen = (ref: RefObject<HTMLElement | null>) => {
       return;
     }
 
-    const observer = new IntersectionObserver(([entry]) => setIntersecting(entry.isIntersecting));
+    const observer = new IntersectionObserver(
+      ([entry]) => setIntersecting(
+        entry.isIntersecting && (share === 0 || entry.intersectionRatio >= share),
+      ),
+      { threshold: share },
+    );
 
     observer.observe(el);
 
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, share]);
 
   return intersecting && pageVisible;
 };
