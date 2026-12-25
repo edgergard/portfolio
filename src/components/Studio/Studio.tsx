@@ -234,19 +234,19 @@ const Studio = () => {
   });
 
   useEffect(() => {
-    if (demo.run > 0) {
+    if (demo.run > 0 && ready) {
       latest.current();
     }
-  }, [demo.run]);
+  }, [demo.run, ready]);
 
   const onReady = useCallback(() => setReady(true), []);
 
   // The first model builds itself in front of the visitor, unless they were faster.
   useEffect(() => {
-    if (ready && onScreen && build.status === 'idle') {
+    if (ready && onScreen && build.status === 'idle' && demo.run === 0) {
       show(0);
     }
-  }, [ready, onScreen, build.status, show]);
+  }, [ready, onScreen, build.status, show, demo.run]);
 
   // A pressed suggestion leaves the list; the keyboard goes on from the one that stays.
   useEffect(() => {

@@ -24,6 +24,8 @@ cp .env.example .env.local   # then fill in the values
 | `RESEND_API_KEY`                  | Contact form: Resend API key (server only)        |
 | `CONTACT_TO_EMAIL`                | Contact form: where messages go                   |
 | `CONTACT_FROM`                    | Optional sender (default `onboarding@resend.dev`) |
+| `ANTHROPIC_API_KEY`               | 3D models and the assistant's answers: Claude API |
+| `AI_GATEWAY_API_KEY`              | The assistant's voice; on Vercel not needed       |
 
 ## Scripts
 
@@ -52,4 +54,5 @@ above in the project's environment settings, and every push builds and deploys
 - CV PDFs live in `public/cv/`; the contact form posts to `src/app/api/contact/route.ts`, which mails
   `CONTACT_TO_EMAIL` through Resend.
 - Dev tools in `scripts/`: `og-image.mjs` (link-preview image, from a running
-  `npm start`), `record-demo.mjs` (project demo videos), `optimize-images.mjs`.
+  `npm start`), `record-demo.mjs` (project demo videos), `optimize-images.mjs`,
+  `ask-assistant.mjs` (a list of recruiters' questions for the AI assistant; spends Claude tokens).

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** How long a finished model stands before the next one starts, ms. */
 export const HOLD_MS = 5000;
@@ -18,15 +18,16 @@ export const useTour = ({ count, running, onShow }: Options) => {
   const [index, setIndex] = useState(0);
   /** The model that comes next, while the old one is leaving. */
   const [next, setNext] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     if (!running || next !== null) {
       return;
     }
 
-    const timer = setTimeout(() => setNext((index + 1) % count), HOLD_MS);
+    timer.current = setTimeout(() => setNext((index + 1) % count), HOLD_MS);
 
-    return () => clearTimeout(timer);
+    return () => clearTimeout(timer.current);
   }, [running, next, index, count]);
 
   useEffect(() => {
@@ -34,17 +35,20 @@ export const useTour = ({ count, running, onShow }: Options) => {
       return;
     }
 
-    const timer = setTimeout(() => {
+    timer.current = setTimeout(() => {
       setIndex(next);
       setNext(null);
       onShow(next);
     }, LEAVE_MS);
 
-    return () => clearTimeout(timer);
+    return () => clearTimeout(timer.current);
   }, [next, onShow]);
 
-  /** The visitor has other plans: a model on its way out stays. */
-  const cancel = useCallback(() => setNext(null), []);
+  /** The visitor has other plans: a model on its way out stays, and none comes after it. */
+  const cancel = useCallback(() => {
+    clearTimeout(timer.current);
+    setNext(null);
+  }, []);
 
   return { index: next ?? index, leaving: next !== null, go: setNext, cancel };
 };
