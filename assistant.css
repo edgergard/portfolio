@@ -8,10 +8,16 @@
 .va-hero {
   position: relative;
   display: grid;
-  /* The stage takes what is left, so the text and the field never move while words change. */
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  --top: calc(var(--header-h) + 16px);
+  --bottom: 40px;
+  /*
+   * The stage takes what is left, so the text and the field never move while words change.
+   * The last row is the part of a tall first screen that starts below the fold: the whole menu
+   * stays in sight.
+   */
+  grid-template-rows: minmax(0, 1fr) auto auto max(0px, calc(100% + var(--top) + var(--bottom) - 100svh));
   height: 100%;
-  padding: calc(var(--header-h) + 16px) 40px 40px;
+  padding: var(--top) 40px var(--bottom);
   color: #fff;
 }
 
@@ -80,9 +86,37 @@
 
 .va-answer {
   max-width: 62ch;
+  max-height: min(256px, 30svh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
   font-size: 18px;
   line-height: 1.42;
   text-wrap: pretty;
+}
+
+/* What went wrong and what to do instead. */
+.va-notice {
+  max-width: 48ch;
+  font-size: 17px;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.va-text > :not(.sr-only) + .va-notice,
+.va-text > * + .sr-only + .va-notice {
+  margin-top: 12px;
+}
+
+.va-notice a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.va-notice a:hover {
+  text-decoration-thickness: 2px;
 }
 
 .va-word {
@@ -179,9 +213,39 @@
 }
 
 .va-chip:focus-visible,
+.va-sound:focus-visible,
+.va-notice a:focus-visible,
 .va-head button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+.va-row {
+  display: flex;
+  gap: 10px;
+}
+
+.va-row .va-ask {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The voice on or off: round glass of the field's height, its icon tells the state. */
+.va-row .va-sound {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  color: #fff;
+}
+
+.va-fine {
+  font-size: 14px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .va-ask {
@@ -193,7 +257,8 @@
   border-radius: 999px;
 }
 
-:root[data-theme] .va-hero .va-ask > .lens {
+:root[data-theme] .va-hero .va-ask > .lens,
+:root[data-theme] .va-row .va-sound {
   background: rgba(40, 6, 16, 0.38);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
@@ -370,7 +435,7 @@
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 46;
-  width: 300px;
+  width: 326px;
   max-width: calc(100vw - 24px);
   border-radius: 32px;
   color: #fff;
@@ -434,8 +499,7 @@
 .va-head {
   display: flex;
   align-items: start;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 4px;
   padding-top: 20px;
   font-size: 18px;
   font-weight: 500;
@@ -458,8 +522,16 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: -10px -14px 0 0;
+  margin-top: -10px;
   border-radius: 50%;
+}
+
+.va-head p {
+  flex: 1;
+}
+
+.va-head button:last-child {
+  margin-right: -14px;
 }
 
 .va-head button:hover {
@@ -513,8 +585,8 @@
   opacity: 1;
 }
 
-.va-sheet .va-chips {
-  padding-bottom: 6px;
+.va-sheet .va-fine {
+  padding-bottom: 4px;
 }
 
 /* The bottom row: a label while folded, the field while open, and the button's place. */
@@ -563,18 +635,59 @@
   height: 56px;
 }
 
+/* ---------- Low screens: everything a little closer ---------- */
+@media (min-width: 900px) and (max-height: 760px) {
+  .va-hero {
+    --top: calc(var(--header-h) + 8px);
+    --bottom: 24px;
+  }
+
+  .va-stage {
+    gap: 28px;
+  }
+
+  .va-berth {
+    height: 100px;
+  }
+
+  .va-text {
+    min-height: 156px;
+    padding: 8px 0 16px;
+  }
+
+  .va-answer {
+    max-height: 154px;
+  }
+}
+
 /* ---------- Phones: under the text on the first screen, and only the button in the corner ---------- */
 @media (max-width: 899px) {
   .va-hero {
+    grid-template-rows: auto auto auto;
     padding: 32px 24px 28px;
   }
 
   .va-stage {
-    height: min(340px, 86vw);
+    height: min(300px, 70vw);
+    gap: 40px;
   }
 
   .va-text {
-    min-height: 250px;
+    min-height: 204px;
+  }
+
+  /* The switch goes up to the voice: below, the button would cover it from the corner. */
+  .va-hero > .va-tools {
+    position: static;
+    z-index: 1;
+  }
+
+  .va-row .va-sound {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: 48px;
+    height: 48px;
   }
 
   .va-menu {
@@ -632,7 +745,8 @@
     backdrop-filter: none;
   }
 
-  :root[data-theme] .va-hero .va-ask > .lens {
+  :root[data-theme] .va-hero .va-ask > .lens,
+  :root[data-theme] .va-row .va-sound {
     background: #35060f;
   }
 }

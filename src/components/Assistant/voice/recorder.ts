@@ -7,21 +7,23 @@ const PAUSE = 1.6;
 const PATIENCE = 8;
 /** How often the recorder listens to itself, seconds. */
 const TICK = 0.05;
-/** This many loud moments make speech; a click of the button makes fewer. */
-const SPEECH = 4;
+/** This much sound makes speech, seconds; a click of the button is shorter. */
+const SPEECH = 0.18;
 
 /** The quietest of this many moments is the noise of the room: speech always has gaps. */
 const ROOM = 60;
 
-/** Decides when the visitor has finished: 'on' while they may go on. */
+/**
+ * Decides when the visitor has finished: 'on' while they may go on. Told the time with every
+ * volume, because a busy page is late to listen.
+ */
 export const createEar = () => {
   const recent: number[] = [];
-  let time = 0;
+  let before = 0;
   let loud = 0;
   let last = 0;
 
-  return (volume: number): 'on' | 'done' | 'nothing' => {
-    time += TICK;
+  return (volume: number, time: number): 'on' | 'done' | 'nothing' => {
     recent.push(volume);
 
     if (recent.length > ROOM) {
@@ -29,9 +31,11 @@ export const createEar = () => {
     }
 
     if (volume > Math.max(0.012, Math.min(...recent) * 3)) {
-      loud += 1;
+      loud += time - before;
       last = time;
     }
+
+    before = time;
 
     if (loud < SPEECH) {
       return time >= PATIENCE ? 'nothing' : 'on';
@@ -70,7 +74,8 @@ export const openRecorder = async (): Promise<Recorder> => {
   });
   const context = new AudioContext();
   const analyser = context.createAnalyser();
-  const samples = new Float32Array(1024);
+  // As much sound as comes between two ticks.
+  const samples = new Float32Array(2048);
   let timer: ReturnType<typeof setInterval> | undefined;
   let limit: ReturnType<typeof setTimeout> | undefined;
 
@@ -118,7 +123,7 @@ export const openRecorder = async (): Promise<Recorder> => {
         return;
       }
 
-      const state = ear(loudness(analyser, samples, 1));
+      const state = ear(loudness(analyser, samples, 1), context.currentTime);
 
       if (state !== 'on') {
         end(state === 'done');

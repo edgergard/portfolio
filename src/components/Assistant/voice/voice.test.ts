@@ -107,15 +107,15 @@ describe('spokenAt', () => {
   });
 });
 
-/** Plays volumes to the ear, 20 a second, and says when and how it stopped listening. */
-const listen = (volumeAt: (seconds: number) => number, limit = 60) => {
+/** Plays volumes to the ear, `rate` a second, and says when and how it stopped listening. */
+const listen = (volumeAt: (seconds: number) => number, { limit = 60, rate = 20 } = {}) => {
   const ear = createEar();
 
-  for (let i = 1; i <= limit * 20; i += 1) {
-    const state = ear(volumeAt(i / 20));
+  for (let i = 1; i <= limit * rate; i += 1) {
+    const state = ear(volumeAt(i / rate), i / rate);
 
     if (state !== 'on') {
-      return { state, after: i / 20 };
+      return { state, after: i / rate };
     }
   }
 
@@ -142,7 +142,7 @@ describe('the ear', () => {
   });
 
   it('goes on through a long story', () => {
-    expect(listen(speech, 40).state).toBe('on');
+    expect(listen(speech, { limit: 40 }).state).toBe('on');
   });
 
   it('gives up when nobody speaks, though the button clicked', () => {
@@ -150,6 +150,13 @@ describe('the ear', () => {
 
     expect(state).toBe('nothing');
     expect(after).toBeCloseTo(8, 0);
+  });
+
+  it('keeps time on a busy page, where it gets to listen only now and then', () => {
+    const { state, after } = listen(t => (t < 4 ? speech(t) : 0.004), { rate: 6 });
+
+    expect(state).toBe('done');
+    expect(after).toBeLessThan(6);
   });
 });
 
