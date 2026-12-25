@@ -67,9 +67,9 @@ describe('the conversation', () => {
   it('opens with a saved model and offers its saved change', async () => {
     await open();
     act(() => canvas.ready());
-    expect(thread().getByText('Retro computer: 24 parts, a saved example')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: EN.ai_ex_computer_change }));
-    expect(thread().getByText(/^Black computer: 17 parts/)).toBeInTheDocument();
+    expect(thread().getByText(`Code editor: ${EXAMPLES[0].parts.length} parts, a saved example`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: EN.ai_ex_ide_change }));
+    expect(thread().getByText(/^All tests passed: /)).toBeInTheDocument();
     expect(thread().getAllByRole('listitem')).toHaveLength(2);
   });
 
@@ -89,13 +89,13 @@ describe('the conversation', () => {
     await open();
     act(() => canvas.ready());
     ask('add wings');
-    expect(sent()).toMatchObject([{ prompt: 'add wings', base: { title: 'Retro computer' } }]);
-    await send({ type: 'title', title: 'Winged computer', isNew: false }, { type: 'part', part: PART });
+    expect(sent()).toMatchObject([{ prompt: 'add wings', base: { title: EN.ai_ex_ide } }]);
+    await send({ type: 'title', title: 'Winged editor', isNew: false }, { type: 'part', part: PART });
     ask('and a hat');
     expect(sent()).toHaveLength(1);
     expect(field().value).toBe('and a hat');
     await send({ type: 'done', ms: 2000, tokens: 5 } satisfies BuildEvent);
-    expect(thread().getByText('Winged computer: 1 parts, built in 2.0 s')).toBeInTheDocument();
+    expect(thread().getByText('Winged editor: 1 parts, built in 2.0 s')).toBeInTheDocument();
     fireEvent.submit(field());
     expect(sent()).toHaveLength(2);
     expect(field().value).toBe('');
@@ -115,7 +115,7 @@ describe('the conversation', () => {
 
   it('keeps the keyboard in the conversation when a pressed suggestion goes away', async () => {
     await open();
-    const suggestion = screen.getByRole('button', { name: EN.ai_ex_computer_change });
+    const suggestion = screen.getByRole('button', { name: EN.ai_ex_ide_change });
 
     suggestion.focus();
     fireEvent.click(suggestion);
@@ -130,7 +130,7 @@ describe('the conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: EN.ai_new }));
     expect(field()).toHaveFocus();
     expect(screen.getByLabelText(EN.ai_label)).toBe(field());
-    expect(screen.getByRole('button', { name: EN.ai_ex_robot_prompt })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: EN.ai_ex_growth_prompt })).toBeInTheDocument();
     ask('a cat');
     expect(sent()).toEqual([{ prompt: 'a cat' }]);
     expect(thread().getAllByRole('listitem')).toHaveLength(1);
@@ -145,7 +145,7 @@ describe('the conversation', () => {
     await waitFor(() => expect(thread().getByText(EN.ai_error_busy)).toBeInTheDocument());
     expect(field().value).toBe('a cat');
     expect(screen.getByLabelText(EN.ai_label)).toBe(field());
-    expect(screen.getByTestId('canvas')).toHaveAttribute('data-parts', '24');
+    expect(screen.getByTestId('canvas')).toHaveAttribute('data-parts', String(EXAMPLES[0].parts.length));
   });
 });
 
@@ -154,8 +154,8 @@ const words = () => screen.getByRole('list', { name: EN.ai_thread })
   .querySelector('li:last-child .turn-you')?.textContent;
 
 const PROMPTS = [
-  EN.ai_ex_computer_prompt, EN.ai_ex_phone_prompt, EN.ai_ex_rocket_prompt,
-  EN.ai_ex_robot_prompt, EN.ai_ex_coffee_prompt,
+  EN.ai_ex_ide_prompt, EN.ai_ex_phone_prompt, EN.ai_ex_growth_prompt,
+  EN.ai_ex_cloud_prompt, EN.ai_ex_launch_prompt,
 ];
 const wait = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
 /** A finished model stands and leaves; React needs a breath in between. */
@@ -274,7 +274,7 @@ describe('the saved models', () => {
 
     ask('add wings');
     await wait(LEAVE_MS * 2);
-    expect(sent()).toMatchObject([{ base: { title: EN.ai_ex_computer } }]);
+    expect(sent()).toMatchObject([{ base: { title: EN.ai_ex_ide } }]);
     expect(words()).not.toBe(PROMPTS[1]);
   });
 
@@ -282,7 +282,7 @@ describe('the saved models', () => {
     fireEvent.click(screen.getByRole('button', { name: EN.ai_tour_pause }));
     await idle();
     expect(words()).toBe(PROMPTS[0]);
-    fireEvent.click(screen.getByRole('button', { name: EN.ai_ex_robot }));
+    fireEvent.click(screen.getByRole('button', { name: EN.ai_ex_cloud }));
     await wait(LEAVE_MS + 20);
     expect(words()).toBe(PROMPTS[3]);
     await idle();
