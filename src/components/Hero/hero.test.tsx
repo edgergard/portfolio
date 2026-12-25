@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Hero from './Hero';
@@ -149,21 +149,12 @@ describe('Hero', () => {
     expect(screen.getByText('Відкритий до роботи')).toBeInTheDocument();
   });
 
-  it('shows one feature at a time and explains the picked one', () => {
+  it('offers a prompt field with ready examples in place of a picture', async () => {
     renderHero();
-    const guide = screen.getByRole('button', { name: 'Audio guide' });
-    const release = screen.getByRole('button', { name: EN.show_release_name });
+    expect(await screen.findByLabelText(EN.ai_label, {}, SCENE_WAIT)).toHaveAttribute('maxlength', '160');
+    const examples = within(screen.getByRole('list', { name: EN.ai_examples })).getAllByRole('button');
 
-    expect(guide).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(EN.show_guide_fact)).toBeInTheDocument();
-
-    fireEvent.click(release);
-    expect(guide).toHaveAttribute('aria-expanded', 'false');
-    expect(release).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.queryByText(EN.show_guide_fact)).not.toBeInTheDocument();
-    expect(screen.getByText(EN.show_release_fact)).toBeInTheDocument();
-    // The drawings are decoration: the facts beside them carry the meaning.
-    expect(screen.getByText(EN.scene_release_1).closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(examples.length).toBe(3);
   });
 
   it('has no bottom strip: no metric pills and no scroll hint', () => {
@@ -188,14 +179,16 @@ describe('Hero', () => {
   it('falls back to a gradient without WebGL', async () => {
     vi.stubGlobal('WebGLRenderingContext', undefined);
     renderHero();
-    await waitFor(() => expect(screen.getByTestId('wine-surface')).toHaveAttribute('data-state', 'fallback'), SCENE_WAIT);
+    await screen.findByText(EN.ai_no_webgl, {}, SCENE_WAIT);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByTestId('canvas')).not.toBeInTheDocument();
   });
 
   it('falls back to a gradient when a context cannot be created', async () => {
     vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
     renderHero();
-    await waitFor(() => expect(screen.getByTestId('wine-surface')).toHaveAttribute('data-state', 'fallback'), SCENE_WAIT);
+    await screen.findByText(EN.ai_no_webgl, {}, SCENE_WAIT);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByTestId('canvas')).not.toBeInTheDocument();
   });
 
@@ -204,7 +197,8 @@ describe('Hero', () => {
     // React logs the caught error; it is expected here.
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderHero();
-    await waitFor(() => expect(screen.getByTestId('wine-surface')).toHaveAttribute('data-state', 'fallback'), SCENE_WAIT);
+    await screen.findByText(EN.ai_no_webgl, {}, SCENE_WAIT);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 });
@@ -221,14 +215,13 @@ describe('Hero static HTML', () => {
     return { html, doc };
   };
 
-  it.each(['en', 'uk'] as const)('has the gradient, the first feature with its facts and no 3D canvas (%s)', lang => {
+  it.each(['en', 'uk'] as const)('has the gradient, the prompt field and no 3D canvas (%s)', lang => {
     const { html, doc } = staticHtml(lang);
     const dict = lang === 'uk' ? UA : EN;
 
     expect(html).toContain('hero-wine-fallback');
-    expect(html).toContain(dict.show_guide_fact);
-    expect(html).toContain(dict.show_mesh_name);
-    expect(html).toContain(dict.show_note);
+    expect(html).toContain(dict.ai_label);
+    expect(html).toContain(dict.ai_ex_rocket_prompt);
     // The scene mounts on the client only; the one <canvas> is the primary button's Wine layer.
     const canvases = [...doc.querySelectorAll('canvas')];
 

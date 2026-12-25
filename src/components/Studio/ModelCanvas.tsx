@@ -1,0 +1,326 @@
+'use client';
+
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Box3, type Group, Mesh, NeutralToneMapping, type Texture, Vector3 } from 'three';
+import { FINISHES, type Part } from '@/lib/model3d/spec';
+import { useCurrentTheme } from '../../theme';
+import { damp, MAX_DT, motionSpeed, type ScenePointer } from '../Hero/motion';
+import { useOnScreen } from '../Hero/sceneSupport';
+import { buildStudioEnvironment, whenProgramsReady } from '../Hero/warmup';
+import WineBackdrop from '../Hero/WineBackdrop';
+import { WINE_THEMES } from '../Hero/wineShader';
+import ModelParts, { materialOf } from './ModelParts';
+
+/** The part of the panel the model stands in, as fractions of the panel (y down, like CSS). */
+export type Stage = { left: number; top: number; right: number; bottom: number };
+
+const RESTING_POINTER = { current: { x: 0, y: 0, hovering: false } satisfies ScenePointer };
+/** Looking slightly down on the model, so its top and the shadow under it show. */
+const PITCH = 0.27;
+const SWAY = { angle: 0.55, pace: 0.32 };
+const FIT_RATE = 5;
+/** Room left around the model inside its stage. */
+const AIR = 0.9;
+/** Soft studio light from all sides; the key light on top of it draws the shadows. */
+const ENVIRONMENT = 0.5;
+
+const Warmup = ({ onReady }: { onReady: () => void }) => {
+  const gl = useThree(state => state.gl);
+  const scene = useThree(state => state.scene);
+  const camera = useThree(state => state.camera);
+
+  useEffect(() => {
+    let alive = true;
+    let studio: Texture | null = null;
+    const isAlive = () => alive;
+
+    const run = async () => {
+      studio = await buildStudioEnvironment(gl, isAlive);
+
+      if (!studio || !alive) {
+        studio?.dispose();
+
+        return;
+      }
+
+      scene.environment = studio;
+      scene.environmentIntensity = ENVIRONMENT;
+
+      if (await whenProgramsReady(gl, gl.compile(scene, camera), isAlive)) {
+        onReady();
+      }
+    };
+
+    run().catch((error: unknown) => {
+      // eslint-disable-next-line no-console
+      console.warn('3D model scene warm-up failed; keeping the gradient.', error);
+    });
+
+    return () => {
+      alive = false;
+      scene.environment = null;
+      studio?.dispose();
+    };
+  }, [gl, scene, camera, onReady]);
+
+  return null;
+};
+
+/** One hidden mesh per finish: their shaders compile in the warm-up, not when a part arrives. */
+const Swatches = () => {
+  const materials = useMemo(() => FINISHES.map(finish => materialOf({ finish, color: '#ffffff' })), []);
+
+  useEffect(() => () => materials.forEach(material => material.dispose()), [materials]);
+
+  return (
+    <group visible={false}>
+      {materials.map((material, i) => (
+        <mesh key={FINISHES[i]} material={material} castShadow receiveShadow>
+          <boxGeometry args={[0.1, 0.1, 0.1]} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
+
+/** Drag sideways to turn the model; it keeps swaying gently around wherever it was left. */
+const useDrag = (host: RefObject<HTMLElement | null>) => {
+  const drag = useRef({ angle: 0, velocity: 0, held: false });
+
+  useEffect(() => {
+    const el = host.current;
+
+    if (!el) {
+      return;
+    }
+
+    let last = 0;
+
+    const down = (e: PointerEvent) => {
+      if (e.button === 0) {
+        last = e.clientX;
+        drag.current.held = true;
+        el.setPointerCapture(e.pointerId);
+      }
+    };
+
+    const move = (e: PointerEvent) => {
+      if (drag.current.held) {
+        const step = (e.clientX - last) * 0.009;
+
+        last = e.clientX;
+        drag.current.angle += step;
+        drag.current.velocity = step * 60;
+      }
+    };
+
+    const up = () => {
+      drag.current.held = false;
+    };
+
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+    };
+  }, [host]);
+
+  return drag;
+};
+
+type TurntableProps = Props & { host: RefObject<HTMLElement | null>; speed: number };
+
+/** Stands the model on a shadow, fits it to the stage as it grows and turns it. */
+const Turntable = ({ parts, lit, stage, reducedMotion, host, speed }: TurntableProps) => {
+  const drag = useDrag(host);
+  const holder = useRef<Group>(null);
+  const model = useRef<Group>(null);
+  const viewport = useThree(state => state.viewport);
+  const time = useRef(0);
+  /** Where the model's middle is and how big it is, from its parts as they will end up. */
+  const fit = useRef({ center: new Vector3(0, 2, 0), radius: 2.2, height: 4 });
+  const eased = useRef<{ x: number; y: number; z: number; scale: number } | null>(null);
+
+  useEffect(() => {
+    const group = model.current;
+
+    if (!group || parts.length === 0) {
+      return;
+    }
+
+    // Measure at full size: parts are still growing in when they arrive.
+    const box = new Box3();
+    const one = new Box3();
+
+    group.updateWorldMatrix(true, true);
+    const inverse = group.matrixWorld.clone().invert();
+
+    group.traverse((object) => {
+      const { full } = object.userData as { full?: [number, number, number] };
+
+      // The shadow under the model has no full size and doesn't count.
+      if (object instanceof Mesh && full) {
+        const { x, y, z } = object.scale;
+
+        object.scale.set(...full);
+        object.updateWorldMatrix(true, false);
+        object.geometry.computeBoundingBox();
+        one.copy(object.geometry.boundingBox as Box3)
+          .applyMatrix4(object.matrixWorld.clone().premultiply(inverse));
+        box.union(one);
+        object.scale.set(x, y, z);
+      }
+    });
+
+    if (box.isEmpty()) {
+      return;
+    }
+
+    const size = box.getSize(new Vector3());
+
+    box.getCenter(fit.current.center);
+    fit.current.height = size.y;
+    // Turning sweeps a circle: its radius decides how wide a place the model needs.
+    fit.current.radius = Math.hypot(size.x, size.z) / 2;
+  }, [parts]);
+
+  useFrame((_, delta) => {
+    const group = holder.current;
+
+    if (!group || !model.current) {
+      return;
+    }
+
+    const dt = Math.min(delta, MAX_DT);
+    const { center, radius, height } = fit.current;
+    const width = (stage.right - stage.left) * viewport.width;
+    const tall = (stage.bottom - stage.top) * viewport.height;
+    // The pitch shows some of the model's depth as height.
+    const seen = height * Math.cos(PITCH) + radius * 1.6 * Math.sin(PITCH);
+    const scale = AIR * Math.min(width / (radius * 1.8), tall / seen);
+    const target = { x: -center.x, y: -center.y, z: -center.z, scale };
+    const now = eased.current ?? target;
+    const rate = eased.current ? FIT_RATE : 1000;
+
+    eased.current = {
+      x: damp(now.x, target.x, rate, dt),
+      y: damp(now.y, target.y, rate, dt),
+      z: damp(now.z, target.z, rate, dt),
+      scale: damp(now.scale, target.scale, rate, dt),
+    };
+
+    group.position.set(
+      ((stage.left + stage.right) / 2 - 0.5) * viewport.width,
+      (0.5 - (stage.top + stage.bottom) / 2) * viewport.height,
+      0,
+    );
+    group.scale.setScalar(eased.current.scale);
+    model.current.position.set(eased.current.x, eased.current.y, eased.current.z);
+
+    const spin = drag.current;
+
+    if (!spin.held) {
+      time.current += dt * speed;
+      spin.angle += spin.velocity * dt;
+      spin.velocity = damp(spin.velocity, 0, 3, dt);
+    }
+
+    const sway = -SWAY.angle * Math.sin(time.current * SWAY.pace + 0.9);
+
+    group.rotation.set(PITCH, spin.angle + sway, 0);
+  });
+
+  return (
+    <group ref={holder}>
+      <group ref={model}>
+        <ModelParts parts={parts} lit={lit} still={reducedMotion} />
+        {parts.length > 0 && (
+          <mesh rotation-x={-Math.PI / 2} position-y={-0.01} receiveShadow>
+            <circleGeometry args={[9, 48]} />
+            <shadowMaterial transparent opacity={0.42} />
+          </mesh>
+        )}
+      </group>
+    </group>
+  );
+};
+
+type Props = {
+  parts: Part[];
+  lit?: number | null;
+  stage: Stage;
+  reducedMotion: boolean;
+  /** The scene is compiled and visible. */
+  onReady?: () => void;
+};
+
+/**
+ * The hero's live panel: the wine shader and, in front of it, the model Claude described, lit like
+ * a product shot. One canvas for both, so glass parts bend the wine behind them.
+ * Pauses off-screen and in hidden tabs. Lazy-loaded so three.js stays out of the main bundle.
+ */
+const ModelCanvas = (props: Props) => {
+  const host = useRef<HTMLDivElement>(null);
+  const onScreen = useOnScreen(host);
+  const speed = motionSpeed(props.reducedMotion);
+  const theme = useCurrentTheme();
+  const [ready, setReady] = useState(false);
+  const { onReady } = props;
+  const latest = useRef(onReady);
+  const warm = useCallback(() => {
+    setReady(true);
+    latest.current?.();
+  }, []);
+
+  useEffect(() => {
+    latest.current = onReady;
+  }, [onReady]);
+
+  return (
+    <div ref={host} data-testid="model-canvas-host" data-ready={ready} className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing">
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 2]}
+        camera={{ fov: 32, position: [0, 0, 8], near: 0.1, far: 100 }}
+        gl={{ toneMapping: NeutralToneMapping }}
+        onCreated={({ gl }) => {
+          // Glass parts sample the scene behind them from a second buffer; a smaller one looks the same.
+          gl.transmissionResolutionScale = 0.6;
+        }}
+        frameloop={onScreen ? 'always' : 'demand'}
+        style={{ opacity: ready ? 1 : 0, transition: 'opacity 400ms ease' }}
+      >
+        <color attach="background" args={[WINE_THEMES[theme].bg]} />
+        <Warmup onReady={warm} />
+        <Swatches />
+        <directionalLight
+          position={[3.5, 6, 5]}
+          intensity={1.7}
+          castShadow
+          shadow-mapSize={[1024, 1024]}
+          shadow-radius={5}
+          shadow-bias={-0.0006}
+          shadow-normalBias={0.03}
+          shadow-camera-left={-3.4}
+          shadow-camera-right={3.4}
+          shadow-camera-top={3.4}
+          shadow-camera-bottom={-3.4}
+        />
+        <directionalLight position={[-5, 2, -3]} intensity={1.2} color="#ff8fa3" />
+        <group visible={ready}>
+          <WineBackdrop pointer={RESTING_POINTER} speed={speed} />
+          <Turntable {...props} host={host} speed={speed} />
+        </group>
+      </Canvas>
+    </div>
+  );
+};
+
+export default memo(ModelCanvas);

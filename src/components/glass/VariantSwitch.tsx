@@ -3,9 +3,9 @@
 import { setVariant, useHeroVariant, type HeroVariant } from './variant';
 
 const VARIANTS: { id: HeroVariant; name: string }[] = [
-  { id: '1', name: 'Телефон' },
-  { id: '2', name: 'Проекты' },
-  { id: '3', name: 'Результаты' },
+  { id: '1', name: 'Сцена' },
+  { id: '2', name: 'Мастерская' },
+  { id: '3', name: 'Диалог' },
 ];
 
 /** Demo only: the bar at the bottom that switches between the three directions. */

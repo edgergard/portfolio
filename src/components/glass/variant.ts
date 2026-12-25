@@ -1,6 +1,6 @@
 import { useClientValue } from '@/utils/clientValue';
 
-/* Demo only: what the hero shows in place of the 3D knot. Goes away with the pick. */
+/* Demo only: how the hero's 3D prompt is laid out. Goes away with the pick. */
 
 export type HeroVariant = '1' | '2' | '3';
 export const DEFAULT_VARIANT: HeroVariant = '1';

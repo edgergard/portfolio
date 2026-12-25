@@ -1,5 +1,6 @@
 import { CONTACT_LIMITS, ContactSchema, HONEYPOT_FIELD } from '@/lib/contact';
 import { rateLimited } from '@/lib/rateLimit';
+import { clientIp, sameOrigin } from '@/lib/sameOrigin';
 
 /**
  * Contact form → email via Resend (https://resend.com/docs/api-reference/emails/send-email).
@@ -15,22 +16,6 @@ const RESEND_URL = 'https://api.resend.com/emails';
 const DEFAULT_FROM = 'Portfolio contact <onboarding@resend.dev>';
 
 const json = (body: object, status: number) => Response.json(body, { status });
-
-/** A browser POST from another site carries its Origin; only our own pages may send. */
-const sameOrigin = (request: Request) => {
-  const origin = request.headers.get('origin');
-
-  if (!origin) {
-    return true;
-  }
-
-  try {
-    return new URL(origin).host === new URL(request.url).host
-      || new URL(origin).host === request.headers.get('x-forwarded-host');
-  } catch {
-    return false;
-  }
-};
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
@@ -61,9 +46,7 @@ export async function POST(request: Request) {
     return json({ ok: false, error: 'invalid' }, 400);
   }
 
-  const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-
-  if (rateLimited(ip)) {
+  if (rateLimited(clientIp(request))) {
     return json({ ok: false, error: 'rate_limited' }, 429);
   }
 
