@@ -33,6 +33,13 @@ describe('createAnswer', () => {
     }
   });
 
+  it('drops markdown and keeps C#', () => {
+    for (const size of [1, 2, 3, 7, 50]) {
+      expect(read('en\n# Skills\n**C#** and (F#) are `not` on his site, #1 [laughs].', size).text)
+        .toBe('Skills C# and (F#) are not on his site, 1 laughs.');
+    }
+  });
+
   it('tells the language by the letters when Claude forgets the first line', () => {
     expect(read('English is his second language.')).toMatchObject({ lang: 'en', text: 'English is his second language.' });
     expect(read('Так, він знає Vue.', 5)).toMatchObject({ lang: 'uk', text: 'Так, він знає Vue.' });

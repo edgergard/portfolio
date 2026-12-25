@@ -232,7 +232,7 @@ describe('POST /api/assistant', () => {
     expect((await POST(ask(QUESTION, { origin: 'https://other.test' }))).status).toBe(403);
     expect((await POST(ask('{'))).status).toBe(400);
     expect((await POST(ask({ ...QUESTION, question: '  ' }))).status).toBe(400);
-    expect((await POST(ask({ ...QUESTION, question: 'x'.repeat(501) }))).status).toBe(400);
+    expect((await POST(ask({ ...QUESTION, question: 'x'.repeat(901) }))).status).toBe(400);
     expect((await POST(ask({ ...QUESTION, history: Array(7).fill({ question: 'a', answer: 'b' }) }))).status).toBe(400);
     expect((await POST(ask('x'.repeat(70_000)))).status).toBe(413);
     vi.stubEnv('ANTHROPIC_API_KEY', '');

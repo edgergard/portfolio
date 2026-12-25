@@ -17,8 +17,11 @@ class Refused extends Error {
   }
 }
 
-/** Safari decides by this whether the ring switch mutes the page. */
-const setAudioMode = (type: 'playback' | 'play-and-record') => {
+/**
+ * Safari decides by this whether the ring switch mutes the page and whether other sound goes on,
+ * so it is asked for only while the voice or the microphone needs it.
+ */
+const setAudioMode = (type: 'auto' | 'playback' | 'play-and-record') => {
   const { audioSession } = navigator as { audioSession?: { type: string } };
 
   if (audioSession) {
@@ -36,6 +39,9 @@ const linesOf = async (response: Response) => {
 
 const post = (url: string, body: BodyInit, signal: AbortSignal, type?: string) =>
   fetch(url, { method: 'POST', body, signal, headers: type ? { 'Content-Type': type } : undefined });
+
+/** The clock of the sound may stand still for this long, ms: wireless headphones wake up slowly. */
+const STALLED = 2500;
 
 let lastId = 0;
 
@@ -81,8 +87,15 @@ export const useVoice = () => {
     return job.current.signal;
   }, []);
 
-  /** Browsers let a page sound only after a press, so this runs inside one. */
+  /**
+   * Browsers let a page sound only after a press, so this runs inside one. Only for a voice: on a
+   * phone it stops the music.
+   */
   const wake = useCallback(() => {
+    if (!soundOn()) {
+      return;
+    }
+
     try {
       context.current ??= new AudioContext({ sampleRate: SAMPLE_RATE });
       context.current.resume().catch(() => {});
@@ -111,26 +124,47 @@ export const useVoice = () => {
     let voiceOver = false;
     let spoken = 0;
     let frame = 0;
+    let clock = 0;
+    let ticked = 0;
 
     const silence = () => {
       cancelAnimationFrame(frame);
       player?.stop();
       player = undefined;
       level.current = 0;
+      setAudioMode('auto');
     };
 
     /** The rest is for reading. */
     const read = () => {
+      const cut = player && (open || broken || player.heard() < player.length() - 0.02);
+
       silence();
       hush.current = () => {};
 
       voiceOver = true;
-      change(id, { words, spoken: words.length });
+      // Cut off, the answer was not heard: a screen reader gets it as text.
+      change(id, { words, spoken: words.length, ...(cut && { aloud: false }) });
       setStatus(open ? words.length ? 'writing' : 'thinking' : 'idle');
     };
 
     const follow = () => {
       if (!player || signal.aborted) {
+        return;
+      }
+
+      const now = performance.now();
+
+      if (context.current && context.current.currentTime !== clock) {
+        clock = context.current.currentTime;
+        ticked = now;
+      }
+
+      // A call, or headphones pulled out: the phone has stopped the sound and may not bring it
+      // back. Going on by ourselves could speak out loud in a quiet room.
+      if (now - ticked > STALLED) {
+        read();
+
         return;
       }
 
@@ -187,6 +221,8 @@ export const useVoice = () => {
         } else if (event.type === 'audio' && !voiceOver && context.current) {
           if (!player) {
             player = createPlayer(context.current);
+            clock = context.current.currentTime;
+            ticked = performance.now();
             change(id, { aloud: true });
             setStatus('speaking');
             frame = requestAnimationFrame(follow);
@@ -229,13 +265,19 @@ export const useVoice = () => {
     lastId += 1;
     const id = lastId;
 
-    setAudioMode('playback');
-    context.current?.resume().catch(() => {});
+    if (aloud) {
+      setAudioMode('playback');
+      context.current?.resume().catch(() => {});
+    }
+
     setTurns(all => [...all, { ...turn, id, lang, spoken: 0 }]);
     setStatus('thinking');
 
     try {
-      await receive(await linesOf(await request(signal, aloud)), id, aloud, signal);
+      const lines = await linesOf(await request(signal, aloud));
+
+      // The voice may have been turned off while the answer was on its way.
+      await receive(lines, id, aloud && soundOn(), signal);
     } catch (error) {
       if (signal.aborted) {
         return;
@@ -268,10 +310,10 @@ export const useVoice = () => {
   }, [answer, lang, wake]);
 
   const introduce = useCallback((question = '') => {
-    wake();
     const text = INTRO[lang];
 
     if (soundOn()) {
+      wake();
       answer({ question, words: [] }, signal => fetch(introEndpoint(lang), { signal }), text);
 
       return;
@@ -304,6 +346,7 @@ export const useVoice = () => {
       mic = await openRecorder();
     } catch (error) {
       if (!signal.aborted) {
+        setAudioMode('auto');
         fail(micError(error));
       }
 
@@ -316,7 +359,10 @@ export const useVoice = () => {
       return;
     }
 
-    signal.addEventListener('abort', mic.cancel);
+    signal.addEventListener('abort', () => {
+      mic.cancel();
+      setAudioMode('auto');
+    });
     recorder.current = mic;
     setStatus('listening');
     let frame = 0;
@@ -334,6 +380,8 @@ export const useVoice = () => {
     if (signal.aborted) {
       return;
     }
+
+    setAudioMode('auto');
 
     if (!recording) {
       fail('unheard');
@@ -382,10 +430,12 @@ export const useVoice = () => {
   const setSound = useCallback((on: boolean) => {
     setSoundOn(on);
 
-    if (!on) {
+    if (on) {
+      wake();
+    } else {
       hush.current();
     }
-  }, []);
+  }, [wake]);
 
   useEffect(() => () => {
     job.current?.abort();

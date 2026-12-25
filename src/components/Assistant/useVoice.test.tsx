@@ -6,7 +6,9 @@ import { I18nProvider } from '@/lib/i18n-client';
 import { useVoice } from './useVoice';
 import { setSoundOn } from './voice/sound';
 
-const voice = vi.hoisted(() => ({ heard: 0, length: 0, stop: vi.fn(), made: vi.fn() }));
+const voice = vi.hoisted(() => ({
+  heard: 0, length: 0, stop: vi.fn(), made: vi.fn(), contexts: 0, frozen: false,
+}));
 const openRecorder = vi.hoisted(() => vi.fn());
 
 vi.mock('./voice/player', () => ({
@@ -87,14 +89,27 @@ describe('useVoice', () => {
     openRecorder.mockReset();
     server.mockReset();
     vi.stubGlobal('fetch', server);
+    voice.contexts = 0;
+    voice.frozen = false;
     vi.stubGlobal('AudioContext', class {
+      constructor() {
+        voice.contexts += 1;
+      }
+
+      get currentTime() {
+        return voice.frozen ? 1 : performance.now() / 1000;
+      }
+
       resume = async () => {};
       close = async () => {};
     });
     setSoundOn(true);
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('lights up the words with the voice and falls quiet at its end', async () => {
     const { now, last, press } = start();
@@ -139,6 +154,8 @@ describe('useVoice', () => {
     await end();
     expect(now().status).toBe('idle');
     expect(voice.made).not.toHaveBeenCalled();
+    // Not even a silent one: on a phone it would stop the visitor's music.
+    expect(voice.contexts).toBe(0);
   });
 
   it('goes on in writing when the voice dies halfway, after what has already come', async () => {
@@ -181,6 +198,51 @@ describe('useVoice', () => {
     await second.end();
     expect(last()).toMatchObject({ words: ['No.', 'He', 'does', 'not.'], spoken: 4 });
     expect(now().status).toBe('idle');
+  });
+
+  it('keeps quiet when the sound is turned off before the answer comes', async () => {
+    const { now, last, press } = start();
+
+    for (const begin of [
+      (it: ReturnType<typeof useVoice>) => it.ask('Does he know Vue?'),
+      (it: ReturnType<typeof useVoice>) => it.introduce(),
+    ]) {
+      const { say, end } = answer();
+
+      await press(it => it.setSound(true));
+      await press(begin);
+      await press(it => it.setSound(false));
+      await say({ type: 'lang', lang: 'en' }, text('Yes. He did.'), AUDIO, { type: 'done' });
+      await end();
+      expect(now().status).toBe('idle');
+      expect(last()).toMatchObject({ words: ['Yes.', 'He', 'did.'], spoken: 3 });
+    }
+
+    expect(voice.made).not.toHaveBeenCalled();
+  });
+
+  it('shows the answer when a call or pulled out headphones stop the sound', async () => {
+    const { now, last, press } = start();
+    const { say, end } = answer();
+
+    await press(it => it.ask('Does he know Vue?'));
+    await say(text(TEXT), AUDIO, AUDIO, { type: 'done' });
+    await end();
+    voice.heard = 0.5;
+    await waitFor(() => expect(last().spoken).toBeGreaterThan(0));
+    voice.frozen = true;
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 60));
+    });
+    expect(now().status).toBe('speaking');
+
+    const real = performance.now.bind(performance);
+
+    vi.spyOn(performance, 'now').mockImplementation(() => real() + 3000);
+    await waitFor(() => expect(now().status).toBe('idle'));
+    // Not heard to the end, so a screen reader reads it out.
+    expect(last()).toMatchObject({ spoken: WORDS, aloud: false });
+    expect(voice.stop).toHaveBeenCalled();
   });
 
   it('hears nothing more of an answer after Stop or a new question', async () => {

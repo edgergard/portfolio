@@ -10,6 +10,8 @@ const TICK = 0.05;
 /** This much sound makes speech, seconds; a click of the button is shorter. */
 const SPEECH = 0.18;
 
+/** The first sound of a microphone is cut or missing: what comes this soon after it says nothing. */
+const SETTLE = 0.1;
 /** The quietest of this many moments is the noise of the room: speech always has gaps. */
 const ROOM = 60;
 
@@ -19,11 +21,22 @@ const ROOM = 60;
  */
 export const createEar = () => {
   const recent: number[] = [];
+  let ready: number | undefined;
   let before = 0;
   let loud = 0;
   let last = 0;
 
   return (volume: number, time: number): 'on' | 'done' | 'nothing' => {
+    if (volume > 0) {
+      ready ??= time + SETTLE;
+    }
+
+    if (ready === undefined || time < ready) {
+      before = time;
+
+      return time >= PATIENCE ? 'nothing' : 'on';
+    }
+
     recent.push(volume);
 
     if (recent.length > ROOM) {
@@ -109,7 +122,9 @@ export const openRecorder = async (): Promise<Recorder> => {
       recorder.ondataavailable = event => parts.push(event.data);
       recorder.onstop = () => {
         release();
-        resolve(wanted && parts.length ? new Blob(parts, { type: recorder.mimeType }) : null);
+        const recording = new Blob(parts, { type: recorder.mimeType });
+
+        resolve(wanted && recording.size ? recording : null);
       };
     });
 

@@ -49,7 +49,8 @@ export const createAnswer = ({ onLang, onText }: Listener) => {
 
   const write = (delta: string) => {
     // Markdown would be read aloud, and square brackets are stage directions for the voice.
-    rest += delta.replace(/[*#`[\]]/g, '');
+    // A '#' stays only after a letter: C#.
+    rest = (rest + delta.replace(/[*`[\]]/g, '')).replace(/(?<![\p{L}\p{N}])#+/gu, '');
     const end = rest.search(/\s\S*$/);
 
     if (end < 0) {

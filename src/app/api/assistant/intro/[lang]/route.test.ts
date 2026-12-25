@@ -44,6 +44,28 @@ describe('GET /api/assistant/intro/[lang]', () => {
     expect(streamSpeech.mock.calls[0][0]).toMatchObject({ text: INTRO.uk, language: 'uk' });
   });
 
+  it('pays for the voice once, however it is asked', async () => {
+    streamSpeech.mockImplementation(() => ({
+      audioStream: (async function* sounds() {
+        yield new Uint8Array([1, 2, 3, 4]);
+      })(),
+    }));
+    const GET = await load();
+    const first = await (await GET(...get('en'))).text();
+
+    for (let i = 0; i < 20; i += 1) {
+      const response = await GET(
+        new Request(`https://site.test/api/assistant/intro/en?x=${i}`), { params: Promise.resolve({ lang: 'en' }) },
+      );
+
+      expect(await response.text()).toBe(first);
+    }
+
+    expect(streamSpeech).toHaveBeenCalledTimes(1);
+    await (await GET(...get('uk'))).text();
+    expect(streamSpeech).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps nothing when the voice does not start', async () => {
     streamSpeech.mockImplementation(() => {
       throw new Error('Insufficient credits');
@@ -66,6 +88,9 @@ describe('GET /api/assistant/intro/[lang]', () => {
     const GET = await load();
 
     await expect((await GET(...get('en'))).text()).rejects.toThrow();
+    // Half of it is not kept for the next visitor.
+    await expect((await GET(...get('en'))).text()).rejects.toThrow();
+    expect(streamSpeech).toHaveBeenCalledTimes(2);
   });
 
   it('knows no other languages and does not speak without end', async () => {

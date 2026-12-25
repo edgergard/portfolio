@@ -57,7 +57,7 @@ About two cents per spoken answer. Sonnet rather than Opus because a visitor wai
 
 ## Limits
 
-- A question is at most 500 characters and 45 s; the last six questions and answers are sent along.
+- A question is at most 45 s, or 900 characters, which is what a fast speaker says in that time; the last six questions and answers are sent along.
 - Earlier answers come back from the browser, so they are passed to Claude as quoted text inside the question, never as its own words.
 - 20 questions per visitor in 10 minutes and 300 a day per server instance, by the site's `createRateLimit`; only requests from the site itself.
 - The hard ceiling is money: a monthly budget on Vercel AI Gateway and the spend limit in the Claude Console. When either is reached the assistant falls back to text, or says it is unavailable and shows the contacts.

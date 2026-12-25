@@ -40,6 +40,8 @@ describe('what the assistant knows', () => {
 
   it('has no holes where a text is missing', () => {
     expect(FACT_SHEET).not.toMatch(/undefined|\[object|null/);
+    // A voice reads it.
+    expect(FACT_SHEET).toContain('КПІ імені Ігоря Сікорського');
   });
 
   it('says each thing once, though both CVs tell it', () => {

@@ -185,7 +185,9 @@ export async function POST(request: Request) {
   }
 
   if (perDay.limited('all')) {
-    return fail('busy', 429);
+    log('the limit of a day is reached.');
+
+    return fail('not_configured', 503);
   }
 
   const encoder = new TextEncoder();

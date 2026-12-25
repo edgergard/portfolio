@@ -58,9 +58,12 @@ const certificate = (one: Certificate) => (one.kind === 'score'
   : `${one.issuer} ${one.name}, ${text[one.titleKey]} (${text[one.platformKey]}): `
     + `${one.topicKeys.map(key => text[key]).join(', ')}. ${text[one.awardedKey]}`);
 
-/** Proper names in Ukrainian, so that they are not translated anew in every answer. */
+/**
+ * Proper names in Ukrainian, so that they are not translated anew in every answer; without
+ * abbreviations, because a voice reads them.
+ */
 const names = EDUCATION.flatMap(one => [one.institutionKey, one.programmeKey])
-  .map(key => `${text[key]} = ${ukrainian[key]}`);
+  .map(key => `${text[key]} = ${ukrainian[key].replace(' ім. ', ' імені ')}`);
 
 export const FACT_SHEET = [
   '# Who he is',

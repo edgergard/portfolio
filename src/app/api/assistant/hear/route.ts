@@ -7,7 +7,8 @@ import { clientIp, sameOrigin } from '@/lib/sameOrigin';
 
 /**
  * A recorded question → its words, through Vercel AI Gateway (signs in like lib/assistant/speech.ts).
- * The recording is not stored; what was said is not logged.
+ * The recording is not stored; what was said is not logged. Hearing is billed by the second and the
+ * length of a recording shows only afterwards, so a long one uses up its sender's share.
  */
 export const runtime = 'nodejs';
 export const maxDuration = 30;
@@ -16,6 +17,8 @@ const MODEL = 'openai/gpt-transcribe';
 const PATIENCE_MS = 20_000;
 /** Shorter than any spoken word in any browser's format. */
 const TOO_SHORT = 800;
+/** What the page's recorder makes, to guess the length of a recording by its size. */
+const BYTES_PER_SECOND = 4000;
 
 /** Names a listener would misspell. */
 const NAMES = [...new Set([
@@ -64,22 +67,27 @@ export async function POST(request: Request) {
     return Response.json({ text: '' });
   }
 
-  if (perVisitor.limited(clientIp(request))) {
+  const visitor = clientIp(request);
+
+  if (perVisitor.limited(visitor)) {
     return fail('rate_limited', 429);
   }
 
   if (perDay.limited('all')) {
-    return fail('busy', 429);
+    log('the limit of a day is reached.');
+
+    return fail('not_configured', 503);
   }
 
   const over = new AbortController();
   const leave = () => over.abort();
   const timer = setTimeout(leave, PATIENCE_MS);
+  let seconds = recording.length / BYTES_PER_SECOND;
 
   request.signal.addEventListener('abort', leave);
 
   try {
-    const { text } = await transcribe({
+    const { text, durationInSeconds } = await transcribe({
       model: MODEL,
       audio: recording,
       providerOptions: { openai: { languages: ['en', 'uk'], keywords: NAMES } },
@@ -87,7 +95,11 @@ export async function POST(request: Request) {
       abortSignal: over.signal,
     });
 
-    return Response.json({ text: text.trim().slice(0, LIMITS.question) }, { headers: { 'Cache-Control': 'no-store' } });
+    seconds = durationInSeconds ?? seconds;
+
+    return Response.json(
+      { text: text.trim().slice(0, LIMITS.question) }, { headers: { 'Cache-Control': 'no-store' } },
+    );
   } catch (error) {
     if (NoTranscriptGeneratedError.isInstance(error)) {
       return Response.json({ text: '' });
@@ -102,5 +114,11 @@ export async function POST(request: Request) {
     return statusOf(error) === 429 ? fail('busy', 429) : fail('failed', 502);
   } finally {
     clearTimeout(timer);
+
+    // The first LIMITS.seconds are counted already.
+    for (let rest = seconds - LIMITS.seconds; rest > 0; rest -= LIMITS.seconds) {
+      perVisitor.limited(visitor);
+      perDay.limited('all');
+    }
   }
 }

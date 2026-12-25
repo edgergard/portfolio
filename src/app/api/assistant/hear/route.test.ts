@@ -58,7 +58,25 @@ describe('POST /api/assistant/hear', () => {
     const POST = await load();
 
     transcribe.mockResolvedValueOnce({ text: 'word '.repeat(300) });
-    expect((await (await POST(send(5000))).json()).text).toHaveLength(500);
+    expect((await (await POST(send(5000))).json()).text).toHaveLength(900);
+  });
+
+  it('lets a recording longer than the page makes use up the share of its sender', async () => {
+    const POST = await load();
+    const from = (address: string) => send(5000, { 'x-forwarded-for': address });
+
+    // Half an hour at a low bitrate weighs less than a megabyte.
+    transcribe.mockResolvedValueOnce({ text: 'word', durationInSeconds: 1800 });
+    expect((await POST(from('1.1.1.1'))).status).toBe(200);
+    expect((await POST(from('1.1.1.1'))).status).toBe(429);
+    transcribe.mockResolvedValueOnce({ text: 'word', durationInSeconds: 44 });
+    expect((await POST(from('2.2.2.2'))).status).toBe(200);
+    expect((await POST(from('2.2.2.2'))).status).toBe(200);
+
+    // And the share of a day, for everybody.
+    transcribe.mockResolvedValueOnce({ text: 'word', durationInSeconds: 14_400 });
+    expect((await POST(from('3.3.3.3'))).status).toBe(200);
+    expect((await POST(from('4.4.4.4'))).status).toBe(503);
   });
 
   it('tells apart no credits, too much load and a failure', async () => {
@@ -75,7 +93,7 @@ describe('POST /api/assistant/hear', () => {
 
     expect((await POST(send(5000, { origin: 'https://other.test' }))).status).toBe(403);
     expect((await POST(send(0))).status).toBe(400);
-    expect((await POST(send(3_000_001))).status).toBe(413);
+    expect((await POST(send(1_000_001))).status).toBe(413);
     vi.stubEnv('AI_GATEWAY_API_KEY', '');
     vi.stubEnv('VERCEL', '');
     expect((await POST(send(5000))).status).toBe(503);

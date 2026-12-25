@@ -5,16 +5,16 @@ import type { Lang } from '@/lib/locale';
  * Loaded on every page with the floating menu, so no libraries here.
  */
 export const LIMITS = {
-  /** Characters in a question. */
-  question: 500,
+  /** Characters in a question: what a fast speaker says in the seconds below. */
+  question: 900,
   /** Characters in an answer; about 70 words are asked for, the rest is a safety margin. */
   answer: 900,
   /** Earlier questions sent along with a new one. */
   history: 6,
   /** Seconds in a spoken question. */
   seconds: 45,
-  /** Bytes in a recording: 45 s of any browser's format, below Vercel's 4.5 MB. */
-  recording: 3_000_000,
+  /** Bytes in a recording: 45 s of any browser's format. */
+  recording: 1_000_000,
 } as const;
 
 /** The voice comes as raw sound: 16-bit little-endian samples, one channel. */

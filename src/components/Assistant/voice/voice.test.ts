@@ -152,6 +152,18 @@ describe('the ear', () => {
     expect(after).toBeCloseTo(8, 0);
   });
 
+  it('waits in a noisy room for a visitor who is still thinking', () => {
+    // A microphone starts with nothing, or with a piece of a moment.
+    for (const start of [0, 0.008]) {
+      const noise = (t: number) => (t < 0.06 ? start : 0.025);
+
+      expect(listen(noise).state).toBe('nothing');
+      expect(listen(t => (t > 5 && t < 7 ? 0.025 + speech(t) : noise(t))).after).toBeGreaterThan(8);
+    }
+
+    expect(listen(() => 0)).toMatchObject({ state: 'nothing' });
+  });
+
   it('keeps time on a busy page, where it gets to listen only now and then', () => {
     const { state, after } = listen(t => (t < 4 ? speech(t) : 0.004), { rate: 6 });
 
