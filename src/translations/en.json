@@ -240,5 +240,21 @@
   "ai_ex_coffee": "Cup of coffee",
   "ai_ex_coffee_prompt": "A cup of hot coffee",
   "ai_ex_coffee_black": "Black cup of coffee",
-  "ai_ex_coffee_change": "Pour it into a black cup"
+  "ai_ex_coffee_change": "Pour it into a black cup",
+  "va_title": "Ask about Oleksandr",
+  "va_lede": "I’m an AI assistant. I know his experience, his projects and his stack.",
+  "va_about": "AI assistant",
+  "va_field": "Your question about Oleksandr",
+  "va_placeholder": "Type a question",
+  "va_send": "Send the question",
+  "va_talk": "Ask out loud",
+  "va_done": "Finish the question",
+  "va_stop": "Stop the answer",
+  "va_close": "Fold the assistant",
+  "va_listening": "I’m listening",
+  "va_thinking": "One moment",
+  "va_hint_idle": "Tap and ask out loud",
+  "va_hint_listening": "Tap when you’re done",
+  "va_hint_thinking": "Tap to cancel",
+  "va_hint_speaking": "Tap to stop"
 }

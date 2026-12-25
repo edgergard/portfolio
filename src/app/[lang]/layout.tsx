@@ -15,10 +15,13 @@ import { DEBUG_SCRIPT } from '@/lib/debug-script';
 import DebugOverlay from '@/components/debug/DebugOverlay';
 import GlassLight from '@/components/glass/GlassLight';
 import DemoBar from '@/components/Studio/DemoBar';
+import AssistantProvider from '@/components/Assistant/AssistantProvider';
+import AssistantDock from '@/components/Assistant/AssistantDock';
 import '../../../styles.css';
 import '../../../glass.css';
 import '../../../hero.css';
 import '../../../studio.css';
+import '../../../assistant.css';
 
 export const dynamicParams = false;
 
@@ -66,12 +69,15 @@ export default async function RootLayout({
       </head>
       <body>
         <I18nProvider lang={lang} dict={dict}>
-          <Header />
-          <main className="min-h-screen bg-bg">{children}</main>
-          <Footer />
-          <PageScrollbar />
-          <GlassLight />
-          <DemoBar />
+          <AssistantProvider>
+            <Header />
+            <main className="min-h-screen bg-bg">{children}</main>
+            <Footer />
+            <PageScrollbar />
+            <AssistantDock />
+            <GlassLight />
+            <DemoBar />
+          </AssistantProvider>
         </I18nProvider>
         <SpeedInsights />
         <DebugOverlay />
