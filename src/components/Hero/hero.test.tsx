@@ -152,7 +152,7 @@ describe('Hero', () => {
   it('shows one feature at a time and explains the picked one', () => {
     renderHero();
     const guide = screen.getByRole('button', { name: 'Audio guide' });
-    const release = screen.getByRole('button', { name: 'Store releases' });
+    const release = screen.getByRole('button', { name: EN.show_release_name });
 
     expect(guide).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(EN.show_guide_fact)).toBeInTheDocument();

@@ -115,7 +115,7 @@ const STEPS = [
   { key: 4, icon: 'M12 3 6.500 8.500l1.400 1.400L11 6.800V16h2V6.800l3.100 3.100 1.400-1.400L12 3ZM5 18v2h14v-2H5Z' },
 ];
 
-/** Store releases: the pipeline reports in, one notification after another. */
+/** Automated builds: the pipeline reports in, one notification after another. */
 export const ReleaseScene = ({ still }: SceneProps) => {
   const t = useT();
 
