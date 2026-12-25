@@ -6,7 +6,7 @@ import AskBar from './AskBar';
 import Captions from './Captions';
 import { useAssistant } from './context';
 import { MicIcon } from './icons';
-import Rings from './looks/Rings';
+import Rings from './Rings';
 import Suggestions from './Suggestions';
 import { useTalkLabel } from './useTalkLabel';
 
@@ -15,32 +15,23 @@ const HeroAssistant = () => {
   const t = useT();
   const reduced = usePrefersReducedMotion();
   const talkLabel = useTalkLabel();
-  const { away, look, status, talk, setBerth } = useAssistant();
-  const inField = look === 'type';
+  const { away, status, talk, setBerth } = useAssistant();
 
   return (
-    <div role="region" aria-labelledby="va-title" className="va-hero" data-look={look} data-status={status}>
-      {look === 'rings' && <Rings reduced={reduced} />}
+    <div role="region" aria-labelledby="va-title" className="va-hero" data-status={status}>
+      <Rings reduced={reduced} />
 
-      {!inField && (
-        <div className="va-stage">
-          {/* The flying button lands here (AssistantDock). */}
-          <div ref={setBerth} className="va-berth" />
-          <p aria-hidden className="va-hint" data-away={away ? '' : undefined}>{t(`va_hint_${status}`)}</p>
-        </div>
-      )}
+      <div className="va-stage">
+        {/* The flying button lands here (AssistantDock). */}
+        <div ref={setBerth} className="va-berth" />
+        <p aria-hidden className="va-hint" data-away={away ? '' : undefined}>{t(`va_hint_${status}`)}</p>
+      </div>
 
       <Captions />
 
       <div className="va-tools">
         <Suggestions />
-        {inField
-          ? (
-            <AskBar>
-              <span ref={setBerth} className="va-berth va-berth--field" />
-            </AskBar>
-          )
-          : <AskBar />}
+        <AskBar />
       </div>
 
       {/* The keyboard's way to the voice: the flying button comes last in the page. */}

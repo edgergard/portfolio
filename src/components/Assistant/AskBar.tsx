@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useT } from '@/lib/i18n-client';
 import Lens from '../glass/Lens';
 import { useAssistant } from './context';
@@ -6,8 +6,8 @@ import { SendIcon } from './icons';
 
 const MAX_QUESTION = 500;
 
-/** The field for a typed question. The voice button, when it lives here, comes as children. */
-const AskBar = ({ children }: { children?: ReactNode }) => {
+/** The field for a typed question. */
+const AskBar = () => {
   const t = useT();
   const id = useId();
   const { ask } = useAssistant();
@@ -36,12 +36,9 @@ const AskBar = ({ children }: { children?: ReactNode }) => {
         autoComplete="off"
         enterKeyHint="send"
       />
-      {(question || !children) && (
-        <button type="submit" className="va-round" aria-label={t('va_send')} aria-disabled={!question || undefined}>
-          <SendIcon />
-        </button>
-      )}
-      {children}
+      <button type="submit" className="va-round" aria-label={t('va_send')} aria-disabled={!question || undefined}>
+        <SendIcon />
+      </button>
     </form>
   );
 };

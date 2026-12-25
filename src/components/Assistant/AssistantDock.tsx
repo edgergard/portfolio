@@ -5,7 +5,6 @@ import { useT } from '@/lib/i18n-client';
 import { usePrefersReducedMotion } from '../Hero/sceneSupport';
 import AskBar from './AskBar';
 import { currentSentence, lastOf, useAssistant, type Turn } from './context';
-import LookSwitch from './demo/LookSwitch';
 import { CloseIcon } from './icons';
 import Suggestions from './Suggestions';
 import { useTravel } from './useTravel';
@@ -71,13 +70,13 @@ const AssistantDock = () => {
   const t = useT();
   const reduced = usePrefersReducedMotion();
   const {
-    away, berth, open, setAway, setOpen, status, sway, talk, introduce, turns, heard,
+    away, berth, open, setAway, setOpen, status, talk, introduce, turns, heard,
   } = useAssistant();
   const button = useRef<HTMLButtonElement>(null);
   const corner = useRef<HTMLSpanElement>(null);
   const last = lastOf(turns);
 
-  useTravel({ berth, setAway, sway, button, corner, reduced });
+  useTravel({ berth, setAway, button, corner, reduced });
 
   useEffect(() => {
     if (!away) {
@@ -119,7 +118,7 @@ const AssistantDock = () => {
         }
       }}
     >
-      <VoiceButton buttonRef={button} reduced={reduced} onPress={away && !open ? unfold : talk} />
+      <VoiceButton buttonRef={button} onPress={away && !open ? unfold : talk} />
 
       <div
         id="va-menu"
@@ -154,8 +153,6 @@ const AssistantDock = () => {
           <span ref={corner} className="va-corner" />
         </div>
       </div>
-
-      <LookSwitch />
     </div>
   );
 };

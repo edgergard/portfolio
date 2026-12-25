@@ -17,26 +17,15 @@
 
 .va-stage {
   display: grid;
-  /* The ball is as big as the stage lets it be, so a low screen gets a smaller one. */
-  grid-template-rows: minmax(0, min(42svh, 420px)) auto;
   align-content: center;
   justify-items: center;
-  gap: 18px;
+  gap: 52px;
   min-height: 0;
 }
 
 .va-berth {
-  height: 100%;
-  aspect-ratio: 1;
-}
-
-.va-hero[data-look='rings'] .va-stage {
-  grid-template-rows: auto auto;
-  gap: 52px;
-}
-
-.va-hero[data-look='rings'] .va-berth {
   height: 116px;
+  aspect-ratio: 1;
 }
 
 .va-hint {
@@ -126,98 +115,7 @@
   }
 }
 
-/* ---------- Look 3: the text itself is the voice; its weight follows the loudness ---------- */
-.va-hero[data-look='type'] {
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-
-.va-text[data-look='type'] {
-  display: grid;
-  align-content: center;
-  padding: 24px 0 32px;
-}
-
-.va-text[data-look='type'] :is(.va-title, .va-caption) {
-  max-width: none;
-  font-size: clamp(44px, 5vw, 76px);
-  font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: -0.045em;
-  text-wrap: wrap;
-}
-
-.va-text[data-look='type'] .va-lede {
-  margin-top: 24px;
-  font-size: 20px;
-}
-
-.va-text[data-look='type'] .va-above {
-  margin-bottom: 20px;
-  font-size: 18px;
-}
-
-.va-text[data-look='type'] .va-answer {
-  font-size: clamp(24px, 2.2vw, 32px);
-  line-height: 1.24;
-  letter-spacing: -0.02em;
-}
-
-/* Each word holds the room of its boldest form, so lines never jump. */
-.va-text[data-look='type'] .va-word,
-.va-letter {
-  display: inline-grid;
-  justify-items: start;
-}
-
-.va-text[data-look='type'] .va-word::after,
-.va-letter::after {
-  content: attr(data-word);
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  font-weight: 700;
-  letter-spacing: -0.045em;
-}
-
-.va-text[data-look='type'] .va-word {
-  font-weight: 300;
-  /* Thin letters are narrower: a little air between them fills the same room. */
-  letter-spacing: -0.012em;
-  opacity: 0.42;
-  transition: font-weight 420ms ease, letter-spacing 420ms ease, opacity 180ms ease;
-}
-
-.va-text[data-look='type'] .va-word[data-said] {
-  font-weight: 420;
-  letter-spacing: -0.024em;
-  opacity: 1;
-}
-
-.va-text[data-look='type'] .va-word[data-now] {
-  font-weight: calc(440 + 260 * var(--level, 0));
-  letter-spacing: calc(-0.026em - 0.019em * var(--level, 0));
-  transition: opacity 120ms ease;
-}
-
-.va-letter {
-  animation: va-weight 5.2s ease-in-out infinite;
-}
-
-@keyframes va-weight {
-  0%,
-  46%,
-  100% {
-    font-weight: 340;
-    letter-spacing: -0.014em;
-  }
-
-  22% {
-    font-weight: 700;
-    letter-spacing: -0.045em;
-  }
-}
-
-/* ---------- Look 2: rings over the whole panel ---------- */
+/* ---------- Rings of the voice over the whole panel ---------- */
 .va-rings {
   position: absolute;
   inset: 0;
@@ -355,11 +253,6 @@
   outline-offset: -5px;
 }
 
-.va-hero .va-berth--field {
-  flex: none;
-  height: 44px;
-}
-
 /* Shown only to a keyboard. */
 .va-key {
   position: absolute;
@@ -438,15 +331,6 @@
   scale: 0.97;
 }
 
-.va-glass {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  box-shadow: 0 26px 60px -22px rgba(20, 0, 6, 0.75);
-}
-
 .va-disc {
   position: absolute;
   inset: 0;
@@ -458,16 +342,6 @@
 .va-disc svg {
   width: 38%;
   height: 38%;
-}
-
-.va-disc--solid {
-  background: #fff;
-  color: #5c0d1f;
-}
-
-.va-disc--solid svg {
-  width: 50%;
-  height: 50%;
 }
 
 /* Two rings that the voice pushes away from the button. */
@@ -486,7 +360,7 @@
   scale: calc(1 + var(--level, 0) * 0.8);
 }
 
-.va-button[data-look='rings'][data-at='home'] .va-ripple {
+.va-button[data-at='home'] .va-ripple {
   display: none;
 }
 
@@ -703,10 +577,6 @@
     min-height: 250px;
   }
 
-  .va-hero[data-look='type'] .va-text {
-    min-height: 400px;
-  }
-
   .va-menu {
     right: 16px;
     bottom: calc(16px + env(safe-area-inset-bottom));
@@ -729,14 +599,13 @@
   }
 
   /* The form's own fields need the room above the keyboard. */
-  body:has(main form:not(.va-ask) :is(input, textarea):focus) .va-dock > :not(.look-switch) {
+  body:has(main form:not(.va-ask) :is(input, textarea):focus) .va-dock > * {
     visibility: hidden;
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .va-letter,
   .va-wait,
   .va-caption,
   .va-label span {
@@ -746,10 +615,6 @@
   .va-wait {
     background: none;
     color: inherit;
-  }
-
-  .va-letter {
-    font-weight: 480;
   }
 
   .va-menu,
@@ -774,60 +639,6 @@
 
 @media print {
   .va-hero {
-    display: none;
-  }
-}
-
-/* ---------- Demo only: the bar that switches the look ---------- */
-.look-switch {
-  position: fixed;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  left: 24px;
-  z-index: 60;
-  display: flex;
-  gap: 4px;
-  padding: 5px;
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45);
-  color: #141416;
-  font-size: 14px;
-}
-
-.look-switch button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.look-switch button[aria-pressed='true'] {
-  background: #141416;
-  color: #fff;
-}
-
-.look-label {
-  align-self: center;
-  padding: 0 4px 0 12px;
-  color: #6b6b73;
-  white-space: nowrap;
-}
-
-.look-switch b {
-  font-weight: 600;
-}
-
-@media (max-width: 640px) {
-  .look-switch button:not([aria-pressed='true']) span {
-    display: none;
-  }
-}
-
-@media (max-width: 899px) {
-  .va-menu[data-open] ~ .look-switch {
     display: none;
   }
 }

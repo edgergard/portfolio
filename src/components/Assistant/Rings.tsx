@@ -1,13 +1,13 @@
 import { useRef } from 'react';
-import { useCurrentTheme } from '../../../theme';
-import { useAssistant } from '../context';
+import { useCurrentTheme } from '../../theme';
+import { useAssistant } from './context';
 import { HISTORY, RINGS_SHADER } from './ringsShader';
-import { useShader } from './shader';
+import { useShader } from './useShader';
 
 /** A new moment of the voice joins the rings this often, seconds. */
 const BEAT = 1 / 40;
 
-/** Look 2: the whole wine panel answers the voice with rings around the button. */
+/** The whole wine panel answers the voice with rings around the button. */
 const Rings = ({ reduced }: { reduced: boolean }) => {
   const { berth, level, away } = useAssistant();
   const theme = useCurrentTheme();

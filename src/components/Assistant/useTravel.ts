@@ -23,14 +23,14 @@ type Refs = {
   corner: RefObject<HTMLElement | null>;
 };
 
-type Options = Pick<Assistant, 'berth' | 'setAway' | 'sway'> & Refs & { reduced: boolean };
+type Options = Pick<Assistant, 'berth' | 'setAway'> & Refs & { reduced: boolean };
 
 /**
  * Keeps the assistant's button in its berth on the first screen and, once the berth scrolls away,
  * flies it to the floating menu in the corner; scrolling back brings it home. At home it is laid
  * out in the page, so it scrolls with it; elsewhere it is fixed to the screen.
  */
-export const useTravel = ({ berth, setAway, sway, button, corner, reduced }: Options) => {
+export const useTravel = ({ berth, setAway, button, corner, reduced }: Options) => {
   useEffect(() => {
     const el = button.current;
     const place = corner.current;
@@ -45,7 +45,6 @@ export const useTravel = ({ berth, setAway, sway, button, corner, reduced }: Opt
     let frame = 0;
     let last = 0;
     let first = true;
-    let was: { x: number; y: number } | null = null;
 
     const target = () => {
       if (!berth) {
@@ -88,14 +87,6 @@ export const useTravel = ({ berth, setAway, sway, button, corner, reduced }: Opt
       el.style.left = '0';
       el.style.top = '0';
       el.style.transform = `translate(${x - base / 2}px, ${y - base / 2}px) scale(${scale})`;
-
-      if (was && k !== 1) {
-        sway.current = { x: (x - was.x) / window.innerWidth, y: (y - was.y) / window.innerHeight };
-      } else {
-        sway.current = { x: 0, y: 0 };
-      }
-
-      was = { x, y };
     };
 
     const fly = (now: number) => {
@@ -115,7 +106,6 @@ export const useTravel = ({ berth, setAway, sway, button, corner, reduced }: Opt
         k = goal;
         speed = 0;
         frame = 0;
-        was = null;
         lay();
 
         return;
@@ -171,5 +161,5 @@ export const useTravel = ({ berth, setAway, sway, button, corner, reduced }: Opt
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [berth, button, corner, reduced, setAway, sway]);
+  }, [berth, button, corner, reduced, setAway]);
 };

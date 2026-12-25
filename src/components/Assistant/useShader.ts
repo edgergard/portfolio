@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useOnScreen } from '../../Hero/sceneSupport';
+import { useOnScreen } from '../Hero/sceneSupport';
 
 const VERTEX = `#version 300 es
   const vec2 CORNERS[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
