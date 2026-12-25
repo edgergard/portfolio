@@ -107,6 +107,44 @@ describe('POST /api/model', () => {
     expect(await eventsOf(await POST(ask({ prompt: 'a boat' })))).toEqual([{ type: 'error', error: 'not_configured' }]);
   });
 
+  it('drops what would be too much to draw on a phone', async () => {
+    const POST = await load();
+    const seats = '{"shape":"box","name":"Seats","color":"#ffffff","size":[1,1,1],"grid":{"count":[10,1,8],"gap":[1,1,1]}}';
+
+    claude.mockImplementationOnce(async () => answer(Array(5).fill(seats).join('\n')));
+    expect((await eventsOf(await POST(ask({ prompt: 'a stadium' })))).filter(event => event.type === 'part')).toHaveLength(3);
+  });
+
+  it('tells a full stop from one that may pass', async () => {
+    const POST = await load();
+    const refuse = (type: string, status: number) =>
+      claude.mockImplementationOnce(async () => Response.json({ type: 'error', error: { type, message: '…' } }, { status }));
+
+    for (const [type, status, error] of [
+      ['invalid_request_error', 400, 'not_configured'],
+      ['rate_limit_error', 429, 'busy'],
+      ['overloaded_error', 529, 'busy'],
+      ['api_error', 500, 'failed'],
+    ] as const) {
+      refuse(type, status);
+      expect(await eventsOf(await POST(ask({ prompt: 'a boat' })))).toEqual([{ type: 'error', error }]);
+    }
+
+    // One call each: no silent retries while the visitor waits.
+    expect(claude).toHaveBeenCalledTimes(4);
+  });
+
+  it('shows a new model cut short, but not a changed one, which would lose parts', async () => {
+    const POST = await load();
+    const base = { title: 'Case', parts: [{ shape: 'box', name: 'Case', color: '#ffffff', size: [1, 1, 1] }] };
+
+    claude.mockImplementation(async () => answer(BOAT, 'max_tokens'));
+    const last = async (body: object) => (await eventsOf(await POST(ask(body)))).pop();
+
+    expect(await last({ prompt: 'a boat' })).toMatchObject({ type: 'done' });
+    expect(await last({ prompt: 'add a flag', base })).toEqual({ type: 'error', error: 'failed' });
+  });
+
   it('never calls Claude for a foreign page, a bad body or without a key', async () => {
     const POST = await load();
 

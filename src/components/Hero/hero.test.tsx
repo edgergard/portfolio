@@ -149,12 +149,11 @@ describe('Hero', () => {
     expect(screen.getByText('Відкритий до роботи')).toBeInTheDocument();
   });
 
-  it('offers a prompt field with ready examples in place of a picture', async () => {
+  it('opens a conversation about a 3D model in place of a picture', () => {
     renderHero();
-    expect(await screen.findByLabelText(EN.ai_label, {}, SCENE_WAIT)).toHaveAttribute('maxlength', '160');
-    const examples = within(screen.getByRole('list', { name: EN.ai_examples })).getAllByRole('button');
-
-    expect(examples.length).toBe(3);
+    expect(screen.getByLabelText(EN.ai_label_change)).toHaveAttribute('maxlength', '160');
+    expect(within(screen.getByRole('list', { name: EN.ai_thread })).getByText(EN.ai_ex_computer_prompt))
+      .toBeInTheDocument();
   });
 
   it('has no bottom strip: no metric pills and no scroll hint', () => {
@@ -220,8 +219,8 @@ describe('Hero static HTML', () => {
     const dict = lang === 'uk' ? UA : EN;
 
     expect(html).toContain('hero-wine-fallback');
-    expect(html).toContain(dict.ai_label);
-    expect(html).toContain(dict.ai_ex_rocket_prompt);
+    expect(html).toContain(dict.ai_label_change);
+    expect(html).toContain(dict.ai_ex_computer_prompt);
     // The scene mounts on the client only; the one <canvas> is the primary button's Wine layer.
     const canvases = [...doc.querySelectorAll('canvas')];
 

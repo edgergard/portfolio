@@ -7,14 +7,15 @@ export const createRateLimit = ({ windowMs, max }: { windowMs: number; max: numb
   const recent = new Map<string, number[]>();
 
   return {
-    /** Counts this call and says whether the key is now over the limit. */
+    /** Says whether the key is over the limit. Only calls let through count, so waiting always helps. */
     limited: (key: string, now = Date.now()) => {
       const hits = (recent.get(key) ?? []).filter(t => now - t < windowMs);
 
-      hits.push(now);
-      recent.set(key, hits);
+      const over = hits.length >= max;
 
-      return hits.length > max;
+      recent.set(key, over ? hits : [...hits, now]);
+
+      return over;
     },
     /** Clears the limiter (tests). */
     reset: () => recent.clear(),

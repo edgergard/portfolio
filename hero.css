@@ -1,36 +1,23 @@
 /*
- * The hero's wine panel: a prompt field and the 3D model Claude builds from it (Studio.tsx).
+ * The hero's wine panel: a conversation with Claude about the 3D model above it (Studio.tsx).
  * Everything is on the wine, so it is white on glass in both themes.
- * Three layouts by data-layout: 1 stage, 2 workshop, 3 conversation (demo; one stays).
  */
-.hero-visual {
-  container: hero-visual / inline-size;
-}
-
 .studio {
   position: relative;
+  display: grid;
   height: 100%;
   min-height: 640px;
 }
 
-/* The layout lies over the canvas; only its controls take the pointer, the rest turns the model. */
+/* Lies over the canvas; only the conversation takes the pointer, the rest turns the model. */
 .studio-ui {
-  position: absolute;
-  inset: 0;
+  position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* However long the conversation, the model keeps a place to stand. */
+  grid-template: minmax(220px, 1fr) auto / minmax(0, 1fr);
   gap: 16px;
   padding: 24px 20px 28px;
   pointer-events: none;
-}
-
-.studio-dock,
-.studio-parts {
-  pointer-events: auto;
-}
-
-.studio-hole {
-  min-height: 0;
 }
 
 .studio-dock {
@@ -40,33 +27,20 @@
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
+  pointer-events: auto;
 }
 
 @media (min-width: 900px) {
   .studio-ui {
-    padding: calc(var(--header-h) + 8px) 32px 84px;
+    padding: calc(var(--header-h) + 8px) 32px 32px;
   }
 }
 
-.studio-status {
+.studio-off {
   font-size: 15px;
   line-height: 1.35;
   text-align: center;
   text-wrap: balance;
-  color: rgba(255, 255, 255, 0.92);
-}
-
-.studio-status[data-status='idle'] {
-  visibility: hidden;
-}
-
-.studio-status[data-status='idle']::after {
-  content: '.';
-}
-
-.studio-status[data-status='thinking']::after,
-.turns li:last-child .turn-claude:empty::after {
-  content: '…';
 }
 
 .studio-how {
@@ -74,27 +48,68 @@
   line-height: 1.4;
   text-align: center;
   text-wrap: balance;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* ---------- Conversation ---------- */
+.turns {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.turns li {
+  display: grid;
+  gap: 6px;
+}
+
+.turns li:not(:last-child) {
+  opacity: 0.72;
+}
+
+.turn-you,
+.turn-claude {
+  width: fit-content;
+  max-width: 82%;
+  padding: 10px 16px;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* A long prompt is cut, so the model above keeps its size; screen readers get all of it. */
+.turn-you span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.turn-you {
+  justify-self: end;
+  border-bottom-right-radius: 6px;
+  background: #fff;
+  color: #3d0815;
+}
+
+.turn-claude {
+  border-bottom-left-radius: 6px;
+  background: rgba(24, 4, 10, 0.5);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+/* Nothing back yet. */
+.turn-claude:empty::after {
+  content: '…';
 }
 
 /* ---------- Prompt field ---------- */
-.prompt {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-}
-
-.prompt-label {
-  font-size: clamp(18px, 3.2cqi, 22px);
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  text-align: center;
-  text-wrap: balance;
-}
-
 .prompt-bar {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 8px;
   height: 60px;
@@ -123,6 +138,8 @@
 
 /* 17px: below 16px iOS zooms the page into a focused field. */
 .prompt-bar input {
+  /* No width of its own, or the field would be wider than a small phone. */
+  width: 0;
   min-width: 0;
   flex: 1;
   height: 100%;
@@ -133,8 +150,8 @@
   outline: none;
 }
 
-.prompt-bar input::placeholder {
-  color: rgba(255, 255, 255, 0.72);
+:root[data-theme] .on-wine .prompt-bar input::placeholder {
+  color: rgba(255, 255, 255, 0.84);
   opacity: 1;
 }
 
@@ -150,7 +167,12 @@
   transition: background-color 200ms ease;
 }
 
-.prompt-bar button:hover {
+.prompt-bar button[aria-disabled] {
+  background: rgba(255, 255, 255, 0.72);
+  cursor: default;
+}
+
+.prompt-bar button:not([aria-disabled]):hover {
   background: #ffe4e9;
 }
 
@@ -184,164 +206,33 @@
   background: rgba(255, 255, 255, 0.22);
 }
 
+/* The wine is brighter in the light theme: darker glass keeps white text readable. */
+:root[data-theme='light'] .chip {
+  background: rgba(64, 6, 20, 0.34);
+}
+
+:root[data-theme='light'] .chip:hover {
+  background: rgba(64, 6, 20, 0.5);
+}
+
+:root[data-theme='light'] .studio-how {
+  color: #fff;
+  text-shadow: 0 0 12px rgba(64, 6, 20, 0.7);
+}
+
 .chip:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
-/* ---------- 2. Workshop: the parts as they arrive ---------- */
-.studio-parts {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px 8px 16px 18px;
-  border-radius: 26px;
-  background: rgba(24, 4, 10, 0.46);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
-}
-
-.studio-parts h2 {
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-}
-
-.studio-parts .studio-status,
-.studio-parts .studio-how {
-  padding-right: 10px;
-  text-align: left;
-}
-
-.studio-parts .studio-status {
-  font-size: 14px;
-}
-
-.parts {
-  min-height: 0;
-  flex: 1;
-  overflow: hidden auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
-}
-
-.parts li {
-  display: grid;
-  grid-template-columns: 14px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 34px;
-  padding: 0 10px 0 6px;
-  border-radius: 10px;
-  font-size: 14px;
-  animation: part-in 260ms ease both;
-}
-
-.parts li[data-lit] {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-.parts i {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
-}
-
-.parts em {
-  font-style: normal;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-@keyframes part-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-.studio[data-layout='2'] .studio-ui {
-  grid-template-rows: minmax(0, 1fr) 190px auto;
-}
-
-.studio[data-layout='2'] .studio-parts .studio-how {
-  display: none;
-}
-
-@container hero-visual (min-width: 560px) {
-  .studio[data-layout='2'] .studio-ui {
-    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) 220px;
-    column-gap: 20px;
-  }
-
-  .studio[data-layout='2'] .studio-dock {
-    grid-column: 1 / -1;
-  }
-
-  .studio[data-layout='2'] .studio-parts .studio-how {
-    display: block;
-  }
-}
-
-/* ---------- 3. Conversation ---------- */
-.turns {
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  font-size: 15px;
-  line-height: 1.35;
-}
-
-.turns li {
-  display: grid;
-  gap: 6px;
-}
-
-.turns li:not(:last-child) {
-  opacity: 0.72;
-}
-
-.turn-you,
-.turn-claude {
-  width: fit-content;
-  max-width: 82%;
-  padding: 10px 16px;
-  border-radius: 20px;
-}
-
-.turn-you {
-  justify-self: end;
-  border-bottom-right-radius: 6px;
-  background: #fff;
-  color: #3d0815;
-}
-
-.turn-claude {
-  border-bottom-left-radius: 6px;
-  background: rgba(24, 4, 10, 0.5);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
-}
-
 @media (max-width: 899px) {
   .studio {
-    height: 760px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .parts li {
-    animation: none;
+    min-height: 760px;
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root[data-theme] .prompt-bar > .lens,
-  .studio-parts,
   .turn-claude {
     background: #35060f;
     -webkit-backdrop-filter: none;

@@ -2,9 +2,8 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useT } from '@/lib/i18n-client';
-import type { Part } from '@/lib/model3d/spec';
+import type { BuildError } from '@/lib/model3d/spec';
 import { useIdleWebGL, usePrefersReducedMotion } from '../Hero/sceneSupport';
-import { useHeroVariant } from '../glass/variant';
 import { CanvasBoundary } from '../Wine/WineSurface';
 import { EXAMPLES, type Example } from './examples';
 import type { Stage } from './ModelCanvas';
@@ -16,17 +15,17 @@ const ModelCanvas = lazy(() => import('./ModelCanvas'));
 
 type T = ReturnType<typeof useT>;
 
-/** What is going on, in one sentence. */
-const statusOf = (t: T, { status, source, parts, fresh, ms, error }: Build) => {
+/** Claude's side of the conversation, in one sentence. */
+const replyOf = (t: T, { status, source, title, parts, fresh, ms, error }: Build) => {
   switch (status) {
     case 'thinking':
       return t('ai_thinking');
     case 'building':
-      return t('ai_building', { n: fresh });
+      return `${title}: ${t('ai_building', { n: Math.max(1, fresh) })}`;
     case 'done':
-      return source === 'live'
+      return `${title}: ${source === 'live'
         ? t('ai_done_live', { n: parts.length, s: ((ms ?? 0) / 1000).toFixed(1) })
-        : t('ai_done_saved', { n: parts.length });
+        : t('ai_done_saved', { n: parts.length })}`;
     case 'error':
       return t(`ai_error_${error}`);
     default:
@@ -36,9 +35,9 @@ const statusOf = (t: T, { status, source, parts, fresh, ms, error }: Build) => {
 
 type ElementRef = RefObject<HTMLElement | null>;
 
-/** Measures the free place the layout leaves for the model, as fractions of the panel. */
-const useStage = (panel: ElementRef, hole: ElementRef, layout: string) => {
-  const [stage, setStage] = useState<Stage>({ left: 0.05, top: 0.1, right: 0.95, bottom: 0.7 });
+/** Measures the free place the conversation leaves for the model, as fractions of the panel. */
+const useStage = (panel: ElementRef, hole: ElementRef) => {
+  const [stage, setStage] = useState<Stage>({ left: 0.05, top: 0.1, right: 0.95, bottom: 0.6 });
 
   useEffect(() => {
     const [outer, inner] = [panel.current, hole.current];
@@ -67,151 +66,135 @@ const useStage = (panel: ElementRef, hole: ElementRef, layout: string) => {
     observer.observe(inner);
 
     return () => observer.disconnect();
-  }, [panel, hole, layout]);
+  }, [panel, hole]);
 
   return stage;
 };
 
-type ChipsProps = { items: { key: string; text: string; onClick: () => void }[]; label: string };
-
-const Chips = ({ items, label }: ChipsProps) => (
-  <ul aria-label={label} className="chips">
-    {items.map(({ key, text, onClick }) => (
-      <li key={key}><button type="button" className="chip" onClick={onClick}>{text}</button></li>
-    ))}
-  </ul>
-);
-
-type PartsProps = {
-  parts: Part[];
-  fresh: number;
-  lit: number | null;
-  onLight: (index: number | null) => void;
-};
-
-/** Every part Claude wrote, as it arrives; pointing at one lights it up in the model. */
-const PartsList = ({ parts, fresh, lit, onLight }: PartsProps) => {
-  const list = useRef<HTMLOListElement>(null);
-
-  // Follows the newest part while the model is being built.
-  useEffect(() => {
-    const el = list.current;
-
-    if (el) {
-      el.scrollTop = fresh === parts.length ? 0 : el.scrollHeight;
-    }
-  }, [fresh, parts.length]);
-
-  return (
-    <ol ref={list} className="parts" onPointerLeave={() => onLight(null)}>
-      {parts.slice(0, fresh).map((part, i) => (
-        <li key={`${i}:${part.name}`} data-lit={lit === i || undefined} onPointerEnter={() => onLight(i)}>
-          <i aria-hidden style={{ background: part.color }} />
-          <span>{part.name}</span>
-          <em>{part.shape}</em>
-        </li>
-      ))}
-    </ol>
-  );
-};
-
 type Turn = { prompt: string; reply?: string };
 
+/** Turns kept on screen; older ones make room for the model. */
+const SHOWN = 2;
+/** After these the same words may work a little later, so they go back into the field. */
+const WORTH_RETRYING: BuildError[] = ['busy', 'failed', 'rate_limited'];
+const FIRST = EXAMPLES[0];
+
 /**
- * The hero's right side: a visitor writes a prompt, Claude answers with a 3D model through
- * /api/model, and its parts appear one by one. Saved models play until then.
- * Three layouts share the same engine (demo; one stays).
+ * The hero's right side: a conversation with Claude about the 3D model on screen. A prompt goes to
+ * /api/model, the parts come back one by one, and the next prompt changes the model or names
+ * another object. A saved model opens the conversation, so there is something to change.
  */
 const Studio = () => {
   const t = useT();
-  const layout = useHeroVariant();
   const webGL = useIdleWebGL();
   const reducedMotion = usePrefersReducedMotion();
-  const { build, play, ask } = useBuilder();
+  const { build, play, ask } = useBuilder({ title: t(FIRST.title), parts: FIRST.parts });
   const [failed, setFailed] = useState(false);
-  const [lit, setLit] = useState<number | null>(null);
-  const [example, setExample] = useState<Example | null>(null);
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [fresh, setFresh] = useState(false);
+  const [text, setText] = useState('');
+  const [turns, setTurns] = useState<Turn[]>([{ prompt: t(FIRST.prompt) }]);
+  /** The saved model on screen, while its saved change is on offer. */
+  const [example, setExample] = useState<Example | null>(FIRST);
+  /** The visitor wants another object: the next prompt starts a new conversation. */
+  const [startingOver, setStartingOver] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const hole = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const stage = useStage(panel, hole, layout);
-  const status = statusOf(t, build);
-  const named = build.title && (build.status === 'building' || build.status === 'done');
-  const sentence = named ? `${build.title}: ${status}` : status;
-  const no3d = webGL === false || failed;
-  const busy = build.status === 'thinking' || build.status === 'building';
+  const another = useRef<HTMLButtonElement>(null);
+  const pressed = useRef(false);
+  /** Build was pressed with next to nothing in the field. */
+  const [tooShort, setTooShort] = useState(false);
+  const stage = useStage(panel, hole);
+  const reply = replyOf(t, build);
+  const working = build.status === 'thinking' || build.status === 'building';
+  // A saved model is known in full while it plays; a live one can only be changed once it is done.
+  const busy = working && build.source === 'live' && !startingOver;
 
-  const say = (prompt: string, restart = false) =>
+  const say = (prompt: string) => {
+    // The last answer is settled now; one cut off halfway, or before it began, keeps only its name.
+    const settled = build.status === 'idle' ? t(FIRST.title) : working ? build.title : reply;
+
     setTurns(now => [
-      // The last answer is settled now: keep it as it stands.
-      ...(restart ? [] : now.map((turn, i) =>
-        (i === now.length - 1 ? { ...turn, reply: sentence } : turn))),
+      ...(startingOver ? [] : now.map((turn, i) =>
+        (i === now.length - 1 ? { ...turn, reply: settled } : turn))),
       { prompt },
     ]);
-
-  const show = useCallback((next: Example) => {
-    setExample(next);
-    play(
-      { title: t(next.title), parts: next.parts },
-      { prompt: t(next.prompt), atOnce: reducedMotion },
-    );
-  }, [play, reducedMotion, t]);
-
-  // The first model builds itself once the scene is ready, so the field below explains itself.
-  const onReady = useCallback(() => {
-    show(EXAMPLES[0]);
-    setTurns([{ prompt: t(EXAMPLES[0].prompt) }]);
-  }, [show, t]);
+  };
 
   const pick = (next: Example) => {
-    say(t(next.prompt), true);
-    setFresh(false);
-    show(next);
-  };
-
-  const change = (next: NonNullable<Example['change']>) => {
+    pressed.current = true;
     say(t(next.prompt));
-    setExample(null);
-    play(
-      { title: t(next.title), parts: next.parts },
-      { prompt: t(next.prompt), atOnce: reducedMotion, change: true },
-    );
+    setStartingOver(false);
+    setExample(next);
+    play({ title: t(next.title), parts: next.parts }, { atOnce: reducedMotion });
   };
 
-  const submit = (prompt: string) => {
-    const base = layout === '3' && !fresh && !busy && build.parts.length > 0 && build.title
-      ? { title: build.title, parts: build.parts }
-      : undefined;
-
-    say(prompt, !base);
+  const change = ({ title, prompt, parts }: NonNullable<Example['change']>) => {
+    pressed.current = true;
+    say(t(prompt));
     setExample(null);
-    setFresh(false);
-    ask(prompt, base);
+    play({ title: t(title), parts }, { atOnce: reducedMotion, change: true });
   };
 
-  const examples = (
-    <Chips
-      label={t('ai_examples')}
-      items={EXAMPLES.filter(item => item !== example).slice(0, 3).map(item => ({
-        key: item.id, text: t(item.prompt), onClick: () => pick(item),
-      }))}
-    />
-  );
+  const submit = async (prompt: string) => {
+    if (prompt.length < 2) {
+      setTooShort(true);
+      input.current?.focus({ preventScroll: true });
 
-  const statusLine = (
-    <p className="studio-status" data-status={build.status}>{layout === '2' ? status : sentence}</p>
-  );
+      return;
+    }
+
+    say(prompt);
+    setText('');
+    setExample(null);
+    setStartingOver(false);
+    const error = await ask(prompt, { change: !startingOver });
+
+    if (error) {
+      setStartingOver(startingOver);
+
+      if (WORTH_RETRYING.includes(error)) {
+        setText(now => now || prompt);
+      }
+    }
+  };
+
+  // The first model builds itself once the scene is ready, unless the visitor was faster.
+  const onReady = useCallback(() => {
+    if (build.status === 'idle') {
+      play({ title: t(FIRST.title), parts: FIRST.parts }, { atOnce: reducedMotion });
+    }
+  }, [build.status, play, reducedMotion, t]);
+
+  // A pressed suggestion leaves the list; the keyboard goes on from the one that stays.
+  useEffect(() => {
+    if (turns.length > 0 && document.activeElement === document.body && pressed.current) {
+      another.current?.focus({ preventScroll: true });
+    }
+
+    pressed.current = false;
+  }, [turns]);
+
+  const startOver = () => {
+    setStartingOver(true);
+    input.current?.focus({ preventScroll: true });
+  };
+
+  const saved = example?.change;
+  const chips = startingOver
+    ? EXAMPLES.filter(item => item !== example).slice(0, 3)
+      .map(item => ({ key: item.id, text: t(item.prompt), onClick: () => pick(item) }))
+    : [
+      ...(saved ? [{ key: 'change', text: t(saved.prompt), onClick: () => change(saved) }] : []),
+      { key: 'new', text: t('ai_new'), onClick: startOver },
+    ];
 
   return (
-    <div ref={panel} className="studio" data-layout={layout}>
+    <div ref={panel} className="studio">
       {webGL && !failed && (
         <CanvasBoundary onError={() => setFailed(true)}>
           <Suspense fallback={null}>
             <ModelCanvas
               parts={build.parts}
-              lit={layout === '2' ? lit : null}
               stage={stage}
               reducedMotion={reducedMotion}
               onReady={onReady}
@@ -223,69 +206,55 @@ const Studio = () => {
       <div className="studio-ui">
         <div ref={hole} className="studio-hole" role={build.title ? 'img' : undefined} aria-label={build.title || undefined} />
 
-        {layout === '2' && (
-          <aside className="studio-parts glass" aria-label={t('ai_parts')}>
-            <h2>{build.title || t('ai_parts')}</h2>
-            {statusLine}
-            <PartsList parts={build.parts} fresh={build.fresh} lit={lit} onLight={setLit} />
-            <p className="studio-how">{t('ai_how')}</p>
-          </aside>
-        )}
-
         <div className="studio-dock">
-          {no3d && <p className="studio-status">{t('ai_no_webgl')}</p>}
-
-          {!no3d && layout === '1' && statusLine}
-
-          {!no3d && layout === '3' && (
-            <ol className="turns" aria-label={t('ai_thread')}>
-              {turns.slice(-2).map((turn, i, all) => (
-                <li key={turns.length - all.length + i}>
-                  <p className="turn-you">{turn.prompt}</p>
-                  <p className="turn-claude">{i === all.length - 1 ? sentence : turn.reply}</p>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          {!no3d && (
-            <>
-              <PromptBar
-                inputRef={input}
-                label={t(layout === '3' && !fresh ? 'ai_label_change' : 'ai_label')}
-                labelHidden={layout === '3'}
-                placeholder={t(layout === '3' && !fresh ? 'ai_placeholder_change' : 'ai_placeholder')}
-                busy={busy}
-                onSubmit={submit}
-              />
-              {layout === '3' && !fresh
-                ? (
-                  <Chips
-                    label={t('ai_examples')}
-                    items={[
-                      ...(example?.change
-                        ? [{ key: 'change', text: t(example.change.prompt), onClick: () => change(example.change!) }]
-                        : []),
-                      {
-                        key: 'new',
-                        text: t('ai_new'),
-                        onClick: () => {
-                          setFresh(true);
-                          input.current?.focus({ preventScroll: true });
-                        },
-                      },
-                    ]}
-                  />
-                )
-                : examples}
-              {layout !== '2' && <p className="studio-how">{t('ai_how')}</p>}
-            </>
-          )}
+          {webGL === false || failed
+            ? <p className="studio-off">{t('ai_no_webgl')}</p>
+            : (
+              <>
+                <ol className="turns" aria-label={t('ai_thread')}>
+                  {turns.slice(-SHOWN).map((turn, i, all) => (
+                    <li key={turns.length - all.length + i}>
+                      <p className="turn-you"><span>{turn.prompt}</span></p>
+                      <p className="turn-claude">{i === all.length - 1 ? reply : turn.reply}</p>
+                    </li>
+                  ))}
+                </ol>
+                <PromptBar
+                  inputRef={input}
+                  label={t(startingOver ? 'ai_label' : 'ai_label_change')}
+                  placeholder={t(startingOver ? 'ai_placeholder' : 'ai_placeholder_change')}
+                  text={text}
+                  busy={busy}
+                  onText={(next) => {
+                    setText(next);
+                    setTooShort(false);
+                  }}
+                  onSubmit={submit}
+                />
+                <ul className="chips" aria-label={t('ai_suggestions')}>
+                  {chips.map(({ key, text: words, onClick }) => (
+                    <li key={key}>
+                      <button
+                        ref={key === 'new' ? another : undefined}
+                        type="button"
+                        className="chip"
+                        onClick={onClick}
+                      >
+                        {words}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="studio-how">{t(tooShort ? 'ai_error_invalid' : 'ai_how')}</p>
+              </>
+            )}
         </div>
       </div>
 
       {/* Announced once per stage, not for every part. */}
-      <p role="status" className="sr-only">{build.status === 'building' ? '' : sentence}</p>
+      <p role="status" className="sr-only">
+        {tooShort ? t('ai_error_invalid') : build.status !== 'building' && reply}
+      </p>
     </div>
   );
 };

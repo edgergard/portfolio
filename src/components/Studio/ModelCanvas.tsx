@@ -2,7 +2,10 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Box3, type Group, Mesh, NeutralToneMapping, type Texture, Vector3 } from 'three';
+import {
+  Box3, HalfFloatType, Mesh, NeutralToneMapping, Vector3, WebGLRenderTarget,
+  type Camera, type Group, type Scene, type Texture, type WebGLRenderer,
+} from 'three';
 import { FINISHES, type Part } from '@/lib/model3d/spec';
 import { useCurrentTheme } from '../../theme';
 import { damp, MAX_DT, motionSpeed, type ScenePointer } from '../Hero/motion';
@@ -20,12 +23,35 @@ const RESTING_POINTER = { current: { x: 0, y: 0, hovering: false } satisfies Sce
 const PITCH = 0.27;
 const SWAY = { angle: 0.55, pace: 0.32 };
 const FIT_RATE = 5;
+/** Fastest turn a flick can give the model, radians per second. */
+const MAX_FLING = 9;
+/** Smallest size to fit to: a part squashed to a point has none. */
+const MIN_SIZE = 0.05;
 /** Room left around the model inside its stage. */
 const AIR = 0.9;
 /** Soft studio light from all sides; the key light on top of it draws the shadows. */
 const ENVIRONMENT = 0.5;
 
-const Warmup = ({ onReady }: { onReady: () => void }) => {
+/**
+ * Everything seen through glass is drawn once more into a buffer, with shaders of its own. Compiled
+ * here as well, or the first glass part would stop the page while they link.
+ */
+const compileBehindGlass = (gl: WebGLRenderer, scene: Scene, camera: Camera) => {
+  const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType });
+
+  gl.setRenderTarget(target);
+
+  try {
+    return gl.compile(scene, camera);
+  } finally {
+    gl.setRenderTarget(null);
+    target.dispose();
+  }
+};
+
+type WarmupProps = { onReady: () => void; onLost: () => void; onRestored: () => void };
+
+const Warmup = ({ onReady, onLost, onRestored }: WarmupProps) => {
   const gl = useThree(state => state.gl);
   const scene = useThree(state => state.scene);
   const camera = useThree(state => state.camera);
@@ -47,7 +73,10 @@ const Warmup = ({ onReady }: { onReady: () => void }) => {
       scene.environment = studio;
       scene.environmentIntensity = ENVIRONMENT;
 
-      if (await whenProgramsReady(gl, gl.compile(scene, camera), isAlive)) {
+      if (
+        await whenProgramsReady(gl, compileBehindGlass(gl, scene, camera), isAlive)
+        && await whenProgramsReady(gl, gl.compile(scene, camera), isAlive)
+      ) {
         onReady();
       }
     };
@@ -64,19 +93,37 @@ const Warmup = ({ onReady }: { onReady: () => void }) => {
     };
   }, [gl, scene, camera, onReady]);
 
+  // Phones take the graphics context away from pages in the background.
+  useEffect(() => {
+    const canvas = gl.domElement;
+
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
+
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+    };
+  }, [gl, onLost, onRestored]);
+
   return null;
 };
 
-/** One hidden mesh per finish: their shaders compile in the warm-up, not when a part arrives. */
+/** One hidden mesh per kind of surface: the shaders compile in the warm-up, not when a part arrives. */
 const Swatches = () => {
-  const materials = useMemo(() => FINISHES.map(finish => materialOf({ finish, color: '#ffffff' })), []);
+  const materials = useMemo(() => [
+    ...FINISHES.map(finish => materialOf({ finish, color: '#ffffff' })),
+    // Prisms and gems have flat faces.
+    materialOf({ finish: 'matte', color: '#ffffff' }, true),
+    materialOf({ finish: 'gloss', color: '#ffffff' }, true),
+  ], []);
 
   useEffect(() => () => materials.forEach(material => material.dispose()), [materials]);
 
   return (
     <group visible={false}>
       {materials.map((material, i) => (
-        <mesh key={FINISHES[i]} material={material} castShadow receiveShadow>
+        <mesh key={i} material={material} castShadow receiveShadow>
           <boxGeometry args={[0.1, 0.1, 0.1]} />
         </mesh>
       ))}
@@ -96,27 +143,34 @@ const useDrag = (host: RefObject<HTMLElement | null>) => {
     }
 
     let last = 0;
+    /** The finger or button that holds the model; others are ignored. */
+    let holder: number | null = null;
 
     const down = (e: PointerEvent) => {
-      if (e.button === 0) {
+      if (e.button === 0 && holder === null) {
+        holder = e.pointerId;
         last = e.clientX;
         drag.current.held = true;
+        drag.current.velocity = 0;
         el.setPointerCapture(e.pointerId);
       }
     };
 
     const move = (e: PointerEvent) => {
-      if (drag.current.held) {
+      if (e.pointerId === holder) {
         const step = (e.clientX - last) * 0.009;
 
         last = e.clientX;
         drag.current.angle += step;
-        drag.current.velocity = step * 60;
+        drag.current.velocity = Math.max(-MAX_FLING, Math.min(MAX_FLING, step * 60));
       }
     };
 
-    const up = () => {
-      drag.current.held = false;
+    const up = (e: PointerEvent) => {
+      if (e.pointerId === holder) {
+        holder = null;
+        drag.current.held = false;
+      }
     };
 
     el.addEventListener('pointerdown', down);
@@ -138,7 +192,7 @@ const useDrag = (host: RefObject<HTMLElement | null>) => {
 type TurntableProps = Props & { host: RefObject<HTMLElement | null>; speed: number };
 
 /** Stands the model on a shadow, fits it to the stage as it grows and turns it. */
-const Turntable = ({ parts, lit, stage, reducedMotion, host, speed }: TurntableProps) => {
+const Turntable = ({ parts, stage, reducedMotion, host, speed }: TurntableProps) => {
   const drag = useDrag(host);
   const holder = useRef<Group>(null);
   const model = useRef<Group>(null);
@@ -186,9 +240,9 @@ const Turntable = ({ parts, lit, stage, reducedMotion, host, speed }: TurntableP
     const size = box.getSize(new Vector3());
 
     box.getCenter(fit.current.center);
-    fit.current.height = size.y;
+    fit.current.height = Math.max(MIN_SIZE, size.y);
     // Turning sweeps a circle: its radius decides how wide a place the model needs.
-    fit.current.radius = Math.hypot(size.x, size.z) / 2;
+    fit.current.radius = Math.max(MIN_SIZE, Math.hypot(size.x, size.z) / 2);
   }, [parts]);
 
   useFrame((_, delta) => {
@@ -226,7 +280,10 @@ const Turntable = ({ parts, lit, stage, reducedMotion, host, speed }: TurntableP
 
     const spin = drag.current;
 
-    if (!spin.held) {
+    if (spin.held) {
+      // Held still for a moment, it stays where it is let go.
+      spin.velocity = damp(spin.velocity, 0, 12, dt);
+    } else {
       time.current += dt * speed;
       spin.angle += spin.velocity * dt;
       spin.velocity = damp(spin.velocity, 0, 3, dt);
@@ -240,7 +297,7 @@ const Turntable = ({ parts, lit, stage, reducedMotion, host, speed }: TurntableP
   return (
     <group ref={holder}>
       <group ref={model}>
-        <ModelParts parts={parts} lit={lit} still={reducedMotion} />
+        <ModelParts parts={parts} still={reducedMotion} />
         {parts.length > 0 && (
           <mesh rotation-x={-Math.PI / 2} position-y={-0.01} receiveShadow>
             <circleGeometry args={[9, 48]} />
@@ -254,7 +311,6 @@ const Turntable = ({ parts, lit, stage, reducedMotion, host, speed }: TurntableP
 
 type Props = {
   parts: Part[];
-  lit?: number | null;
   stage: Stage;
   reducedMotion: boolean;
   /** The scene is compiled and visible. */
@@ -272,12 +328,18 @@ const ModelCanvas = (props: Props) => {
   const speed = motionSpeed(props.reducedMotion);
   const theme = useCurrentTheme();
   const [ready, setReady] = useState(false);
+  /** Goes up to start the scene anew: what lived in a lost context doesn't come back with it. */
+  const [life, setLife] = useState(0);
   const { onReady } = props;
   const latest = useRef(onReady);
   const warm = useCallback(() => {
     setReady(true);
     latest.current?.();
   }, []);
+
+  // The CSS wine shows meanwhile.
+  const lost = useCallback(() => setReady(false), []);
+  const restored = useCallback(() => setLife(now => now + 1), []);
 
   useEffect(() => {
     latest.current = onReady;
@@ -286,6 +348,7 @@ const ModelCanvas = (props: Props) => {
   return (
     <div ref={host} data-testid="model-canvas-host" data-ready={ready} className="absolute inset-0 cursor-grab touch-pan-y active:cursor-grabbing">
       <Canvas
+        key={life}
         shadows="percentage"
         dpr={[1, 2]}
         camera={{ fov: 32, position: [0, 0, 8], near: 0.1, far: 100 }}
@@ -298,7 +361,7 @@ const ModelCanvas = (props: Props) => {
         style={{ opacity: ready ? 1 : 0, transition: 'opacity 400ms ease' }}
       >
         <color attach="background" args={[WINE_THEMES[theme].bg]} />
-        <Warmup onReady={warm} />
+        <Warmup onReady={warm} onLost={lost} onRestored={restored} />
         <Swatches />
         <directionalLight
           position={[3.5, 6, 5]}

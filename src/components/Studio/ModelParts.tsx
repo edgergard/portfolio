@@ -9,7 +9,6 @@ import { geometryOf, isFaceted, placesOf } from './geometry';
 const SPIN = 2.4;
 /** How long a new part takes to pop into place, seconds. */
 const POP = 0.5;
-const HIGHLIGHT = '#ffb3c1';
 
 /** The five finishes as three.js materials. */
 export const materialOf = ({ finish, color }: Pick<Part, 'finish' | 'color'>, flatShading = false): Material => {
@@ -51,9 +50,9 @@ type Vec3 = [number, number, number];
 
 const from = ([x, y, z]: Vec3, to: Vec3): Vec3 => [to[0] - x, to[1] - y, to[2] - z];
 
-type PartProps = { part: Part; lit: boolean; still: boolean };
+type PartProps = { part: Part; still: boolean };
 
-const PartMesh = ({ part, lit, still }: PartProps) => {
+const PartMesh = ({ part, still }: PartProps) => {
   const geometry = useMemo(() => geometryOf(part), [part]);
   const material = useMemo(() => materialOf(part, isFaceted(part)), [part]);
   const places = useMemo(() => placesOf(part), [part]);
@@ -63,13 +62,6 @@ const PartMesh = ({ part, lit, still }: PartProps) => {
 
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
-
-  useEffect(() => {
-    if (material instanceof MeshStandardMaterial) {
-      material.emissive.set(lit ? HIGHLIGHT : part.finish === 'glow' ? part.color : '#000000');
-      material.emissiveIntensity = lit ? 0.55 : 1;
-    }
-  }, [material, lit, part]);
 
   useFrame((_, delta) => {
     const group = root.current;
@@ -98,8 +90,13 @@ const PartMesh = ({ part, lit, still }: PartProps) => {
         object.scale.set(full[0] * scale, full[1] * scale, full[2] * scale);
       }
 
-      if (spins && part.spin) {
-        object.rotation[part.spin] = turned.current;
+      // All axes: a changed part may spin around another one, or no longer.
+      if ('spins' in object.userData) {
+        object.rotation.set(0, 0, 0);
+
+        if (spins && part.spin) {
+          object.rotation[part.spin] = turned.current;
+        }
       }
     });
   });
@@ -146,16 +143,14 @@ const PartMesh = ({ part, lit, still }: PartProps) => {
 
 type Props = {
   parts: Part[];
-  /** Index of the part to light up (hovered in the parts list). */
-  lit?: number | null;
   /** No pops and no spinning (reduced motion). */
   still: boolean;
 };
 
 /** The model itself: one component per part, so a part that arrives doesn't rebuild the others. */
-const ModelParts = ({ parts, lit = null, still }: Props) => (
+const ModelParts = ({ parts, still }: Props) => (
   <>
-    {parts.map((part, i) => <PartMesh key={`${i}:${part.name}`} part={part} lit={lit === i} still={still} />)}
+    {parts.map((part, i) => <PartMesh key={`${i}:${part.name}`} part={part} still={still} />)}
   </>
 );
 

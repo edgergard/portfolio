@@ -1,25 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { MODEL_ENDPOINT, type BuildError, type BuildEvent, type Model, type Part } from '@/lib/model3d/spec';
+import {
+  LIMITS, MODEL_ENDPOINT, type BuildError, type BuildEvent, type Model, type Part,
+} from '@/lib/model3d/spec';
 
 export type Build = {
   /** thinking: asked, nothing back yet; building: parts are arriving. */
   status: 'idle' | 'thinking' | 'building' | 'done' | 'error';
   /** saved: made earlier and played back; live: asked for just now. */
   source: 'saved' | 'live';
-  /** What was asked, as shown to the visitor. */
-  prompt: string;
   title: string;
   parts: Part[];
   /** How many parts of the current answer are in; the rest are left from the model being changed. */
   fresh: number;
   ms?: number;
-  tokens?: number;
   error?: BuildError;
 };
 
-const EMPTY: Build = { status: 'idle', source: 'saved', prompt: '', title: '', parts: [], fresh: 0 };
+const EMPTY: Build = { status: 'idle', source: 'saved', title: '', parts: [], fresh: 0 };
 /** Pace of a saved model, close to how parts arrive from Claude. */
 const STEP_MS = 110;
+const ERRORS: readonly unknown[] = [
+  'invalid', 'not_configured', 'rate_limited', 'busy', 'declined', 'failed',
+] satisfies BuildError[];
 
 /** While a model is being changed, parts not rewritten yet stay in place, so it never falls apart. */
 export const merge = (incoming: Part[], previous: Part[]) =>
@@ -52,24 +54,28 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
 }
 
 const errorIn = async (response: Response): Promise<BuildError> => {
-  const body = await response.json().catch(() => null) as { error?: BuildError } | null;
+  const body = await response.json().catch(() => null) as { error?: unknown } | null;
 
-  return body?.error ?? 'failed';
+  return ERRORS.includes(body?.error) ? body?.error as BuildError : 'failed';
 };
 
-/** The model on screen: plays saved ones, asks the server for new ones, one at a time. */
-export const useBuilder = () => {
+/**
+ * The model on screen: plays saved ones, asks the server for new ones, one at a time.
+ * `first` is the model a change applies to before anything was built.
+ */
+export const useBuilder = (first: Model) => {
   const [build, setBuild] = useState<Build>(EMPTY);
   const stop = useRef<() => void>(() => {});
+  /** The last model that was finished, or a saved one while it plays: what a change starts from. */
+  const whole = useRef(first);
 
   useEffect(() => () => stop.current(), []);
 
   /** Plays a model made earlier, part by part (or at once under reduced motion). */
-  const play = useCallback((model: Model, { prompt = '', atOnce = false, change = false } = {}) => {
+  const play = useCallback((model: Model, { atOnce = false, change = false } = {}) => {
     stop.current();
-    const done: Build = {
-      status: 'done', source: 'saved', prompt, title: model.title, parts: model.parts, fresh: model.parts.length,
-    };
+    whole.current = model;
+    const done: Build = { ...EMPTY, ...model, status: 'done', fresh: model.parts.length };
 
     if (atOnce) {
       setBuild(done);
@@ -99,64 +105,74 @@ export const useBuilder = () => {
     stop.current = () => clearInterval(timer);
   }, []);
 
-  /** Asks Claude for a new model, or for a change to `base`. */
-  const ask = useCallback(async (prompt: string, base?: Model) => {
+  /**
+   * Asks Claude for a model; with `change`, for a change to the last one (Claude may still answer
+   * with another object). Resolves to what went wrong, or to nothing: done, or stopped on the way.
+   */
+  const ask = useCallback(async (prompt: string, { change = false } = {}) => {
     stop.current();
     const controller = new AbortController();
+    const { signal } = controller;
+    const before = whole.current;
+    let base = change ? before : undefined;
 
     stop.current = () => controller.abort();
 
-    const fail = (error: BuildError) =>
-      setBuild(now => ({
-        ...now, status: 'error', error, title: base?.title ?? '', parts: base?.parts ?? [], fresh: 0,
-      }));
+    // Whatever arrived is dropped: the visitor gets the last whole model back.
+    const fail = (error: BuildError): BuildError | undefined => {
+      if (signal.aborted) {
+        return undefined;
+      }
+
+      setBuild({ ...EMPTY, ...before, status: 'error', source: 'live', error });
+
+      return error;
+    };
 
     // The old model stays on screen until the first new part.
-    setBuild(now => ({ ...EMPTY, status: 'thinking', source: 'live', prompt, title: base?.title ?? '', parts: base?.parts ?? now.parts }));
+    setBuild(now => ({ ...now, status: 'thinking', source: 'live', fresh: 0, error: undefined }));
 
     try {
       const response = await fetch(MODEL_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt, base }),
-        signal: controller.signal,
+        signal,
       });
 
       if (!response.ok || !response.body) {
-        fail(await errorIn(response));
-
-        return;
+        return fail(await errorIn(response));
       }
 
       const parts: Part[] = [];
-      let finished = false;
+      let title = base?.title ?? prompt.slice(0, LIMITS.title);
 
       for await (const event of readEvents(response.body)) {
+        if (signal.aborted) {
+          return undefined;
+        }
+
         if (event.type === 'title') {
-          setBuild(now => ({ ...now, title: event.title }));
+          title = event.title;
+          base = event.isNew ? undefined : base;
         } else if (event.type === 'part') {
           parts.push(event.part);
-          const shown = [...parts];
+          const next = { title, fresh: parts.length, parts: merge(parts, base?.parts ?? []) };
 
-          setBuild(now => ({
-            ...now, status: 'building', fresh: shown.length, parts: base ? merge(shown, base.parts) : shown,
-          }));
+          setBuild(now => ({ ...now, ...next, status: 'building' }));
         } else if (event.type === 'done') {
-          finished = true;
-          setBuild(now => ({ ...now, status: 'done', parts: [...parts], fresh: parts.length, ms: event.ms, tokens: event.tokens }));
+          whole.current = { title, parts };
+          setBuild(now => ({ ...now, title, parts, status: 'done', fresh: parts.length, ms: event.ms }));
+
+          return undefined;
         } else {
-          finished = true;
-          fail(event.error);
+          return fail(event.error);
         }
       }
 
-      if (!finished) {
-        fail('failed');
-      }
+      return fail('failed');
     } catch {
-      if (!controller.signal.aborted) {
-        fail('failed');
-      }
+      return fail('failed');
     }
   }, []);
 

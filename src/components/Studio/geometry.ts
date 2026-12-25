@@ -65,7 +65,7 @@ export const geometryOf = (part: Part): BufferGeometry => {
       const profile = part.profile.map(([x, y]) => new Vector2(Math.max(0, x), y));
       const curve = part.smooth ? smoothProfile(profile) : profile;
 
-      return new LatheGeometry(curve, 56);
+      return new LatheGeometry(curve, Math.round(56 * detail));
     }
 
     case 'extrude': {
@@ -86,8 +86,8 @@ export const geometryOf = (part: Part): BufferGeometry => {
         bevelEnabled: part.bevel > 0,
         bevelSize: part.bevel,
         bevelThickness: part.bevel,
-        bevelSegments: 3,
-        curveSegments: 10,
+        bevelSegments: Math.round(3 * detail),
+        curveSegments: Math.round(10 * detail),
       });
 
       return geometry.translate(0, 0, -part.depth / 2);
@@ -95,10 +95,15 @@ export const geometryOf = (part: Part): BufferGeometry => {
 
     case 'tube': {
       const path = part.path.map(([x, y, z]) => new Vector3(x, y, z));
-
       const curve = new CatmullRomCurve3(path, part.closed);
 
-      return new TubeGeometry(curve, path.length * 10, part.radius, 14, part.closed);
+      return new TubeGeometry(
+        curve,
+        Math.round(path.length * 10 * detail),
+        part.radius,
+        Math.round(14 * detail),
+        part.closed,
+      );
     }
   }
 };

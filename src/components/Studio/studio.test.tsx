@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { Box3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toPalette } from '@/lib/model3d/palette';
 import { copiesOf, LIMITS, PartSchema, type BuildEvent, type Part } from '@/lib/model3d/spec';
 import { EN, UA } from '@/translations';
 import { EXAMPLES } from './examples';
@@ -24,6 +25,12 @@ describe('saved examples', () => {
 
       expect(Number.isFinite(box.min.length() + box.max.length()), one.name).toBe(true);
       expect(box.isEmpty(), one.name).toBe(false);
+    }
+  });
+
+  it.each(models)('$id: is written in the portfolio colours', ({ parts }) => {
+    for (const { name, color } of parts) {
+      expect(toPalette(color), name).toBe(color);
     }
   });
 
@@ -53,6 +60,8 @@ describe('placesOf', () => {
   });
 });
 
+type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
 const stream = (events: BuildEvent[]) =>
   new Response(events.map(event => JSON.stringify(event)).join('\n'));
 
@@ -68,37 +77,94 @@ describe('useBuilder', () => {
     expect(merge([c], [a, b]).map(({ name }) => name)).toEqual(['c', 'b']);
   });
 
+  const boat = { title: 'Boat', parts: [part({ name: 'Hull' }), part({ name: 'Mast' })] };
+  const answer = (...events: BuildEvent[]) => {
+    const fetched = vi.fn<Fetch>(async () => stream(events));
+
+    vi.stubGlobal('fetch', fetched);
+
+    return fetched;
+  };
+
   it('builds the model Claude streams', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => stream([
-      { type: 'title', title: 'Boat' },
+    const fetched = answer(
+      { type: 'title', title: 'Kite', isNew: false },
       { type: 'part', part: part() },
       { type: 'done', ms: 4200, tokens: 300 },
-    ])));
-    const { result } = renderHook(() => useBuilder());
+    );
+    const { result } = renderHook(() => useBuilder(boat));
 
-    await act(() => result.current.ask('a boat'));
-    expect(result.current.build).toMatchObject({ status: 'done', source: 'live', title: 'Boat', fresh: 1, ms: 4200 });
+    await act(() => result.current.ask('a kite'));
+    expect(result.current.build).toMatchObject({ status: 'done', source: 'live', title: 'Kite', fresh: 1, ms: 4200 });
+    expect(JSON.parse(fetched.mock.calls[0][1].body as string)).toEqual({ prompt: 'a kite' });
   });
 
-  it('goes back to the model on screen when a change fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => stream([
-      { type: 'part', part: part({ name: 'half done' }) },
-      { type: 'error', error: 'failed' },
-    ])));
-    const { result } = renderHook(() => useBuilder());
+  it('sends the last whole model along with a change', async () => {
+    const fetched = answer({ type: 'part', part: part() }, { type: 'done', ms: 1, tokens: 1 });
+    const { result } = renderHook(() => useBuilder(boat));
 
-    await act(() => result.current.ask('add wings', { title: 'Boat', parts: [part()] }));
+    await act(() => result.current.ask('add a sail', { change: true }));
+    expect(JSON.parse(fetched.mock.calls[0][1].body as string).base).toMatchObject({ title: 'Boat' });
+    await act(() => result.current.ask('and a flag', { change: true }));
+    // Without a title line the name stays, and the changed model is the next one to change.
+    expect(JSON.parse(fetched.mock.calls[1][1].body as string).base)
+      .toMatchObject({ title: 'Boat', parts: [{ name: 'Case' }] });
+  });
+
+  it.each([
+    [false, ['Case', 'Mast']],
+    [true, ['Case']],
+  ])('while parts arrive, keeps the rest of the old model unless it is another object (%s)', async (isNew, names) => {
+    let release = () => {};
+
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const events: BuildEvent[] = [{ type: 'title', title: 'New', isNew }, { type: 'part', part: part() }];
+
+        controller.enqueue(new TextEncoder().encode(events.map(event => `${JSON.stringify(event)}\n`).join('')));
+        release = () => controller.close();
+      },
+    });
+
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body)));
+    const { result } = renderHook(() => useBuilder(boat));
+
+    act(() => void result.current.ask('do it', { change: true }));
+    await waitFor(() => expect(result.current.build.status).toBe('building'));
+    expect(result.current.build.parts.map(({ name }) => name)).toEqual(names);
+    await act(async () => release());
+  });
+
+  it.each([true, false])('goes back to the last whole model when a prompt fails (change: %s)', async (change) => {
+    answer({ type: 'part', part: part({ name: 'half done' }) }, { type: 'error', error: 'failed' });
+    const { result } = renderHook(() => useBuilder(boat));
+
+    await act(async () => expect(await result.current.ask('add wings', { change })).toBe('failed'));
     expect(result.current.build).toMatchObject({ status: 'error', error: 'failed', title: 'Boat' });
-    expect(result.current.build.parts.map(({ name }) => name)).toEqual(['Case']);
+    expect(result.current.build.parts.map(({ name }) => name)).toEqual(['Hull', 'Mast']);
+  });
+
+  it('stays quiet when a newer request replaced it', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'busy' }, { status: 429 })));
+    const { result } = renderHook(() => useBuilder(boat));
+
+    await act(async () => {
+      const asked = result.current.ask('a kite');
+
+      result.current.play(boat, { atOnce: true });
+      expect(await asked).toBeUndefined();
+    });
+    expect(result.current.build).toMatchObject({ status: 'done', title: 'Boat' });
   });
 
   it.each([
     [Response.json({ error: 'rate_limited' }, { status: 429 }), 'rate_limited'],
     [new Response('<html>', { status: 500 }), 'failed'],
+    [Response.json({ error: 'forbidden' }, { status: 403 }), 'failed'],
     [stream([{ type: 'part', part: part() }]), 'failed'],
   ])('names what went wrong (%#)', async (response, error) => {
     vi.stubGlobal('fetch', vi.fn(async () => response));
-    const { result } = renderHook(() => useBuilder());
+    const { result } = renderHook(() => useBuilder(boat));
 
     await act(() => result.current.ask('a boat'));
     expect(result.current.build).toMatchObject({ status: 'error', error });
@@ -106,7 +172,7 @@ describe('useBuilder', () => {
   });
 
   it('plays a saved model part by part, or at once', async () => {
-    const { result } = renderHook(() => useBuilder());
+    const { result } = renderHook(() => useBuilder(boat));
     const model = { title: 'Pair', parts: [part(), part({ name: 'Two' })] };
 
     act(() => result.current.play(model));

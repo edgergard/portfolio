@@ -7,8 +7,9 @@ const line = (value: object) => parseLine(JSON.stringify(value));
 
 describe('parseLine', () => {
   it('reads a title and cuts an endless one', () => {
-    expect(line({ title: 'Toy rocket' })).toEqual({ kind: 'title', title: 'Toy rocket' });
-    expect(line({ title: 'x'.repeat(500) })).toEqual({ kind: 'title', title: 'x'.repeat(LIMITS.title) });
+    expect(line({ title: 'Toy rocket' })).toEqual({ kind: 'title', title: 'Toy rocket', isNew: false });
+    expect(line({ title: 'x'.repeat(500) })).toMatchObject({ title: 'x'.repeat(LIMITS.title) });
+    expect(line({ title: 'Tea pot', new: true })).toMatchObject({ isNew: true });
   });
 
   it('reads a part and fills in what was left out', () => {
@@ -33,6 +34,11 @@ describe('parseLine', () => {
     expect(line({ ...box, grid: { count: [16, 16, 16], gap: [1, 1, 1] } })).toBeNull();
   });
 
+  it('paints every part in the portfolio colours', () => {
+    expect(line({ ...box, color: '#FF0000' })).toMatchObject({ part: { color: '#b8233f' } });
+    expect(line({ ...box, color: '#ffe27a' })).toMatchObject({ part: { color: '#e4e4e7' } });
+  });
+
   it('understands a polite no', () => {
     expect(line({ decline: true })).toEqual({ kind: 'decline' });
   });
@@ -47,7 +53,7 @@ describe('userMessage', () => {
     const message = userMessage('make it blue', { title: 'Case', parts: [PartSchema.parse(box)] });
 
     expect(message).toContain('{"title":"Case"}');
-    expect(message).toContain('"name":"Case"');
+    expect(message).toContain('{"shape":"box","size":[1,2,3],"name":"Case","color":"#ffffff"}');
     expect(message.endsWith('<request>make it blue</request>')).toBe(true);
   });
 });

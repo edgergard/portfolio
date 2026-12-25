@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { toPalette } from './palette';
 
 /**
  * A 3D model as data. Claude writes it as JSON Lines (a title line, then one line per part), the
@@ -14,6 +15,8 @@ export const LIMITS = {
   parts: 70,
   /** Copies one part may turn into (ring × grid × mirror). */
   copies: 80,
+  /** Copies of all parts together: each one is drawn on its own, on phones too. */
+  meshes: 300,
   points: 40,
   title: 60,
 } as const;
@@ -34,7 +37,7 @@ export const FINISHES = ['matte', 'gloss', 'metal', 'glass', 'glow'] as const;
 /** What every part has, whatever its shape. Angles are in degrees. */
 const common = {
   name: z.string().trim().min(1).max(40),
-  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i).transform(toPalette),
   finish: z.enum(FINISHES).default('matte'),
   at: vec3.default([0, 0, 0]),
   turn: z.tuple([angle, angle, angle]).default([0, 0, 0]),
@@ -92,6 +95,8 @@ export type ModelInput = { title: string; parts: PartInput[] };
 
 const TitleSchema = z.object({
   title: z.string().trim().min(1).transform(t => t.slice(0, LIMITS.title)),
+  /** In a conversation: another object, not a change to the one on screen. */
+  new: z.boolean().default(false),
 });
 const DeclineSchema = z.object({ decline: z.literal(true) });
 
@@ -102,7 +107,7 @@ export const copiesOf = ({ mirror, ring, grid }: Part) => {
   return (mirror ? 2 : 1) * (ring?.count ?? 1) * x * y * z;
 };
 
-export type Line = { kind: 'title'; title: string } | { kind: 'part'; part: Part } | { kind: 'decline' };
+export type Line = { kind: 'title'; title: string; isNew: boolean } | { kind: 'part'; part: Part } | { kind: 'decline' };
 
 /** One line of Claude's answer, or null when it isn't one we can use. */
 export const parseLine = (raw: string): Line | null => {
@@ -129,7 +134,7 @@ export const parseLine = (raw: string): Line | null => {
   const title = TitleSchema.safeParse(json);
 
   if (title.success) {
-    return { kind: 'title', title: title.data.title };
+    return { kind: 'title', title: title.data.title, isNew: title.data.new };
   }
 
   return DeclineSchema.safeParse(json).success ? { kind: 'decline' } : null;
@@ -140,7 +145,8 @@ export const RequestSchema = z.object({
   prompt: z.string().trim().min(2).max(LIMITS.prompt),
   base: z.object({
     title: z.string().trim().min(1).max(LIMITS.title),
-    parts: z.array(PartSchema).min(1).max(LIMITS.parts),
+    parts: z.array(PartSchema).min(1).max(LIMITS.parts)
+      .refine(parts => parts.reduce((sum, part) => sum + copiesOf(part), 0) <= LIMITS.meshes),
   }).optional(),
 });
 
@@ -148,7 +154,7 @@ export type BuildError = 'invalid' | 'not_configured' | 'rate_limited' | 'busy' 
 
 /** One line of our own answer to the page. */
 export type BuildEvent =
-  | { type: 'title'; title: string }
+  | { type: 'title'; title: string; isNew: boolean }
     | { type: 'part'; part: Part }
     | { type: 'done'; ms: number; tokens: number }
     | { type: 'error'; error: BuildError };

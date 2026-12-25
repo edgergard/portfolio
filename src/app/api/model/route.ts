@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { SYSTEM_PROMPT, userMessage } from '@/lib/model3d/prompt';
-import { LIMITS, parseLine, RequestSchema, type BuildError, type BuildEvent } from '@/lib/model3d/spec';
+import {
+  copiesOf, LIMITS, parseLine, RequestSchema, type BuildError, type BuildEvent,
+} from '@/lib/model3d/spec';
 import { createRateLimit, WINDOW_MS } from '@/lib/rateLimit';
 import { clientIp, sameOrigin } from '@/lib/sameOrigin';
 
@@ -13,12 +15,14 @@ import { clientIp, sameOrigin } from '@/lib/sameOrigin';
  * on the answer, per visitor, per instance per day, and the spend limit in the Claude Console.
  */
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+/** Room for the longest answer; most take well under a minute. */
+export const maxDuration = 300;
 
 const MODEL = 'claude-opus-5-6';
 /** Bounds the price of one answer; a 40-part model takes about half of it. */
 const MAX_TOKENS = 8000;
-const TIMEOUT_MS = 55_000;
+/** How long Claude may stay silent, before the answer or in the middle of it. */
+const SILENCE_MS = 30_000;
 /** A full model sent back for a change fits well within this. */
 const MAX_BODY = 60_000;
 
@@ -37,7 +41,11 @@ type Send = (event: BuildEvent) => void;
 /** Reads Claude's stream line by line and sends on what fits the spec. */
 const build = async (request: Request, input: Input, send: Send) => {
   const started = Date.now();
-  const stream = new Anthropic({ maxRetries: 1, timeout: TIMEOUT_MS }).beta.messages.stream(
+  // No retries: the visitor is told at once and can press the button again.
+  const claude = new Anthropic({
+    maxRetries: 0, timeout: SILENCE_MS, streamIdleTimeout: SILENCE_MS,
+  });
+  const stream = claude.beta.messages.stream(
     {
       model: MODEL,
       max_tokens: MAX_TOKENS,
@@ -50,22 +58,27 @@ const build = async (request: Request, input: Input, send: Send) => {
       fallbacks: 'default',
     },
     // The visitor left or asked for something else: stop paying for the answer.
+    // On Vercel this needs supportsCancellation in vercel.json.
     { signal: request.signal },
   );
 
   let buffer = '';
   let parts = 0;
+  let meshes = 0;
   let declined = false;
+  let isNew = !input.base;
 
   const take = (raw: string) => {
     const line = parseLine(raw);
 
     if (line?.kind === 'title') {
-      send({ type: 'title', title: line.title });
+      send({ type: 'title', title: line.title, isNew: line.isNew });
+      isNew ||= line.isNew;
     } else if (line?.kind === 'decline') {
       declined = true;
-    } else if (line && parts < LIMITS.parts) {
+    } else if (line && parts < LIMITS.parts && meshes + copiesOf(line.part) <= LIMITS.meshes) {
       parts += 1;
+      meshes += copiesOf(line.part);
       send({ type: 'part', part: line.part });
     }
   };
@@ -85,7 +98,8 @@ const build = async (request: Request, input: Input, send: Send) => {
 
   if (declined || stop === 'refusal') {
     send({ type: 'error', error: 'declined' });
-  } else if (parts === 0) {
+  // A changed model cut short would lose its last parts; a new one is still worth showing.
+  } else if (parts === 0 || (!isNew && stop !== 'end_turn')) {
     log(`no usable parts (${stop})`);
     send({ type: 'error', error: 'failed' });
   } else {
@@ -94,22 +108,17 @@ const build = async (request: Request, input: Input, send: Send) => {
 };
 
 const errorOf = (error: unknown): BuildError => {
-  if (
-    error instanceof Anthropic.AuthenticationError
-    || error instanceof Anthropic.PermissionDeniedError
-  ) {
-    return 'not_configured';
+  if (!(error instanceof Anthropic.APIError)) {
+    return 'failed';
   }
 
-  // 429 is our rate limit at Anthropic, 529 is their load: later may work.
-  if (
-    error instanceof Anthropic.RateLimitError
-    || (error instanceof Anthropic.APIError && error.status === 529)
-  ) {
-    return 'busy';
+  // Too many requests or too much load on Claude, also in the middle of an answer: later may work.
+  if (error.type === 'rate_limit_error' || error.type === 'overloaded_error' || error.status === 529) {
+    return error.errorCode === 'enforced_spend_limit_reached' ? 'not_configured' : 'busy';
   }
 
-  return 'failed';
+  // The key, its rights, its billing or its spend limit (a 400): trying again won't help.
+  return [400, 401, 402, 403].includes(error.status ?? 0) ? 'not_configured' : 'failed';
 };
 
 export async function POST(request: Request) {
@@ -165,7 +174,7 @@ export async function POST(request: Request) {
         await build(request, parsed.data, send);
       } catch (error) {
         if (!request.signal.aborted) {
-          log('the request to Claude failed.', error instanceof Anthropic.APIError ? error.status ?? error.name : error);
+          log('the request to Claude failed.', error instanceof Error ? error.message : error);
           send({ type: 'error', error: errorOf(error) });
         }
       }
