@@ -239,6 +239,15 @@ describe('the saved models', () => {
     expect(words()).toBe(PROMPTS[1]);
   });
 
+  it('wait while the visitor holds the model, wherever it is let go', async () => {
+    fireEvent.pointerDown(screen.getByTestId('canvas'));
+    await idle();
+    expect(words()).toBe(PROMPTS[0]);
+    fireEvent.pointerUp(window);
+    await turnOver();
+    expect(words()).toBe(PROMPTS[1]);
+  });
+
   it('stop for good once the visitor asks for a model', async () => {
     const { send } = claude();
 

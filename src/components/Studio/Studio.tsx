@@ -195,6 +195,23 @@ const Studio = () => {
     }
   };
 
+  // Let go of anywhere, also outside the panel.
+  useEffect(() => {
+    if (!held) {
+      return;
+    }
+
+    const release = () => setHeld(false);
+
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+    };
+  }, [held]);
+
   // Demo only: a wait like the real one, without a request.
   const rehearse = () => {
     const next = EXAMPLES[(tour.index + demo.run) % EXAMPLES.length];
@@ -253,13 +270,7 @@ const Studio = () => {
   const anew = touring || startingOver;
 
   return (
-    <div
-      ref={panel}
-      className="studio"
-      onPointerDown={() => setHeld(true)}
-      onPointerUp={() => setHeld(false)}
-      onPointerCancel={() => setHeld(false)}
-    >
+    <div ref={panel} className="studio" onPointerDown={() => setHeld(true)}>
       {webGL && !failed && (
         <CanvasBoundary onError={() => setFailed(true)}>
           <Suspense fallback={null}>
