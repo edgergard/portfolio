@@ -151,7 +151,7 @@ describe('Hero', () => {
 
   it('opens a conversation about a 3D model in place of a picture', () => {
     renderHero();
-    expect(screen.getByLabelText(EN.ai_label_change)).toHaveAttribute('maxlength', '160');
+    expect(screen.getByLabelText(EN.ai_label)).toHaveAttribute('maxlength', '160');
     expect(within(screen.getByRole('list', { name: EN.ai_thread })).getByText(EN.ai_ex_computer_prompt))
       .toBeInTheDocument();
   });
@@ -219,7 +219,7 @@ describe('Hero static HTML', () => {
     const dict = lang === 'uk' ? UA : EN;
 
     expect(html).toContain('hero-wine-fallback');
-    expect(html).toContain(dict.ai_label_change);
+    expect(html).toContain(dict.ai_label);
     expect(html).toContain(dict.ai_ex_computer_prompt);
     // The scene mounts on the client only; the one <canvas> is the primary button's Wine layer.
     const canvases = [...doc.querySelectorAll('canvas')];

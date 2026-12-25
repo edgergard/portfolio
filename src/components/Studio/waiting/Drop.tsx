@@ -12,14 +12,7 @@ const Drop = ({ phase }: WaitProps) => {
     }
   });
 
-  return (
-    <group ref={root} visible={false}>
-      <mesh>
-        <icosahedronGeometry args={[0.4, 4]} />
-        <meshStandardMaterial color="#e4e4e7" />
-      </mesh>
-    </group>
-  );
+  return <group ref={root} visible={false} />;
 };
 
 export default Drop;
