@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INTRO, SUGGESTIONS } from '@/lib/assistant/protocol';
 import { I18nProvider } from '@/lib/i18n-client';
@@ -29,6 +29,17 @@ const written = (text: string) => async () => new Response(
   [{ type: 'lang', lang: 'en' }, { type: 'text', text }, { type: 'done' }]
     .map(event => `${JSON.stringify(event)}\n`).join(''),
 );
+
+/** A page without the first screen: the menu waits in the corner. */
+const openCorner = () => {
+  render(
+    <I18nProvider lang="en" dict={en}>
+      <AssistantProvider><AssistantDock /></AssistantProvider>
+    </I18nProvider>,
+  );
+
+  return document.querySelector<HTMLButtonElement>('.va-button')!;
+};
 
 const type = (menu: ReturnType<typeof open>, question: string) => {
   const field = menu.getByLabelText(en.va_field);
@@ -87,6 +98,76 @@ describe('the menu on the first screen', () => {
     fireEvent.click(sound());
     expect(sound()).toHaveAttribute('aria-pressed', 'true');
     expect(localStorage.getItem('assistant-sound')).not.toBe('off');
+  });
+});
+
+describe('the menu in the corner', () => {
+  beforeEach(() => {
+    server.mockReset();
+    vi.stubGlobal('fetch', server);
+    setSoundOn(false);
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('unfolds with the introduction and folds on Escape', async () => {
+    const button = openCorner();
+
+    expect(button).toHaveAccessibleName(en.va_title);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(button);
+    expect(await screen.findByText('assistant.', { exact: false, selector: 'span' })).toBeInTheDocument();
+    await waitFor(() => expect(button).toHaveAccessibleName(en.va_talk));
+    expect(button).not.toHaveAttribute('aria-expanded');
+    expect(button).toHaveFocus();
+
+    fireEvent.keyDown(button, { key: 'Escape' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
+
+  it('stops the answer from the corner instead of unfolding', async () => {
+    const button = openCorner();
+
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toHaveAccessibleName(en.va_talk));
+    server.mockImplementationOnce(() => new Promise(() => {}));
+    fireEvent.click(screen.getByRole('button', { name: SUGGESTIONS.en[1] }));
+    // The chip is gone, but Escape still has to reach the menu.
+    expect(screen.queryByRole('button', { name: SUGGESTIONS.en[1] })).toBeNull();
+    expect(button).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: en.va_close }));
+    expect(button).toHaveAccessibleName(en.va_stop);
+    fireEvent.click(button);
+    expect(button).toHaveAccessibleName(en.va_title);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('reads an answer out in the language it is written in', async () => {
+    const button = openCorner();
+    const live = document.querySelector('[aria-live]')!;
+
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toHaveAccessibleName(en.va_talk));
+    server.mockImplementationOnce(async () => new Response(
+      [{ type: 'lang', lang: 'uk' }, { type: 'text', text: 'Так, знає.' }, { type: 'done' }]
+        .map(event => `${JSON.stringify(event)}\n`).join(''),
+    ));
+
+    const field = screen.getByLabelText(en.va_field);
+
+    fireEvent.change(field, { target: { value: 'Чи знає він Vue?' } });
+    fireEvent.submit(field.closest('form')!);
+    await waitFor(() => expect(live).toHaveTextContent('Так, знає.'));
+    expect(live).toHaveAttribute('lang', 'uk');
+
+    server.mockImplementationOnce(async () => Response.json({ error: 'failed' }, { status: 500 }));
+    fireEvent.change(field, { target: { value: 'А React?' } });
+    fireEvent.submit(field.closest('form')!);
+    await waitFor(() => expect(live).not.toHaveTextContent('Так, знає.'));
+    await waitFor(() => expect(live).not.toBeEmptyDOMElement());
+    expect(live).not.toHaveAttribute('lang');
   });
 });
 

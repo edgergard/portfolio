@@ -12,6 +12,9 @@ import Suggestions from './Suggestions';
 import { useTravel } from './useTravel';
 import VoiceButton from './VoiceButton';
 
+/** Room under the word being said, px. */
+const AHEAD = 30;
+
 /** Characters the folded menu has room for. */
 const ROOM = 23;
 
@@ -39,19 +42,48 @@ const nowSaying = (turn: Turn | undefined) => {
 const Log = () => {
   const t = useT();
   const { turns, status, notice } = useAssistant();
-  const end = useRef<HTMLLIElement>(null);
+  const list = useRef<HTMLOListElement>(null);
+  /** Where the log was put last; anywhere else, the visitor is reading. */
+  const place = useRef(0);
+  const reading = useRef(false);
   const last = lastOf(turns);
 
   useEffect(() => {
-    const log = end.current?.parentElement;
+    reading.current = false;
+  }, [last?.id, notice]);
 
-    if (log) {
+  useEffect(() => {
+    const log = list.current;
+
+    if (!log || reading.current) {
+      return;
+    }
+
+    const said = status === 'speaking' ? log.querySelectorAll('[data-said]') : [];
+    const word = said[said.length - 1];
+
+    // The words come before the voice: the one being said stays in sight, with a line after it.
+    if (word) {
+      const below = word.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom;
+
+      log.scrollTop += below + AHEAD;
+    } else {
       log.scrollTop = log.scrollHeight;
     }
-  }, [last?.spoken, last?.words.length, notice, status]);
+
+    place.current = log.scrollTop;
+  }, [last?.id, last?.spoken, last?.words.length, notice, status]);
+
+  const onScroll = () => {
+    const log = list.current;
+
+    if (log && Math.abs(log.scrollTop - place.current) > 2) {
+      reading.current = log.scrollHeight - log.clientHeight - log.scrollTop > 2;
+    }
+  };
 
   return (
-    <ol className="va-log">
+    <ol ref={list} className="va-log" onScroll={onScroll}>
       {turns.map(turn => (
         <li key={turn.id}>
           {turn.question && <p className="va-you">{turn.question}</p>}
@@ -64,7 +96,7 @@ const Log = () => {
           )}
         </li>
       ))}
-      <li ref={end}>
+      <li>
         {status === 'thinking' && <p><span className="va-wait">{t('va_thinking')}</span></p>}
         {status === 'listening' && <p className="va-you" data-live>{t('va_listening')}</p>}
         <Notice />
@@ -92,8 +124,12 @@ const AssistantDock = () => {
     }
   }, [away, setOpen]);
 
+  /** What was pressed may be gone the next moment: the focus stays in the menu. */
+  const hold = () => button.current?.focus();
+
   const unfold = () => {
     setOpen(true);
+    hold();
 
     if (!turns.length && status === 'idle' && !notice) {
       introduce();
@@ -102,7 +138,7 @@ const AssistantDock = () => {
 
   const fold = () => {
     setOpen(false);
-    button.current?.focus();
+    hold();
   };
 
   const label = () => {
@@ -131,9 +167,9 @@ const AssistantDock = () => {
         }
       }}
     >
-      <p aria-live="polite" className="sr-only">{news()}</p>
+      <p aria-live="polite" className="sr-only" lang={notice ? undefined : last?.lang}>{news()}</p>
 
-      <VoiceButton buttonRef={button} onPress={away && !open ? unfold : talk} />
+      <VoiceButton buttonRef={button} onPress={away && !open && status === 'idle' ? unfold : talk} />
 
       <div
         id="va-menu"
@@ -154,7 +190,7 @@ const AssistantDock = () => {
               <button type="button" onClick={fold} aria-label={t('va_close')}><CloseIcon size={20} /></button>
             </div>
             <Log />
-            <Suggestions fresh />
+            <Suggestions fresh onAsk={hold} />
             <p className="va-fine">{t('va_privacy')}</p>
           </div>
         </div>

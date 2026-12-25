@@ -22,6 +22,7 @@ const VoiceButton = ({ buttonRef, onPress }: Props) => {
   const talkLabel = useTalkLabel();
   const face = useRef<HTMLSpanElement>(null);
   const Icon = ICONS[status];
+  const unfolds = away && !open && status === 'idle';
 
   useLevelVar(face);
 
@@ -35,9 +36,9 @@ const VoiceButton = ({ buttonRef, onPress }: Props) => {
       // At home the menu has its own button for the keyboard, next to the text.
       aria-hidden={!away || undefined}
       tabIndex={away ? undefined : -1}
-      aria-label={away && !open ? t('va_title') : talkLabel}
-      aria-expanded={away ? open : undefined}
-      aria-controls={away ? 'va-menu' : undefined}
+      aria-label={unfolds ? t('va_title') : talkLabel}
+      aria-expanded={unfolds ? false : undefined}
+      aria-controls={unfolds ? 'va-menu' : undefined}
     >
       <span ref={face} className="va-face">
         <i aria-hidden className="va-ripple" />

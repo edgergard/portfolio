@@ -150,6 +150,8 @@ export const useTravel = ({ berth, setAway, button, corner, reduced }: Options) 
 
     if (berth) {
       resize?.observe(berth);
+      // Longer words below push the berth without changing its size.
+      resize?.observe(berth.parentElement ?? berth);
     }
 
     window.addEventListener('scroll', update, { passive: true });

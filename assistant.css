@@ -16,14 +16,16 @@
    * stays in sight.
    */
   grid-template-rows: minmax(0, 1fr) auto auto max(0px, calc(100% + var(--top) + var(--bottom) - 100svh));
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   padding: var(--top) 40px var(--bottom);
   color: #fff;
 }
 
 .va-stage {
+  container: stage / size;
   display: grid;
-  align-content: center;
+  align-content: safe center;
   justify-items: center;
   gap: 52px;
   min-height: 0;
@@ -44,6 +46,13 @@
 /* The button it speaks of is in the corner. */
 .va-hint[data-away] {
   opacity: 0;
+}
+
+/* A long answer has taken its place. */
+@container stage (max-height: 186px) {
+  .va-hint {
+    opacity: 0;
+  }
 }
 
 .va-text {
@@ -73,6 +82,17 @@
   font-size: 16px;
   line-height: 1.35;
   color: rgba(255, 255, 255, 0.84);
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* A pasted link has no spaces to break at. */
+.va-above,
+.va-caption,
+.va-answer {
+  overflow-wrap: anywhere;
 }
 
 .va-caption {
@@ -409,6 +429,15 @@
   height: 38%;
 }
 
+/* White glass on the bright wine would hide the white icon. */
+:root[data-theme='light'] .va-disc.glass-pill > .lens {
+  background: rgba(64, 6, 20, 0.34);
+}
+
+:root[data-theme='light'] .va-button:hover .va-disc.glass-pill > .lens {
+  background: rgba(64, 6, 20, 0.44);
+}
+
 /* Two rings that the voice pushes away from the button. */
 .va-ripple {
   position: absolute;
@@ -435,7 +464,11 @@
   right: 24px;
   bottom: calc(24px + env(safe-area-inset-bottom));
   z-index: 46;
+  display: flex;
+  flex-direction: column;
   width: 326px;
+  /* Its top row stays under the site's header on the lowest screens. */
+  max-height: calc(100svh - var(--header-h) - 32px - env(safe-area-inset-bottom));
   max-width: calc(100vw - 24px);
   border-radius: 32px;
   color: #fff;
@@ -458,8 +491,8 @@
     0 22px 60px -18px rgba(20, 0, 6, 0.7);
 }
 
-/* It unrolls out of the button once the button has landed. */
-.va-menu[data-away] {
+/* It unrolls out of the button once the button has landed, and not before the page has come alive. */
+.va-button[data-ready] ~ .va-menu[data-away] {
   visibility: visible;
   opacity: 1;
   clip-path: inset(-80px -80px -80px -80px round 32px);
@@ -472,7 +505,9 @@
 
 .va-sheet {
   display: grid;
+  flex: 0 1 auto;
   grid-template-rows: 0fr;
+  min-height: 0;
   transition: grid-template-rows 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -482,6 +517,7 @@
 
 .va-sheet > div {
   display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
   gap: 16px;
   min-height: 0;
   padding: 0 24px;
@@ -592,6 +628,7 @@
 /* The bottom row: a label while folded, the field while open, and the button's place. */
 .va-bar {
   display: flex;
+  flex: none;
   align-items: center;
   height: 64px;
   padding: 0 4px 0 0;
@@ -656,7 +693,27 @@
   }
 
   .va-answer {
-    max-height: 154px;
+    max-height: clamp(72px, calc(100svh - 440px), 154px);
+  }
+
+  @container stage (max-height: 186px) {
+    .va-hint {
+      opacity: 1;
+    }
+  }
+
+  @container stage (max-height: 146px) {
+    .va-hint {
+      opacity: 0;
+    }
+  }
+}
+
+/* A phone on its side: the conversation needs all the room. */
+@media (max-height: 480px) {
+  .va-sheet .va-chips,
+  .va-sheet .va-fine {
+    display: none;
   }
 }
 
