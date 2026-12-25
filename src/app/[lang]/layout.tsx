@@ -18,6 +18,7 @@ import VariantSwitch from '@/components/glass/VariantSwitch';
 import { VARIANT_SCRIPT } from '@/components/glass/variant';
 import '../../../styles.css';
 import '../../../glass.css';
+import '../../../hero.css';
 
 export const dynamicParams = false;
 
@@ -52,7 +53,7 @@ export default async function RootLayout({
   const dict = await getDictionary(lang);
 
   return (
-    <html lang={lang === 'uk' ? 'uk' : 'en'} data-theme="dark" data-glass="c" suppressHydrationWarning>
+    <html lang={lang === 'uk' ? 'uk' : 'en'} data-theme="dark" data-hero="1" suppressHydrationWarning>
       <head>
         {/* Theme before first paint; it may change data-theme, hence suppressHydrationWarning. */}
         {/* Before the theme script, which switches it to the light colour when needed. */}

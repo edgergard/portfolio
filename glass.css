@@ -192,12 +192,8 @@
   background: linear-gradient(180deg, rgba(208, 33, 63, 0.5), rgba(139, 20, 38, 0.55));
 }
 
-.ambient {
-  display: none;
-}
-
-/* ---------- C and B: the cards on the page become glass too, over soft wine light ---------- */
-:root:is([data-glass='b'], [data-glass='c']) .ambient {
+/* ---------- The cards on the page are glass too, over soft wine light ---------- */
+:root .ambient {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -208,13 +204,13 @@
     radial-gradient(720px 560px at 96% 70%, rgba(184, 35, 63, 0.24), transparent 72%);
 }
 
-:root[data-theme='light']:is([data-glass='b'], [data-glass='c']) .ambient {
+:root[data-theme='light'] .ambient {
   background:
     radial-gradient(620px 460px at 8% 24%, rgba(204, 46, 77, 0.2), transparent 72%),
     radial-gradient(720px 560px at 96% 70%, rgba(236, 88, 116, 0.2), transparent 72%);
 }
 
-:root:is([data-glass='b'], [data-glass='c']) .wine-edge {
+:root .wine-edge {
   position: relative;
   padding: 0;
   background: var(--card-tint);
@@ -226,7 +222,7 @@
     var(--glass-drop);
 }
 
-:root:is([data-glass='b'], [data-glass='c']) .wine-edge::before {
+:root .wine-edge::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -239,7 +235,7 @@
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
-:root[data-theme='light']:is([data-glass='b'], [data-glass='c']) .wine-edge:not(.wine-edge--bright) {
+:root[data-theme='light'] .wine-edge:not(.wine-edge--bright) {
   background: var(--card-tint);
   box-shadow:
     0 0 0 1px rgba(122, 19, 40, 0.1),
@@ -247,69 +243,12 @@
     var(--glass-drop);
 }
 
-:root[data-theme='dark']:is([data-glass='b'], [data-glass='c']) .wine-edge {
+:root[data-theme='dark'] .wine-edge {
   --c-line: 58 48 52;
 }
 
-:root:is([data-glass='b'], [data-glass='c']) .wine-edge > * {
+:root .wine-edge > * {
   background: none !important;
-}
-
-/* ---------- B: one wine hero, the text on a sheet of glass ---------- */
-:root[data-glass='b'] .hero-visual {
-  position: absolute;
-  inset: 0;
-  height: auto;
-  border: 0;
-}
-
-:root[data-glass='b'] .hero-sheet {
-  position: relative;
-  z-index: 1;
-  isolation: isolate;
-  margin: calc(var(--header-h) + 4px) 12px 46vh;
-  padding: 26px 20px 26px;
-  border-radius: 32px;
-}
-
-:root[data-glass='b'] .hero-sheet tr {
-  border-color: rgb(var(--c-ink) / 0.16);
-}
-
-:root[data-glass='b'] .hero-caption {
-  right: 28px;
-  left: auto;
-}
-
-:root[data-glass='b'] .hero-sheet::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  padding: 1px;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(140deg, var(--rim-hi) 0%, var(--rim-mid) 22%, var(--rim-lo) 52%, var(--rim-mid) 80%, var(--rim-back) 100%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-
-:root[data-glass='b'] .hero-sheet > .lens {
-  background: rgba(12, 5, 8, 0.52);
-}
-
-:root[data-theme='light'][data-glass='b'] .hero-sheet > .lens {
-  background: rgba(252, 248, 246, 0.86);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-
-@media (min-width: 900px) {
-  :root[data-glass='b'] .hero-sheet {
-    margin: calc(var(--header-h) + 10px) 0 20px 20px;
-    padding: 28px 44px;
-    border-radius: 40px;
-  }
 }
 
 /* ---------- Phones: one blurred layer (the bar); panels are tinted, see styles.css ---------- */
@@ -322,16 +261,6 @@
 
   :root[data-theme='light'] .glass {
     background: rgba(74, 8, 24, 0.7);
-  }
-
-  :root[data-glass='b'] .hero-sheet > .lens {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    background: rgba(20, 7, 11, 0.74);
-  }
-
-  :root[data-theme='light'][data-glass='b'] .hero-sheet > .lens {
-    background: rgba(252, 246, 244, 0.9);
   }
 }
 

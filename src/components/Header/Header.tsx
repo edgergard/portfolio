@@ -31,7 +31,7 @@ const Header = () => {
     // A floating glass capsule: the page scrolls under it, up to the top of the screen. The header
     // itself is an empty strip that lets clicks through; only the capsule and the menu take them.
     <header className="site-chrome pointer-events-none sticky top-0 z-50 h-[var(--header-h)] w-full px-3 pt-[calc(10px+env(safe-area-inset-top))] font-mono text-xs uppercase tracking-[.06em] text-ink min-[900px]:px-5 min-[900px]:pt-3.5">
-      <div className="glass-pill glass-bar pointer-events-auto relative isolate mx-auto flex h-[52px] max-w-[1400px] items-center justify-between rounded-full pl-5 pr-2.5 min-[900px]:h-14 min-[900px]:pl-6">
+      <div className="glass-pill glass-bar pointer-events-auto relative isolate mx-auto flex h-[52px] items-center justify-between rounded-full pl-5 pr-2.5 min-[900px]:h-14 min-[900px]:w-fit min-[900px]:gap-x-8 min-[900px]:pl-6">
         <Lens />
         <SectionLink section="hero" className="glass-ink" data-testid="brand">
           Oleksandr Bryksin
