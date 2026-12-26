@@ -56,8 +56,8 @@ above in the project's environment settings, and every push builds and deploys
   an open model that runs in the site's own function (`src/lib/assistant/voice/`), so the voice costs
   nothing. `scripts/get-voice.mjs` picks one of its ten voices and downloads 145 MB before a build,
   from the build cache when it can; without the files the assistant answers in text. The voice may take
-  4 minutes of processor time a day (`budget.ts`), because Vercel's free plan pauses a site after 4 hours
-  a month. Ukrainian stress and the readings of names and numbers are in `stress.ts`, `readings.ts` and
+  200 seconds of processor time a day (`budget.ts`), because Vercel's free plan pauses a site after 4
+  hours a month. Ukrainian stress and the readings of names and numbers are in `stress.ts`, `readings.ts` and
   `numbers.ts`: a word said wrong is corrected there.
 - CV PDFs live in `public/cv/`; the contact form posts to `src/app/api/contact/route.ts`, which mails
   `CONTACT_TO_EMAIL` through Resend.

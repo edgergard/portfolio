@@ -64,7 +64,8 @@ Sonnet rather than Opus because a visitor waits for the first sound and the answ
 - Earlier answers come back from the browser, so they are passed to Claude as quoted text inside the question, never as its own words.
 - 20 questions per visitor in 10 minutes and 300 a day per server instance, by the site's `createRateLimit`; only requests from the site itself.
 - Money: the spend limit in the Claude Console. When it is reached the assistant says it is unavailable and shows the contacts.
-- The voice takes at most 4 minutes of processor time a day, about 20 to 30 answers, counted across the server's instances. Vercel's free plan pauses the whole site after 4 hours a month, so the voice stops first and the answers go on as text.
+- The voice takes at most 200 seconds of processor time a day, about 20 to 25 answers, counted across the server's instances; when the count can't be read, there is no voice. Vercel's free plan pauses the whole site after 4 hours a month, so the voice stops first and the answers go on as text.
+- One server reads two answers at a time; a third one comes as text. A voice that keeps the visitor waiting for more than 6 seconds gives up, and words it has not begun to say after 3.5 seconds are shown without it.
 - Hearing: 100 recordings a day, well inside Groq's free plan. After that questions are typed.
 - Questions and recordings are not stored or logged by the site. A line in the menu says that AI services process them.
 

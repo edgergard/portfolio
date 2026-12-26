@@ -4,12 +4,17 @@ import type { AssistantEvent } from '@/lib/assistant/protocol';
 const claude = vi.fn();
 const say = vi.hoisted(() => vi.fn());
 const voiceInstalled = vi.hoisted(() => vi.fn());
+const warmUp = vi.hoisted(() => vi.fn());
 
 /** Vercel's shared cache, where the voice's day is counted. */
 const cache = vi.hoisted(() => new Map<string, unknown>());
 
-vi.mock('@/lib/assistant/voice/engine', () => ({ say, voiceInstalled, warmUp: async () => {} }));
+vi.mock('@/lib/assistant/voice/engine', () => ({ say, voiceInstalled, warmUp }));
+/** What the server still does after the answer. */
+const afterwards = vi.hoisted(() => [] as Promise<unknown>[]);
+
 vi.mock('@vercel/functions', () => ({
+  waitUntil: (work: Promise<unknown>) => void afterwards.push(work),
   getCache: () => ({
     get: async (key: string) => cache.get(key),
     set: async (key: string, value: unknown) => void cache.set(key, value),
@@ -76,7 +81,9 @@ describe('POST /api/assistant', () => {
     claude.mockReset();
     claude.mockImplementation(async () => written(ANSWER));
     cache.clear();
+    afterwards.length = 0;
     voiceInstalled.mockReturnValue(true);
+    warmUp.mockReset();
     say.mockReset();
     say.mockImplementation(async ({ text }: Phrase) => {
       heard.push(text);
@@ -174,12 +181,71 @@ describe('POST /api/assistant', () => {
     });
     events = await eventsOf(await POST(ask(QUESTION)));
     expect(events.map(event => event.type)).toContain('audio');
-    // Another server knows it too.
+    await Promise.all(afterwards);
+    // Another server knows it too, and does not even load the voice.
+    warmUp.mockClear();
     POST = await load();
     events = await eventsOf(await POST(ask(QUESTION)));
     expect(events).toContainEqual({ type: 'silent' });
     expect(textIn(events)).toContain('Pinia');
     expect(say).toHaveBeenCalledTimes(1);
+    expect(warmUp).not.toHaveBeenCalled();
+  });
+
+  it('counts the voice\'s time however the answer ends', async () => {
+    const POST = await load();
+    const spent = () => [...cache.entries()].find(([key]) => key !== 'mark')?.[1];
+
+    warmUp.mockImplementation(async (took: (seconds: number) => void) => took(1.5));
+    claude.mockImplementationOnce(async () => written('en\n', 'max_tokens'));
+    await eventsOf(await POST(ask(QUESTION)));
+    await Promise.all(afterwards);
+    expect(spent()).toBeCloseTo(1.5);
+
+    claude.mockImplementationOnce(async () => Response.json({ type: 'error', error: { type: 'api_error' } }, { status: 500 }));
+    await eventsOf(await POST(ask(QUESTION)));
+    await Promise.all(afterwards);
+    expect(spent()).toBeCloseTo(3);
+  });
+
+  it('reads two answers at once and gives the third in text', async () => {
+    const POST = await load();
+    let go = () => {};
+
+    const gate = new Promise<void>(resolve => {
+      go = resolve;
+    });
+
+    say.mockImplementation(async () => {
+      await gate;
+
+      return SOUND;
+    });
+    const first = [await POST(ask(QUESTION)), await POST(ask(QUESTION))].map(eventsOf);
+
+    await vi.waitFor(() => expect(say).toHaveBeenCalledTimes(2));
+    expect(await eventsOf(await POST(ask(QUESTION)))).toContainEqual({ type: 'silent' });
+    go();
+
+    for (const events of await Promise.all(first)) {
+      expect(events.map(event => event.type)).toContain('audio');
+    }
+
+    await Promise.all(afterwards);
+    expect((await eventsOf(await POST(ask(QUESTION)))).map(event => event.type)).toContain('audio');
+  });
+
+  it('goes on in text when the voice is too slow', async () => {
+    const POST = await load();
+
+    say.mockImplementation(() => new Promise(() => {}));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const events = eventsOf(await POST(ask(QUESTION)));
+
+    await vi.waitFor(() => expect(say).toHaveBeenCalled());
+    await vi.advanceTimersByTimeAsync(6100);
+    vi.useRealTimers();
+    expect((await events).map(event => event.type).slice(-2)).toEqual(['silent', 'done']);
   });
 
   it('tells a refusal from an empty answer', async () => {

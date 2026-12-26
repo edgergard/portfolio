@@ -40,6 +40,9 @@ const linesOf = async (response: Response) => {
 const post = (url: string, body: BodyInit, signal: AbortSignal, type?: string) =>
   fetch(url, { method: 'POST', body, signal, headers: type ? { 'Content-Type': type } : undefined });
 
+/** Words that the voice has not begun to say after this long, ms, are shown without it. */
+const OVERDUE = 3500;
+
 /** The clock of the sound may stand still for this long, ms: wireless headphones wake up slowly. */
 const STALLED = 2500;
 
@@ -126,9 +129,13 @@ export const useVoice = () => {
     let frame = 0;
     let clock = 0;
     let ticked = 0;
+    /** The voice is late: the words are shown, and it may still join in. */
+    let overdue = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
     const silence = () => {
       cancelAnimationFrame(frame);
+      clearTimeout(timer);
       player?.stop();
       player = undefined;
       level.current = 0;
@@ -190,6 +197,17 @@ export const useVoice = () => {
       frame = requestAnimationFrame(follow);
     };
 
+    /** What is written so far: all of it, or only as much as the voice has said. */
+    const show = () => {
+      const all = voiceOver || overdue;
+
+      change(id, all ? { words, spoken: words.length } : { words });
+
+      if (all) {
+        setStatus('writing');
+      }
+    };
+
     signal.addEventListener('abort', silence);
 
     if (aloud) {
@@ -213,17 +231,19 @@ export const useVoice = () => {
         } else if (event.type === 'text') {
           text += event.text;
           words = text.trim().split(/\s+/);
-          change(id, voiceOver ? { words, spoken: words.length } : { words });
-
-          if (voiceOver) {
-            setStatus('writing');
-          }
+          show();
+          timer ??= setTimeout(() => {
+            overdue = !player;
+            show();
+          }, OVERDUE);
         } else if (event.type === 'audio' && !voiceOver && context.current) {
           if (!player) {
             player = createPlayer(context.current);
             clock = context.current.currentTime;
             ticked = performance.now();
-            change(id, { aloud: true });
+            overdue = false;
+            clearTimeout(timer);
+            change(id, { aloud: true, spoken: 0 });
             setStatus('speaking');
             frame = requestAnimationFrame(follow);
           }

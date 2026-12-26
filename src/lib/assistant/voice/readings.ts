@@ -1,5 +1,5 @@
 import type { Lang } from '@/lib/locale';
-import { fractionInWords, inWords, plural, yearInWords } from './numbers';
+import { fractionInWords, inWords, ordinal, plural, type Case, type Gender } from './numbers';
 
 /**
  * How names are said. The visitor sees "Next.js", the voice is given "Next JS": it guesses names
@@ -37,6 +37,10 @@ const ENGLISH: Record<string, string> = {
   'MeshCore': 'Mesh Core',
   'EF SET': 'E F Set',
   'Base44': 'Base 44',
+  'C#': 'C sharp',
+  'C++': 'C plus plus',
+  '.NET': 'dot net',
+  'ASP.NET': 'A S P dot net',
 };
 
 const UKRAINIAN: Record<string, string> = {
@@ -168,6 +172,45 @@ const UKRAINIAN: Record<string, string> = {
   'reflect': 'рефле́кт',
   'Oleksandr Bryksin': 'Олекса́ндр Бри́ксін',
   'Oleksandr': 'Олекса́ндр',
+  // Not on the site, but visitors ask about them, and the answer repeats the name.
+  'Angular': 'а́нгуляр',
+  'Nuxt': 'накст',
+  'Svelte': 'свелт',
+  'Express': 'експре́с',
+  'Nest': 'нест',
+  'Flutter': 'фла́тер',
+  'Kotlin': 'ко́тлін',
+  'Swift': 'свіфт',
+  'Java': 'джа́ва',
+  'Python': 'па́йтон',
+  'Django': 'джа́нго',
+  'Ruby': 'ру́бі',
+  'Go': 'гоу',
+  'Rust': 'раст',
+  'PHP': 'пі ейч пі́',
+  'Laravel': 'ла́равел',
+  'WordPress': 'вордпре́с',
+  'C#': 'сі шарп',
+  'C++': 'сі плюс плюс',
+  '.NET': 'дот нет',
+  'ASP.NET': 'ей ес пі дот нет',
+  'Docker': 'до́кер',
+  'Kubernetes': 'куберне́тес',
+  'AWS': 'ей дабл ю е́с',
+  'Azure': 'а́жур',
+  'SQL': 'ес кю е́л',
+  'PostgreSQL': 'постгре́с',
+  'Postgres': 'постгре́с',
+  'MySQL': 'май ес кю е́л',
+  'MongoDB': 'мо́нго ді бі́',
+  'Figma': 'фі́гма',
+  'jQuery': 'джейкве́рі',
+  'Webpack': 'вебпа́к',
+  'MobX': 'моб е́кс',
+  'Cypress': 'са́йпрес',
+  'Unity': 'ю́ніті',
+  '3D': 'три де́',
+  '2D': 'два де́',
   'ШІ': 'ші',
   'КПІ': 'капеі́',
   'США': 'сешеа́',
@@ -203,46 +246,147 @@ const spellOut = (text: string, lang: Lang) => text
     ? `${before} соба́ка ${host} кра́пка ${end === 'com' ? 'ком' : end}`
     : `${before} at ${host} dot ${end}`))
   .replace(/([а-яіїєґ\u0301])@(\w[\w-]*)\.com/gi, '$1 соба́ка $2 кра́пка ком')
-  .replace(/\+?\d[\d ()-]{8,}\d/g, number => {
+  .replace(/(?:\+\d|(?<!\d)0)[\d ()-]{7,}\d/g, number => {
     const groups = number.replace('+', '').split(/\D+/)
       .map(group => [...group].map(digit => (lang === 'uk' ? inWords(Number(digit)) : digit)).join(' '));
 
     return `${number.startsWith('+') ? (lang === 'uk' ? 'плюс ' : 'plus ') : ''}${groups.join(', ')}`;
   });
 
-/** "з жовтня 2025", "до 2022", "у 2023": the word for "year" is left out, its form is not. */
-const YEAR_ALONE = new RegExp(
-  '((?<![а-яіїєґ])(?:(?:січ|лют|берез|квіт|трав|черв|лип|серп|верес|жовт|листопад|груд)[а-яіїєґ]*'
-  + '|з|із|від|до|після|[ву])\\s+)((?:19|20)\\d\\d)(?![\\d.,]\\d|\\d)', 'gi',
-);
+const MONTHS = [
+  'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня',
+  'листопада', 'грудня',
+];
+const YEAR = '((?:19|20)\\d\\d)';
+/** The word for "year" after a number, and what it says about the number's form. */
+const YEAR_WORDS: Record<string, Case> = {
+  рік: 'nom', року: 'gen', році: 'loc', роком: 'ins', роки: 'nom', років: 'gen', роках: 'loc', роками: 'ins',
+};
+const WRITTEN_ENDINGS: Record<string, Case> = { й: 'nom', го: 'gen', му: 'loc', м: 'ins' };
+/** "у 2023", "до 2022", "з жовтня 2025": the word for "year" is left out, its form is not. */
+const BEFORE_YEAR = '(?<![а-яіїєґ])((?:січ|лют|берез|квіт|трав|черв|лип|серп|верес|жовт|листопад|груд)[а-яіїєґ]*'
+  + '|з|із|від|до|після|протягом|[ву]|по|за|на)\\s+';
+const yearForm = (before: string): Case => (
+  /^[ву]$/i.test(before) ? 'loc' : /^(?:по|за|на)$/i.test(before) ? 'nom' : 'gen');
+
+/** After these words a number is in the genitive: "до п'ятнадцяти точок". */
+const GENITIVE = new Set([
+  'від', 'до', 'з', 'із', 'зі', 'близько', 'протягом', 'упродовж', 'впродовж', 'після', 'без', 'серед',
+  'більше', 'менше', 'крім', 'замість',
+]);
+const ACCUSATIVE = new Set(['понад', 'за', 'на', 'через', 'про', 'по', 'під', 'у', 'в']);
+/** Counted things that are "she" in Ukrainian: "двадцять дві сторінки". */
+const FEMININE = new RegExp(`^(?:${[
+  'сторін', 'годин(?!ник)', 'хвилин', 'секунд', 'мов', 'компані', 'програм(?!іст)', 'платформ',
+  'версі', 'систем', 'країн', 'технологі', 'бібліотек', 'функці', 'команд', 'посад', 'частин',
+  'тем[аиіу]?$', 'модел', 'гр[аиу]$', 'ігор$', 'інтеграці', 'категорі', 'анімаці', 'форм(?!ат)',
+  'кнопк', 'карт', 'точ[ок]', 'рол[ьіюе]', 'задач', 'ліні', 'помил', 'оцін', 'адрес', 'сфер', 'мереж',
+  'сесі', 'особ', 'людин', 'статт', 'зір[ок]',
+].join('|')})`);
+
+const WORDS_AROUND = {
+  before: /([а-яіїєґ']+)\s+$/i,
+  after: /^\s+([а-яіїєґ'\u0301-]+)(?:\s+([а-яіїєґ'\u0301-]+))?/i,
+};
+
+/** Reads the form of a number from the words around it. */
+const formOf = (n: number, before: string, after: string): { form: Case; gender: Gender } => {
+  const previous = WORDS_AROUND.before.exec(before)?.[1].toLowerCase() ?? '';
+  const [, next = '', second = ''] = WORDS_AROUND.after.exec(after)?.map(word => word?.toLowerCase()) ?? [];
+  const gender = FEMININE.test(next) || FEMININE.test(second)
+    || (n % 10 === 1 && n % 100 !== 11 && /[аяую]$/.test(next))
+    ? 'f' : n % 10 === 1 && /(?:[оеє]|ння|ття)$/.test(next) ? 'n' : 'm';
+  // "на 5 платформах", "з 20 компаніями": the ending of the word says more than the preposition.
+  const form = /[ая]х$/.test(next) && /^(?:[ву]|на|по|при)$/.test(previous) ? 'loc'
+    : /(?:[ая]ми|[иі]ми)$/.test(next) ? 'ins'
+      : GENITIVE.has(previous) ? 'gen' : ACCUSATIVE.has(previous) ? 'acc' : 'nom';
+
+  return { form, gender };
+};
+
+const PERCENT: Record<Case, [one: string, few: string, many: string]> = {
+  nom: ['відсо́ток', 'відсо́тки', 'відсо́тків'],
+  acc: ['відсо́ток', 'відсо́тки', 'відсо́тків'],
+  gen: ['відсо́тка', 'відсо́тків', 'відсо́тків'],
+  ins: ['відсо́тком', 'відсо́тками', 'відсо́тками'],
+  loc: ['відсо́тку', 'відсо́тках', 'відсо́тках'],
+};
+
+/** "3,5", "20", "20 - 30" and percents, each in the form its place asks for. */
+const NUMBER = /\d+(?:[.,]\d+)?(?: - \d+(?:[.,]\d+)?)?(\s*%)?/g;
+
+const numbers = (text: string) => text.replace(NUMBER, (found, percent?: string, at = 0) => {
+  const parts = found.replace(/\s*%/, '').split(' - ').map(number => number.split(/[.,]/));
+  const [last, fraction] = parts[parts.length - 1];
+  const before = text.slice(0, at);
+  const around = formOf(Number(last), before, text.slice(at + found.length));
+  // "у 70% випадків" is "у сімдесяти відсотках випадків".
+  const form = percent && /(?<![а-яіїєґ])[ву]\s+$/i.test(before) ? 'loc' : around.form;
+  const gender = percent ? 'm' : around.gender;
+  const said = parts.map(([whole, part]) => (
+    part ? fractionInWords(whole, part, form) : inWords(Number(whole), form, gender)));
+  const counted = percent && (fraction ? 'відсо́тка' : plural(Number(last), ...PERCENT[form]));
+
+  return [said.join(' - '), counted].filter(Boolean).join(' ');
+});
+
+const YEAR_END = '(?![\\d.,]\\d|\\d|-[а-яіїєґ])';
+const PAIR = '\\s*(-|та|і|й|або|чи)\\s*';
+
+const years = (text: string) => text
+  // 18.11.2026
+  .replace(/(?<![\d.])(\d{1,2})\.(\d{1,2})\.((?:19|20)\d\d)(?!\d)/g, (date, day, month, year) =>
+    (MONTHS[Number(month) - 1] ? `${Number(day)} ${MONTHS[Number(month) - 1]} ${year} року` : date))
+  .replace(new RegExp(`(\\d{1,2})(?:( - )(\\d{1,2}))?(?=\\s+(?:${MONTHS.join('|')})(?![а-яіїєґ]))`, 'g'), (_, day, dash, end) =>
+    `${ordinal(Number(day), 'gen')}${dash ? ` - ${ordinal(Number(end), 'gen')}` : ''}`)
+  // 2024-му
+  .replace(/(?<!\d)((?:19|20)\d\d)-(й|го|му|м)(?![а-яіїєґ])/g, (_, year, ending: string) =>
+    ordinal(Number(year), WRITTEN_ENDINGS[ending]))
+  // 2019 - 2022 роках, 2024 та 2025 роки
+  .replace(new RegExp(`${YEAR}${PAIR}${YEAR}(?=\\s+(рік|рок[а-яіїєґ]+))`, 'g'), (found, one, and, two, word: string) =>
+    (YEAR_WORDS[word]
+      ? `${ordinal(Number(one), YEAR_WORDS[word])} ${and} ${ordinal(Number(two), YEAR_WORDS[word])}`
+      : found))
+  .replace(new RegExp(`(?<!\\d)${YEAR}(?=\\s+(рік|рок[а-яіїєґ]+))`, 'g'), (year, _, word: string) =>
+    (YEAR_WORDS[word] && !/^рок(?:и|ів|ах|ами)$/.test(word) ? ordinal(Number(year), YEAR_WORDS[word]) : year))
+  .replace(new RegExp(`${BEFORE_YEAR}${YEAR}(?:${PAIR}${YEAR})?${YEAR_END}(?!\\s+[а-яіїєґ]+(?:ів|ок|ин|ей)(?![а-яіїєґ]))`, 'gi'),
+    (_, before: string, one: string, and?: string, two?: string) => {
+      const form = yearForm(before);
+
+      return `${before} ${ordinal(Number(one), form)}${two ? ` ${and} ${ordinal(Number(two), form)}` : ''}`;
+    })
+  // (2019 - 2022)
+  .replace(new RegExp(`(?<!\\d)${YEAR} - ${YEAR}${YEAR_END}`, 'g'), (_, one, two) =>
+    `${ordinal(Number(one), 'nom')} - ${ordinal(Number(two), 'nom')}`);
+
+/** 1 200 and 1,200 → 1200. */
+const joinThousands = (text: string) => text
+  .replace(/(?<![\d.,])(\d{1,3})(?:[ \u00a0,]\d{3})+(?![\d]|[.,]\d)/g, number => number.replace(/\D/g, ''));
 
 const english = (text: string) => text
   .replace(/(\d)\s*[–-]\s*(?=\d)/g, '$1 to ')
-  .replace(/(\d[\d.,]*)\+/g, 'over $1')
+  .replace(/(\b(?:over|more than)\s+)?(\d[\d.,]*)\+/gi, (_, already: string | undefined, n: string) =>
+    `${already ?? 'over '}${n}`)
   .replace(/(\d)\s*%/g, '$1 percent')
   .replace(/\s*&\s*/g, ' and ');
 
-const ukrainian = (text: string) => text
+const ukrainian = (text: string) => numbers(years(joinThousands(text
   // Letters and digits the table does not know: C1, KPI.
   .replace(/(?<![A-Za-z\d])([A-Z]+)(\d*)(?![A-Za-z\d])/g, (word, letters: string, digits: string) =>
     (letters.length > 4 ? word : [...letters].map(letter => LETTERS[letter]).join(' ')
-      + (digits ? ` ${inWords(Number(digits))}` : '')))
-  .replace(/(\d)[ \u00a0](?=\d{3}(?!\d))/g, '$1')
+      + (digits ? ` ${inWords(Number(digits))}` : ''))))
+  .replace(/(?<!\d)24\/7(?!\d)/g, '24 на 7')
   .replace(/(\d)\s*[–-]\s*(?=\d)/g, '$1 - ')
-  .replace(/(\d[\d.,]*)\+/g, 'по́над $1')
-  .replace(/(\d+)\s*%/g, (_, n: string) =>
-    `${n} ${plural(Number(n), 'відсо́ток', 'відсо́тки', 'відсо́тків')}`)
-  .replace(/\b((?:19|20)\d\d)(?= (році|року|рік|роком)(?![а-яіїєґ]))/g, (_, year, word) =>
-    yearInWords(Number(year), word))
-  .replace(YEAR_ALONE, (_, before, year) =>
-    `${before}${yearInWords(Number(year), /^[ву]\s/i.test(before) ? 'році' : 'року')}`)
-  .replace(/(\d+)[.,](\d+)/g, (_, whole, part) => fractionInWords(whole, part))
-  .replace(/\d+/g, n => inWords(Number(n)))
+  .replace(/((?:понад|більше|більш ніж)\s+)?(\d[\d.,]*)\+/gi, (_, already: string | undefined, n: string) =>
+    `${already ?? 'понад '}${n}`)))
   .replace(/\s*&\s*/g, ' та ');
 
 /** The words as they should be said, still without the Ukrainian stress marks. */
 export const readable = (text: string, lang: Lang) => {
-  const named = NAMES[lang](spellOut(text.replace(/[‘’ʼ`]/g, '\''), lang));
+  const plain = spellOut(text.replace(/[‘’ʼ`]/g, '\''), lang)
+    // Vue.js, Express.js: the name is looked up without its ending.
+    .replace(/(?<![\w.])(?!(?:next|node|three)\.js)([a-z]+)\.js(?!\w)/gi, lang === 'uk' ? '$1 джей е́с' : '$1 JS');
+  const named = NAMES[lang](plain);
 
   return lang === 'uk' ? ukrainian(named) : english(named);
 };

@@ -27,6 +27,8 @@ const FINE = 8;
 const QUICK = 5;
 /** Slower than this, in seconds of work per second of speech, and the visitor would hear gaps. */
 const TOO_SLOW = 0.65;
+/** A phrase shorter than this, in seconds, says nothing about the pace: it always takes longer. */
+const TELLING = 2;
 
 type Style = { data: number[][][]; dims: number[] };
 type Kit = {
@@ -45,7 +47,7 @@ export const voiceInstalled = () => FILES.every(file => existsSync(path.join(DIR
 
 const now = () => performance.now() / 1000;
 
-/** Seconds that loading took, counted with the first sentence. */
+/** Seconds that loading took, told once to whoever asks first. */
 let loading = 0;
 
 const load = async (): Promise<Kit> => {
@@ -80,13 +82,31 @@ const load = async (): Promise<Kit> => {
 let kit: Promise<Kit> | undefined;
 
 /** Loads the voice once per server instance; can be called ahead of the first sentence. */
-export const warmUp = () => {
+export const warmUp = async (took: (seconds: number) => void) => {
   kit ??= load().catch(error => {
     kit = undefined;
     throw error;
   });
+  const loaded = await kit;
 
-  return kit;
+  took(loading);
+  loading = 0;
+
+  return loaded;
+};
+
+let line: Promise<unknown> = Promise.resolve();
+
+/**
+ * The work blocks the server and wants a whole core, so it is done one part at a time, and between
+ * the parts others get their turn. This way the time of a part is its own, whoever else is heard.
+ */
+const inLine = <T>(work: () => Promise<T>): Promise<T> => {
+  const turn = line.then(work);
+
+  line = turn.catch(() => {});
+
+  return turn;
 };
 
 /** What the model was taught to read: plain punctuation, no decoration, an end to every phrase. */
@@ -127,38 +147,32 @@ const noise = (text: string, length: number) => {
     Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()));
 };
 
-/** The first sentence after a start says nothing about the server's pace. */
-let started = false;
-let slow = false;
+/** Seconds of work per second of speech at its best here; a fair guess until it is known. */
+let pace = 0.45;
 
 type Phrase = {
   /** A few hundred characters at most. */
   text: string;
   lang: Lang;
-  /** Someone is waiting for the first sound: a little rougher, a third sooner. */
-  hurry?: boolean;
+  /**
+   * "quick" is a little rougher and takes a third less time, for someone who is waiting; "good" is
+   * quick only on a slow server; "best" takes the time it needs, for a recording.
+   */
+  manner: 'quick' | 'good' | 'best';
   signal: AbortSignal;
   /** Told how many seconds of the processor each part of the work took. */
   took: (seconds: number) => void;
 };
 
 /** One sentence or phrase as samples from -1 to 1 at ENGINE_RATE. */
-export const say = async ({ text, lang, hurry = false, signal, took }: Phrase) => {
+export const say = async ({ text, lang, manner, signal, took }: Phrase) => {
   const {
     tensor: T, codes, durationStyle, voiceStyle, duration, encoder, estimator, vocoder,
-  } = await warmUp();
+  } = await warmUp(took);
   let worked = 0;
 
-  took(loading);
-  loading = 0;
-
-  /** The work itself blocks the server, so between its parts others get their turn. */
-  const run = async (session: InferenceSession, feeds: Record<string, Tensor>) => {
+  const run = (session: InferenceSession, feeds: Record<string, Tensor>) => inLine(async () => {
     signal.throwIfAborted();
-    await new Promise(resolve => {
-      setImmediate(resolve);
-    });
-
     const start = now();
     const out = (await session.run(feeds))[session.outputNames[0]];
     const passed = now() - start;
@@ -167,7 +181,7 @@ export const say = async ({ text, lang, hurry = false, signal, took }: Phrase) =
     took(passed);
 
     return out;
-  };
+  });
 
   const marked = `<${lang}>${plain(text)}</${lang}>`;
   const ids = Array.from({ length: marked.length }, (_, i) => codes[marked.charCodeAt(i)] ?? -1)
@@ -187,9 +201,11 @@ export const say = async ({ text, lang, hurry = false, signal, took }: Phrase) =
     text_ids: textIds, style_ttl: voiceStyle, text_mask: textMask,
   });
   const mask = new T('float32', new Float32Array(steps).fill(1), [1, 1, steps]);
-  const rounds = slow || hurry ? QUICK : FINE;
+  const rounds = manner === 'best' || (manner === 'good' && pace < TOO_SLOW) ? FINE : QUICK;
   const total = new T('float32', [rounds], [1]);
   let draft: Tensor = new T('float32', noise(marked, DEPTH * steps), [1, DEPTH, steps]);
+
+  const before = worked;
 
   for (let round = 0; round < rounds; round += 1) {
     draft = await run(estimator, {
@@ -203,11 +219,13 @@ export const say = async ({ text, lang, hurry = false, signal, took }: Phrase) =
     });
   }
 
+  const round = (worked - before) / rounds;
   const wave = await run(vocoder, { latent: draft });
 
-  // A very short phrase takes longer for its length than speech does, wherever it is read.
-  slow ||= started && seconds > 2 && worked / seconds > TOO_SLOW;
-  started = true;
+  if (seconds > TELLING) {
+    // What it would have taken with all the rounds; one slow moment is not yet a slow server.
+    pace = (pace + (worked + round * (FINE - rounds)) / seconds) / 2;
+  }
 
   return (wave.data as Float32Array).subarray(0, samples);
 };

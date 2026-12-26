@@ -200,6 +200,29 @@ describe('useVoice', () => {
     expect(now().status).toBe('idle');
   });
 
+  it('shows the words when the voice is late, and lets it join in', async () => {
+    const { now, last, press } = start();
+    const { say, end } = answer();
+
+    await press(it => it.ask('Does he know Vue?'));
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await say(text(TEXT));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(now().status).toBe('thinking');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    vi.useRealTimers();
+    expect(now().status).toBe('writing');
+    expect(last().spoken).toBe(WORDS);
+
+    await say(AUDIO);
+    expect(now().status).toBe('speaking');
+    expect(last().spoken).toBeLessThan(WORDS);
+    await end();
+    voice.heard = 1;
+    await waitFor(() => expect(now().status).toBe('idle'));
+    expect(last().spoken).toBe(WORDS);
+  });
+
   it('keeps quiet when the sound is turned off before the answer comes', async () => {
     const { now, last, press } = start();
 

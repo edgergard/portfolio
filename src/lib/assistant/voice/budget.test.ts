@@ -26,8 +26,8 @@ describe('the voice\'s day', () => {
     vi.useRealTimers();
   });
 
-  it('is short enough for the free plan, also with a busy preview beside the site', () => {
-    expect(DAY_SECONDS * 31 * 2).toBeLessThan(4.2 * 60 * 60);
+  it('leaves the free plan room for the rest of the site, also with a busy preview beside it', () => {
+    expect(DAY_SECONDS * 31 * 2).toBeLessThan(3.5 * 60 * 60);
   });
 
   it('counts what every server has spent and starts anew at midnight', async () => {
@@ -47,32 +47,56 @@ describe('the voice\'s day', () => {
     expect(await one()).not.toBeNull();
   });
 
-  it('counts answers that are still being read', async () => {
+  it('counts answers that are still being read, asked for together or not', async () => {
     const reserve = await server();
-    let taken = 0;
+    const places = await Promise.all(Array.from({ length: 50 }, reserve));
 
-    while (await reserve()) {
-      taken += 1;
-    }
-
-    expect(taken).toBe(DAY_SECONDS / 12);
+    expect(places.filter(Boolean)).toHaveLength(DAY_SECONDS / 10);
+    expect(kept.get('2026-12-26')).toBe(DAY_SECONDS);
   });
 
-  it('goes by its own count when the shared one is lost or slow', async () => {
+  it('goes by its own count when the shared one is lost', async () => {
     const reserve = await server();
 
     await (await reserve())!(DAY_SECONDS - 5);
     kept.clear();
     expect(await reserve()).toBeNull();
+  });
 
-    const other = await server();
+  it.each([
+    ['fails', async () => {
+      throw new Error('The cache is full');
+    }],
+    // What the library makes of a failure.
+    ['finds nothing', async () => null],
+    ['is slow', () => new Promise(() => {})],
+  ])('keeps quiet and writes nothing over the count when the first look %s', async (_, look) => {
+    kept.set('2026-12-26', DAY_SECONDS - 2);
+    const reserve = await server();
 
-    cache.get.mockRejectedValueOnce(new Error('The cache is full'));
-    expect(await other()).not.toBeNull();
-    cache.get.mockImplementationOnce(() => new Promise(() => {}));
-    const late = other();
+    cache.get.mockImplementation(look);
+    const place = reserve();
 
-    await vi.advanceTimersByTimeAsync(600);
-    expect(await late).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await place).toBeNull();
+    expect(kept.get('2026-12-26')).toBe(DAY_SECONDS - 2);
+  });
+
+  it('believes the cache after a single miss only when it finds nothing again', async () => {
+    kept.set('2026-12-26', DAY_SECONDS - 2);
+    cache.get.mockResolvedValueOnce(null);
+    expect(await (await server())()).toBeNull();
+    expect(kept.get('2026-12-26')).toBe(DAY_SECONDS - 2);
+  });
+
+  it('tells the others later what it could not tell them now', async () => {
+    const reserve = await server();
+    const settle = await reserve();
+
+    cache.get.mockResolvedValueOnce(null);
+    await settle!(50);
+    expect(kept.get('2026-12-26')).toBe(10);
+    expect(await reserve()).not.toBeNull();
+    expect(kept.get('2026-12-26')).toBe(60);
   });
 });

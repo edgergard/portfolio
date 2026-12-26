@@ -1,9 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { waitUntil } from '@vercel/functions';
 import { z } from 'zod';
 import { createAnswer } from '@/lib/assistant/answer';
 import { SYSTEM_PROMPT, userMessage } from '@/lib/assistant/prompt';
 import { LIMITS, type AssistantError, type AssistantEvent } from '@/lib/assistant/protocol';
-import { prepareVoice, speak, toBase64 } from '@/lib/assistant/speech';
+import { openVoice, toBase64 } from '@/lib/assistant/speech';
 import { LOCALES } from '@/lib/locale';
 import { createRateLimit, WINDOW_MS } from '@/lib/rateLimit';
 import { clientIp, sameOrigin } from '@/lib/sameOrigin';
@@ -76,22 +77,23 @@ const reply = async (input: Input, send: Send, signal: AbortSignal) => {
   );
 
   // Claude has got the question and thinks; meanwhile the voice clears its throat.
-  if (input.voice) {
-    prepareVoice(input.lang);
+  const voice = input.voice ? openVoice(input.lang) : undefined;
+
+  if (voice) {
+    // Every answer ends with `signal`. The server then stays until the voice's time is counted.
+    waitUntil(new Promise<void>(resolve => {
+      signal.addEventListener('abort', () => resolve(voice.close()));
+    }));
   }
 
-  let voice: Promise<void> | undefined;
+  let reading: Promise<void> | undefined;
   let script: ReadableStreamDefaultController<string> | undefined;
 
   const answer = createAnswer({
     onLang: lang => {
       send({ type: 'lang', lang });
 
-      if (!input.voice) {
-        return;
-      }
-
-      const text = new ReadableStream<string>({
+      const text = voice && new ReadableStream<string>({
         start: controller => {
           script = controller;
         },
@@ -100,22 +102,22 @@ const reply = async (input: Input, send: Send, signal: AbortSignal) => {
         },
       });
 
-      voice = speak({ text, lang, signal, onAudio: sound => send({ type: 'audio', audio: toBase64(sound) }) })
-        .catch(error => {
-          script = undefined;
+      reading = text && voice.speak({
+        text, lang, onAudio: sound => send({ type: 'audio', audio: toBase64(sound) }),
+      }).catch(error => {
+        script = undefined;
 
-          if (!signal.aborted) {
-            log('the voice failed.', error);
-            send({ type: 'silent' });
-          }
-        });
+        if (!signal.aborted) {
+          log('the voice failed.', error);
+          send({ type: 'silent' });
+        }
+      });
     },
     onText: text => {
       send({ type: 'text', text });
       script?.enqueue(text);
     },
   });
-
   let stop: string | null = 'cut';
 
   for await (const event of stream) {
@@ -136,7 +138,7 @@ const reply = async (input: Input, send: Send, signal: AbortSignal) => {
   }
 
   script?.close();
-  await voice;
+  await reading;
   send({ type: 'done' });
 };
 

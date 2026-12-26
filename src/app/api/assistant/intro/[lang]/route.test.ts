@@ -4,7 +4,10 @@ import { dynamic, dynamicParams, generateStaticParams, GET } from './route';
 
 const record = vi.hoisted(() => vi.fn());
 
+const voiceInstalled = vi.hoisted(() => vi.fn());
+
 vi.mock('@/lib/assistant/speech', async original => ({ ...await original<object>(), record }));
+vi.mock('@/lib/assistant/voice/engine', () => ({ voiceInstalled }));
 
 const get = async (lang: string) => {
   const response = await GET(
@@ -20,11 +23,13 @@ const eventsOf = (body: string) =>
 describe('GET /api/assistant/intro/[lang]', () => {
   beforeEach(() => {
     record.mockReset();
+    voiceInstalled.mockReturnValue(true);
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it('is made once, while the site is built', () => {
@@ -48,10 +53,21 @@ describe('GET /api/assistant/intro/[lang]', () => {
   });
 
   it('keeps the words when the build has no voice', async () => {
-    record.mockRejectedValue(new Error('there are no voice files'));
-    const events = eventsOf((await get('en')).body);
+    const inText = ['lang', 'text', 'silent', 'done'];
 
-    expect(events.map(event => event.type)).toEqual(['lang', 'text', 'silent', 'done']);
+    voiceInstalled.mockReturnValue(false);
+    expect(eventsOf((await get('en')).body).map(event => event.type)).toEqual(inText);
+    expect(record).not.toHaveBeenCalled();
+
+    voiceInstalled.mockReturnValue(true);
+    record.mockRejectedValue(new Error('Out of memory'));
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build');
+    expect(eventsOf((await get('en')).body).map(event => event.type)).toEqual(inText);
+  });
+
+  it('is not kept without its voice when the site has to make it again', async () => {
+    record.mockRejectedValue(new Error('Out of memory'));
+    await expect(get('en')).rejects.toThrow('Out of memory');
   });
 
   it('knows no other languages', async () => {

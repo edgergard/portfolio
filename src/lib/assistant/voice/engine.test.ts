@@ -14,7 +14,7 @@ describe.skipIf(!voiceInstalled())('say', () => {
       worked += seconds;
     };
 
-    const english = { text: 'He builds mobile apps with React Native.', lang: 'en', hurry: true, signal, took } as const;
+    const english = { text: 'He builds mobile apps with React Native.', lang: 'en', manner: 'quick', signal, took } as const;
     const first = await say(english);
     const ukrainian = await say({ ...english, text: 'Він ство́рює мобі́льні застосу́нки 🚀', lang: 'uk' });
 
@@ -28,11 +28,29 @@ describe.skipIf(!voiceInstalled())('say', () => {
     expect(await say(english)).toEqual(first);
   }, 60_000);
 
+  it('counts only its own work when several answers are read at once', async () => {
+    const { signal } = new AbortController();
+    const before = process.cpuUsage();
+    const start = performance.now();
+    let worked = 0;
+
+    await Promise.all(['One', 'Two', 'Three'].map(word => say({
+      text: `${word} of his projects is a mobile app.`, lang: 'en', manner: 'quick', signal,
+      took: seconds => {
+        worked += seconds;
+      },
+    })));
+    const { user, system } = process.cpuUsage(before);
+
+    expect(worked).toBeLessThanOrEqual((performance.now() - start) / 1000);
+    expect(worked).toBeLessThan(((user + system) / 1e6) * 1.5);
+  }, 60_000);
+
   it('stops working when nobody listens any more', async () => {
     const visitor = new AbortController();
     let parts = 0;
     const saying = say({
-      text: 'He builds mobile apps.', lang: 'en', signal: visitor.signal,
+      text: 'He builds mobile apps.', lang: 'en', manner: 'good', signal: visitor.signal,
       took: () => {
         parts += 1;
 
