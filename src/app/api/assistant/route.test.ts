@@ -2,9 +2,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AssistantEvent } from '@/lib/assistant/protocol';
 
 const claude = vi.fn();
-const streamSpeech = vi.hoisted(() => vi.fn());
+const say = vi.hoisted(() => vi.fn());
+const voiceInstalled = vi.hoisted(() => vi.fn());
 
-vi.mock('ai', () => ({ experimental_streamSpeech: streamSpeech }));
+/** Vercel's shared cache, where the voice's day is counted. */
+const cache = vi.hoisted(() => new Map<string, unknown>());
+
+vi.mock('@/lib/assistant/voice/engine', () => ({ say, voiceInstalled, warmUp: async () => {} }));
+vi.mock('@vercel/functions', () => ({
+  getCache: () => ({
+    get: async (key: string) => cache.get(key),
+    set: async (key: string, value: unknown) => void cache.set(key, value),
+  }),
+}));
 
 /** The Claude API's event stream for an answer, cut into small pieces like the real one. */
 const written = (text: string, stop = 'end_turn') => {
@@ -27,25 +37,10 @@ const written = (text: string, stop = 'end_turn') => {
   return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
 };
 
-type Speech = { text: ReadableStream<string>; language: string; abortSignal: AbortSignal };
+type Phrase = { text: string; lang: string; signal: AbortSignal; took: (seconds: number) => void };
 
-/** What the voice was given to read, and a sound for every piece of it. */
-const readAloud = (heard: string[]) => ({ text }: Speech) => ({
-  audioStream: (async function* sounds() {
-    const reader = text.getReader();
-
-    for (;;) {
-      const { value, done } = await reader.read();
-
-      if (done) {
-        return;
-      }
-
-      heard.push(value);
-      yield new Uint8Array([1, 2, 3, 4]);
-    }
-  })(),
-});
+/** A tenth of a second of a loud voice. */
+const SOUND = new Float32Array(4410).fill(0.2);
 
 /** A fresh copy of the route, so each test starts with untouched limits. */
 const load = async () => {
@@ -80,13 +75,18 @@ describe('POST /api/assistant', () => {
     heard = [];
     claude.mockReset();
     claude.mockImplementation(async () => written(ANSWER));
-    streamSpeech.mockReset();
-    streamSpeech.mockImplementation(readAloud(heard));
+    cache.clear();
+    voiceInstalled.mockReturnValue(true);
+    say.mockReset();
+    say.mockImplementation(async ({ text }: Phrase) => {
+      heard.push(text);
+
+      return SOUND;
+    });
     vi.stubGlobal('fetch', claude);
     // The SDK refuses to run in a browser, which jsdom looks like.
     vi.stubGlobal('navigator', undefined);
     vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
-    vi.stubEnv('AI_GATEWAY_API_KEY', 'test-key');
     errors = vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
@@ -106,11 +106,10 @@ describe('POST /api/assistant', () => {
 
     expect(events[0]).toEqual({ type: 'lang', lang: 'en' });
     expect(textIn(events)).toBe('Yes. He built a B2B portal with Vue and Pinia.');
-    expect(heard.join('')).toBe(textIn(events));
-    expect(events.filter(event => event.type === 'audio')).toHaveLength(heard.length);
-    expect(events).toContainEqual({ type: 'audio', audio: 'AQIDBA==' });
+    expect(heard).toEqual(['Yes. He built a B2B portal with Vue and Pinia.']);
+    expect(events.filter(event => event.type === 'audio')).toHaveLength(1);
     expect(events[events.length - 1]).toEqual({ type: 'done' });
-    expect(streamSpeech.mock.calls[0][0]).toMatchObject({ language: 'en', outputFormat: { type: 'audio/pcm', rate: 24000 } });
+    expect(say.mock.calls[0][0]).toMatchObject({ lang: 'en' });
   });
 
   it('bounds the answer and quotes the conversation inside one question', async () => {
@@ -133,7 +132,7 @@ describe('POST /api/assistant', () => {
     const POST = await load();
     const events = await eventsOf(await POST(ask({ ...QUESTION, voice: false })));
 
-    expect(streamSpeech).not.toHaveBeenCalled();
+    expect(say).not.toHaveBeenCalled();
     expect(events.map(event => event.type)).not.toContain('silent');
     expect(textIn(events)).toContain('Pinia');
   });
@@ -141,36 +140,46 @@ describe('POST /api/assistant', () => {
   it('goes on in text when the voice fails, at the start or halfway', async () => {
     const POST = await load();
 
-    streamSpeech.mockImplementationOnce(() => {
-      throw new Error('Insufficient credits');
-    });
-    streamSpeech.mockImplementationOnce(({ text }: Speech) => ({
-      audioStream: (async function* sounds() {
-        yield new Uint8Array([1, 2]);
-        await text.cancel();
-        throw new Error('The connection was lost');
-      })(),
-    }));
+    claude.mockImplementation(async () => written(`${ANSWER} He also moved a site from Vue to React.`));
+    say.mockRejectedValueOnce(new Error('Out of memory'));
+    say.mockResolvedValueOnce(SOUND);
+    say.mockRejectedValueOnce(new Error('Out of memory'));
 
     for (const sounds of [0, 1]) {
       const events = await eventsOf(await POST(ask(QUESTION)));
 
       expect(events.filter(event => event.type === 'audio')).toHaveLength(sounds);
       expect(events).toContainEqual({ type: 'silent' });
-      expect(textIn(events)).toBe('Yes. He built a B2B portal with Vue and Pinia.');
+      expect(textIn(events)).toContain('He also moved a site from Vue to React.');
       expect(events[events.length - 1]).toEqual({ type: 'done' });
     }
   });
 
-  it('goes on in text where the voice is not set up', async () => {
-    const POST = await load();
+  it('goes on in text where there are no voice files or no time for the voice', async () => {
+    let POST = await load();
 
-    vi.stubEnv('AI_GATEWAY_API_KEY', '');
-    vi.stubEnv('VERCEL', '');
-    const events = await eventsOf(await POST(ask(QUESTION)));
+    voiceInstalled.mockReturnValue(false);
+    let events = await eventsOf(await POST(ask(QUESTION)));
 
     expect(events).toContainEqual({ type: 'silent' });
     expect(textIn(events)).toContain('Pinia');
+
+    POST = await load();
+    voiceInstalled.mockReturnValue(true);
+    // A day's worth of work in one answer.
+    say.mockImplementationOnce(async ({ took }: Phrase) => {
+      took(300);
+
+      return SOUND;
+    });
+    events = await eventsOf(await POST(ask(QUESTION)));
+    expect(events.map(event => event.type)).toContain('audio');
+    // Another server knows it too.
+    POST = await load();
+    events = await eventsOf(await POST(ask(QUESTION)));
+    expect(events).toContainEqual({ type: 'silent' });
+    expect(textIn(events)).toContain('Pinia');
+    expect(say).toHaveBeenCalledTimes(1);
   });
 
   it('tells a refusal from an empty answer', async () => {
@@ -206,15 +215,13 @@ describe('POST /api/assistant', () => {
     const visitor = new AbortController();
     let voice: AbortSignal | undefined;
 
-    streamSpeech.mockImplementationOnce(({ abortSignal }: Speech) => ({
-      audioStream: (async function* sounds() {
-        voice = abortSignal;
-        yield new Uint8Array([1, 2]);
-        await new Promise((_, reject) => {
-          abortSignal.addEventListener('abort', () => reject(new Error('aborted')));
-        });
-      })(),
-    }));
+    say.mockImplementationOnce(({ signal }: Phrase) => {
+      voice = signal;
+
+      return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(new Error('aborted')));
+      });
+    });
     const response = await POST(ask(QUESTION, {}, visitor.signal));
     const reader = response.body!.getReader();
 

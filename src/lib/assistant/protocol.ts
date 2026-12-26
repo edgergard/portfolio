@@ -18,7 +18,7 @@ export const LIMITS = {
 } as const;
 
 /** The voice comes as raw sound: 16-bit little-endian samples, one channel. */
-export const SAMPLE_RATE = 24_000;
+export const SAMPLE_RATE = 22_050;
 
 export const ASSISTANT_ENDPOINT = '/api/assistant';
 export const HEAR_ENDPOINT = '/api/assistant/hear';
@@ -48,7 +48,7 @@ export const INTRO: Record<Lang, string> = {
   en: 'Hi, I’m Oleksandr’s AI assistant. He builds mobile apps with React Native and Expo, and web '
     + 'products with React, Next.js and Vue. Behind him are two and a half years of commercial work and '
     + 'twelve projects. Ask me about any of them.',
-  uk: 'Привіт, я AI-асистент Олександра. Він створює мобільні застосунки на React Native та Expo і '
+  uk: 'Привіт, я штучний інтелект, асистент Олександра. Він створює мобільні застосунки на React Native та Expo і '
     + 'вебпродукти на React, Next.js та Vue. За плечима в нього два з половиною роки комерційної роботи '
     + 'і дванадцять проєктів. Запитайте мене про будь-який із них.',
 };

@@ -1,19 +1,22 @@
-import { NoTranscriptGeneratedError, transcribe } from 'ai';
+import { z } from 'zod';
 import { LIMITS, type AssistantError } from '@/lib/assistant/protocol';
-import { voiceConfigured } from '@/lib/assistant/speech';
 import { JOBS } from '@/data/content';
 import { createRateLimit, WINDOW_MS } from '@/lib/rateLimit';
 import { clientIp, sameOrigin } from '@/lib/sameOrigin';
 
 /**
- * A recorded question → its words, through Vercel AI Gateway (signs in like lib/assistant/speech.ts).
- * The recording is not stored; what was said is not logged. Hearing is billed by the second and the
- * length of a recording shows only afterwards, so a long one uses up its sender's share.
+ * A recorded question → its words, by Whisper on Groq's free plan.
+ * Env (server only, set in Vercel):
+ *   GROQ_API_KEY  from console.groq.com, no card needed; without it questions can only be typed
+ * What is over the free limits is turned down, never billed. The recording is not stored here; what
+ * was said is not logged. Hearing is counted by the second and the length of a recording shows only
+ * afterwards, so a long one uses up its sender's share.
  */
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
-const MODEL = 'openai/gpt-transcribe';
+const HEARING_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
+const MODEL = 'whisper-large-v3';
 const PATIENCE_MS = 20_000;
 /** Shorter than any spoken word in any browser's format. */
 const TOO_SHORT = 800;
@@ -26,7 +29,8 @@ const NAMES = [...new Set([
 ])];
 
 const perVisitor = createRateLimit({ windowMs: WINDOW_MS, max: 20 });
-const perDay = createRateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 300 });
+// As many as the free plan hears in a day.
+const perDay = createRateLimit({ windowMs: 24 * 60 * 60 * 1000, max: 100 });
 
 const fail = (error: AssistantError | 'forbidden' | 'too_large', status: number) =>
   Response.json({ error }, { status });
@@ -35,8 +39,25 @@ const log = (message: string, error?: unknown) =>
   // eslint-disable-next-line no-console
   console.error(`Assistant: ${message}`, error instanceof Error ? error.message : error ?? '');
 
-/** The Gateway's errors carry the status they came with. */
-const statusOf = (error: unknown) => (error as { statusCode?: number } | null)?.statusCode ?? 0;
+const HeardSchema = z.object({
+  text: z.string(),
+  duration: z.number().optional(),
+  segments: z.array(z.object({
+    text: z.string(), no_speech_prob: z.number(), avg_logprob: z.number(),
+  })).optional(),
+});
+
+/** Groq tells the format by the file's name: Chrome and Firefox record WebM or Ogg, Safari MP4. */
+const nameOf = (recording: Uint8Array) => {
+  const start = String.fromCharCode(...recording.subarray(0, 12));
+
+  return start.startsWith('OggS') ? 'question.ogg' : start.slice(4, 8) === 'ftyp' ? 'question.mp4' : 'question.webm';
+};
+
+/** In silence Whisper makes up a phrase; it does say that it doubts it. */
+const wordsIn = ({ text, segments }: z.infer<typeof HeardSchema>) => (segments
+  ? segments.filter(one => one.no_speech_prob < 0.6 || one.avg_logprob > -1).map(one => one.text).join('')
+  : text).trim();
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) {
@@ -57,8 +78,10 @@ export async function POST(request: Request) {
     return fail('invalid', 400);
   }
 
-  if (!voiceConfigured()) {
-    log('AI Gateway is not set up.');
+  const key = process.env.GROQ_API_KEY;
+
+  if (!key) {
+    log('GROQ_API_KEY is not set.');
 
     return fail('not_configured', 503);
   }
@@ -87,31 +110,39 @@ export async function POST(request: Request) {
   request.signal.addEventListener('abort', leave);
 
   try {
-    const { text, durationInSeconds } = await transcribe({
-      model: MODEL,
-      audio: recording,
-      providerOptions: { openai: { languages: ['en', 'uk'], keywords: NAMES } },
-      maxRetries: 1,
-      abortSignal: over.signal,
+    const body = new FormData();
+
+    body.set('file', new Blob([recording]), nameOf(recording));
+    body.set('model', MODEL);
+    body.set('prompt', NAMES.join(', '));
+    body.set('response_format', 'verbose_json');
+    body.set('temperature', '0');
+
+    const response = await fetch(HEARING_URL, {
+      method: 'POST', body, signal: over.signal, headers: { Authorization: `Bearer ${key}` },
     });
 
-    seconds = durationInSeconds ?? seconds;
+    if (!response.ok) {
+      log(`the recording was not taken (${response.status}).`);
+
+      if ([401, 402, 403].includes(response.status)) {
+        return fail('not_configured', 503);
+      }
+
+      return response.status === 429 ? fail('busy', 429) : fail('failed', 502);
+    }
+
+    const heard = HeardSchema.parse(await response.json());
+
+    seconds = heard.duration ?? seconds;
 
     return Response.json(
-      { text: text.trim().slice(0, LIMITS.question) }, { headers: { 'Cache-Control': 'no-store' } },
+      { text: wordsIn(heard).slice(0, LIMITS.question) }, { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (error) {
-    if (NoTranscriptGeneratedError.isInstance(error)) {
-      return Response.json({ text: '' });
-    }
-
     log('the recording was not understood.', error);
 
-    if ([401, 402, 403].includes(statusOf(error))) {
-      return fail('not_configured', 503);
-    }
-
-    return statusOf(error) === 429 ? fail('busy', 429) : fail('failed', 502);
+    return fail('failed', 502);
   } finally {
     clearTimeout(timer);
 

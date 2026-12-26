@@ -25,6 +25,8 @@ describe('Next.js scaffold', () => {
   it('runs the app with Next.js and the tests with Vitest', () => {
     expect(pkg.scripts.dev).toBe('next dev');
     expect(pkg.scripts.build).toBe('next build');
+    // Brings the files of the assistant's voice; without them it answers in text only.
+    expect(pkg.scripts.prebuild).toBe('npm run voice');
     expect(pkg.scripts.start).toBe('next start');
     expect(pkg.scripts.test).toBe('vitest run');
     expect(pkg.scripts.lint).toBeTruthy();

@@ -1,18 +1,22 @@
-import { experimental_streamSpeech as streamSpeech } from 'ai';
 import type { Lang } from '@/lib/locale';
 import { SAMPLE_RATE } from './protocol';
+import { reserve } from './voice/budget';
+import { say, voiceInstalled, warmUp } from './voice/engine';
+import { readable } from './voice/readings';
+import { createSentences, type Piece } from './voice/sentences';
+import { halve, toPcm, trim } from './voice/sound';
+import { loadStress, markStress } from './voice/stress';
 
 /**
- * Text → voice, through Vercel AI Gateway. On Vercel the site signs in by itself (OIDC) and pays
- * with the team's Gateway credits; elsewhere AI_GATEWAY_API_KEY is needed.
+ * Text → voice, made by the site itself (voice/engine.ts), so it costs nothing. The text comes as
+ * it is being written; every finished sentence is read at once.
  */
-const MODEL = 'elevenlabs/eleven-v4-turbo';
-/** One of ElevenLabs' stock voices, the same one in both languages. */
-const VOICE = 'CwhRBWXzGAHq8TQ4Fs17';
-/** How long the voice may stay silent, before the first sound or in the middle. */
-const SILENCE_MS = 8000;
 
-export const voiceConfigured = () => Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL);
+/** Seconds of silence after a sentence, and where one is cut at a comma. */
+const PAUSE = 0.32;
+const BREATH = 0.08;
+/** Seconds of sound sent at a time. */
+const PART = 0.5;
 
 type Speech = {
   /** Whole, or as it is being written. */
@@ -23,42 +27,99 @@ type Speech = {
   signal: AbortSignal;
 };
 
-/** Reads the text aloud; rejects when the voice fails or keeps silent for too long. */
-export const speak = async ({ text, lang, onAudio, signal }: Speech) => {
-  if (!voiceConfigured()) {
-    throw new Error('AI Gateway is not set up: no AI_GATEWAY_API_KEY and not on Vercel.');
+async function* piecesOf(text: Speech['text']): AsyncGenerator<Piece, void, undefined> {
+  const sentences = createSentences();
+
+  if (typeof text === 'string') {
+    yield* sentences.take(text);
+  } else {
+    const reader = text.getReader();
+
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+
+        if (done) {
+          break;
+        }
+
+        yield* sentences.take(value);
+      }
+    } finally {
+      // Whoever stopped listening does not want the rest.
+      reader.cancel().catch(() => {});
+    }
   }
 
-  const over = new AbortController();
-  const leave = () => over.abort(signal.reason);
-  const giveUp = () => over.abort(new Error('the voice kept silent for too long'));
+  yield* sentences.end();
+}
 
-  signal.throwIfAborted();
-  signal.addEventListener('abort', leave);
-  let timer = setTimeout(giveUp, SILENCE_MS);
+/** Loads the voice ahead of the first sentence. What fails here fails again, and loudly, in speak. */
+export const prepareVoice = (lang: Lang) => {
+  if (voiceInstalled()) {
+    Promise.all([warmUp(), lang === 'uk' && loadStress()]).catch(() => {});
+  }
+};
 
-  try {
-    const { audioStream } = streamSpeech({
-      model: MODEL,
-      text,
-      voice: VOICE,
-      language: lang,
-      outputFormat: { type: 'audio/pcm', rate: SAMPLE_RATE },
-      // This model takes text as it is written only when its voices are named up front.
-      providerOptions: { elevenlabs: { dialogue: { voices: [VOICE] } } },
-      abortSignal: over.signal,
-      // Whatever ends the voice also rejects the stream below.
-      onError: () => {},
+/** Reads the text aloud, whatever it takes. */
+const read = async ({ text, lang, onAudio, signal }: Speech, took: (seconds: number) => void) => {
+  if (!voiceInstalled()) {
+    throw new Error('there are no voice files, see scripts/get-voice.mjs.');
+  }
+
+  const stress = lang === 'uk' ? await loadStress() : null;
+  const part = Math.round(PART * SAMPLE_RATE) * 2;
+  // Only words that are still being written have someone waiting for them.
+  let hurry = typeof text !== 'string';
+
+  for await (const piece of piecesOf(text)) {
+    signal.throwIfAborted();
+
+    const words = readable(piece.text, lang);
+    const sound = await say({
+      text: stress ? markStress(words, stress) : words, lang, hurry, signal, took,
     });
 
-    for await (const sound of audioStream) {
-      clearTimeout(timer);
-      timer = setTimeout(giveUp, SILENCE_MS);
-      onAudio(sound);
+    hurry = false;
+    signal.throwIfAborted();
+
+    const pause = Math.round((piece.open ? BREATH : PAUSE) * SAMPLE_RATE);
+    // The engine makes twice as many samples as the page plays.
+    const pcm = toPcm(trim(halve(sound), SAMPLE_RATE), pause);
+
+    for (let at = 0; at < pcm.length; at += part) {
+      onAudio(pcm.subarray(at, at + part));
     }
+  }
+};
+
+/** Reads words that never change, once per build. */
+export const record = async (text: string, lang: Lang) => {
+  const parts: Uint8Array[] = [];
+
+  await read({
+    text, lang, signal: new AbortController().signal, onAudio: sound => parts.push(sound),
+  }, () => {});
+
+  return parts;
+};
+
+/** Reads an answer aloud; rejects when the voice fails or its time for the day is over. */
+export const speak = async (speech: Speech) => {
+  const settle = await reserve();
+
+  if (!settle) {
+    throw new Error('the voice has used up its time for today.');
+  }
+
+  let used = 0;
+
+  try {
+    await read(speech, seconds => {
+      used += seconds;
+    });
   } finally {
-    clearTimeout(timer);
-    signal.removeEventListener('abort', leave);
+    await settle(used);
   }
 };
 

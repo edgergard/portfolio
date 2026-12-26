@@ -1,6 +1,6 @@
 # Voice assistant: design
 
-Date: 2026-12-25 · Status: approved by the owner on 2026-12-25, with Claude Sonnet 5.6
+Date: 2026-12-25 · Status: approved by the owner on 2026-12-25, with Claude Sonnet 5.6; voice and hearing made free of charge on 2026-12-26 at the owner's word
 
 ## Intent
 
@@ -14,6 +14,7 @@ It has failed if it invents a fact, chats about anything at all at the owner's e
 - Questions by voice or text. Personal and off-topic questions are declined.
 - Way of talking: question and answer. The visitor records a question, Claude answers, a voice reads the answer. Not a live call, not the browser's own voices.
 - Look of the voice: rings on the wine around the button; a glass microphone flies to the corner.
+- Only the Claude API may cost money. Voice and hearing must be free (2026-12-26; until then both were to go through Vercel AI Gateway).
 
 ## What it says
 
@@ -32,7 +33,7 @@ It has failed if it invents a fact, chats about anything at all at the owner's e
 
 | Way | Trade-off |
 |---|---|
-| **Speech to text, Claude, text to speech (chosen)** | Text and voice share one brain and one set of rules; text still works when the voice does not. Two to three seconds to the first sound. |
+| **Speech to text, Claude, text to speech (chosen)** | Text and voice share one brain and one set of rules; text still works when the voice does not. About three seconds to the first sound. |
 | Live voice agent | Feels like a call, but costs several times more, holds the microphone open and is harder to keep on topic. The owner declined it. |
 | The browser's own voices | Free, but robotic, and many devices have no Ukrainian voice. The owner declined it. |
 
@@ -40,27 +41,31 @@ It has failed if it invents a fact, chats about anything at all at the owner's e
 
 1. **Listening.** A press starts recording. It ends by itself after 1.6 s of silence, by a second press, or after 45 s. The recording goes to `POST /api/assistant/hear`, which returns the text. The visitor sees what was heard.
 2. **Answering.** `POST /api/assistant` takes `{ question, history, lang, voice }` and streams JSON Lines: `text` pieces, `audio` pieces, then `done` or `error`. Claude's words go into the voice as they are written, so the sound starts before the answer is finished.
-3. **Introducing.** `GET /api/assistant/intro/en` (or `uk`) streams the same lines for the fixed text and is cached by the CDN, so the voice is paid for about once per release.
+3. **Introducing.** `GET /api/assistant/intro/en` (or `uk`) streams the same lines for the fixed text. It is recorded while the site is being built and served as a file.
 4. **Playing.** The browser plays the pieces through Web Audio, which also gives the loudness for the rings. Words light up in step with the sound.
 
-**Without voice** (credits spent, the service down, sound turned off) the same answer comes as text. Without a microphone, or when it is refused, the field stays and one line says why. Nothing makes a sound or asks for the microphone before a press.
+**Without voice** (its time for the day is over, its files are missing, sound turned off) the same answer comes as text. Without a microphone, or when it is refused, the field stays and one line says why. Nothing makes a sound or asks for the microphone before a press.
 
-**Sound switch:** a speaker button in both menus; off means no voice is made or paid for. The choice is remembered.
+**Sound switch:** a speaker button in both menus; off means no voice is made. The choice is remembered.
 
-| Part | Service | Price |
+| Part | Made by | Price |
 |---|---|---|
-| Hearing | `openai/gpt-transcribe` through Vercel AI Gateway | $0.00075 per 10 s |
+| Hearing | `whisper-large-v3` on Groq's free plan, by `GROQ_API_KEY`; without a card Groq answers "too many requests" instead of sending a bill | free |
 | Answer | Claude Sonnet 5.6, low effort, by the site's `ANTHROPIC_API_KEY` | well under $0.01, the fact sheet is cached |
-| Voice | `elevenlabs/eleven-v4-turbo` through Vercel AI Gateway | about $0.015 per answer |
+| Voice | Supertonic 3, an open model, in the site's own function (`src/lib/assistant/voice/`) | free, but takes processor time |
 
-About two cents per spoken answer. Sonnet rather than Opus because a visitor waits for the first sound and the answers are short retellings of a fact sheet; the model is one constant to change. If a safety check stops an answer, the API retries it on another Claude model.
+Sonnet rather than Opus because a visitor waits for the first sound and the answers are short retellings of a fact sheet; the model is one constant to change. If a safety check stops an answer, the API retries it on another Claude model.
+
+**The voice.** Of the open models looked at, only Supertonic 3 reads both English and Ukrainian well, is light enough for a processor without a graphics card, and may be used on a site like this. It is downloaded before each build (145 MB, pinned by hash), partly in smaller numbers so that the function stays under Vercel's 250 MB. Sentences are read one by one as Claude finishes them, about twice as fast as they are played. Three things are done to the text first: names, numbers, years, email and phone are written as they are said; Ukrainian words get their stress from a dictionary; and words the dictionary lacks or gets wrong are on our own list.
 
 ## Limits
 
 - A question is at most 45 s, or 900 characters, which is what a fast speaker says in that time; the last six questions and answers are sent along.
 - Earlier answers come back from the browser, so they are passed to Claude as quoted text inside the question, never as its own words.
 - 20 questions per visitor in 10 minutes and 300 a day per server instance, by the site's `createRateLimit`; only requests from the site itself.
-- The hard ceiling is money: a monthly budget on Vercel AI Gateway and the spend limit in the Claude Console. When either is reached the assistant falls back to text, or says it is unavailable and shows the contacts.
+- Money: the spend limit in the Claude Console. When it is reached the assistant says it is unavailable and shows the contacts.
+- The voice takes at most 4 minutes of processor time a day, about 20 to 30 answers, counted across the server's instances. Vercel's free plan pauses the whole site after 4 hours a month, so the voice stops first and the answers go on as text.
+- Hearing: 100 recordings a day, well inside Groq's free plan. After that questions are typed.
 - Questions and recordings are not stored or logged by the site. A line in the menu says that AI services process them.
 
 ## Left to the builder
@@ -76,8 +81,8 @@ File layout inside `src/lib/assistant`, `src/components/Assistant` and `src/app/
 ## Needed from the owner
 
 1. `ANTHROPIC_API_KEY` in the Vercel project with a spend limit in the Claude Console (the same key the 3D models use).
-2. Credits on Vercel AI Gateway and a monthly budget for it. No key is needed there.
-3. A choice of the voice by ear, once 1 and 2 are done.
+2. `GROQ_API_KEY` in the Vercel project: a free account at console.groq.com, no card, with Zero Data Retention turned on in its data controls.
+3. A choice of the voice by ear among the ten of Supertonic 3.
 
 ## Not in scope
 

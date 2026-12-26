@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createAnswer } from '@/lib/assistant/answer';
 import { SYSTEM_PROMPT, userMessage } from '@/lib/assistant/prompt';
 import { LIMITS, type AssistantError, type AssistantEvent } from '@/lib/assistant/protocol';
-import { speak, toBase64 } from '@/lib/assistant/speech';
+import { prepareVoice, speak, toBase64 } from '@/lib/assistant/speech';
 import { LOCALES } from '@/lib/locale';
 import { createRateLimit, WINDOW_MS } from '@/lib/rateLimit';
 import { clientIp, sameOrigin } from '@/lib/sameOrigin';
@@ -12,10 +12,10 @@ import { clientIp, sameOrigin } from '@/lib/sameOrigin';
  * A question about Oleksandr → an answer in text and in voice, both as they are being made.
  * Env (server only, set in Vercel):
  *   ANTHROPIC_API_KEY  a Claude API key; without it the assistant only introduces itself
- * The voice is paid for with AI Gateway credits (lib/assistant/speech.ts); without them the same
- * answer comes as text. Questions are not stored or logged. The page is public, so spending is
- * bounded by the length of an answer, per visitor, per instance per day, by the spend limit in
- * the Claude Console and by the budget of the Gateway.
+ * The voice is made here and costs nothing (lib/assistant/speech.ts); when it fails or its time
+ * for the day is over, the same answer comes as text. Questions are not stored or logged. The page
+ * is public, so spending is bounded by the length of an answer, per visitor, per instance per day
+ * and by the spend limit in the Claude Console.
  */
 export const runtime = 'nodejs';
 export const maxDuration = 90;
@@ -74,6 +74,11 @@ const reply = async (input: Input, send: Send, signal: AbortSignal) => {
     // On Vercel this needs supportsCancellation in vercel.json.
     { signal },
   );
+
+  // Claude has got the question and thinks; meanwhile the voice clears its throat.
+  if (input.voice) {
+    prepareVoice(input.lang);
+  }
 
   let voice: Promise<void> | undefined;
   let script: ReadableStreamDefaultController<string> | undefined;
