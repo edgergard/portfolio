@@ -113,7 +113,8 @@ describe('POST /api/assistant', () => {
 
     expect(events[0]).toEqual({ type: 'lang', lang: 'en' });
     expect(textIn(events)).toBe('Yes. He built a B2B portal with Vue and Pinia.');
-    expect(heard).toEqual(['Yes. He built a B2B portal with Vue and Pinia.']);
+    // Written one way, said another: see readings.ts.
+    expect(heard).toEqual(['Yes. He built a B2B portal with Vue and Peenya.']);
     expect(events.filter(event => event.type === 'audio')).toHaveLength(1);
     expect(events[events.length - 1]).toEqual({ type: 'done' });
     expect(say.mock.calls[0][0]).toMatchObject({ lang: 'en' });

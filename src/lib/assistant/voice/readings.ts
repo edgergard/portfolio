@@ -8,10 +8,13 @@ import { fractionInWords, inWords, ordinal, plural, type Case, type Gender } fro
  * are; readings.test.ts checks that no other technology on the site is left in Latin letters.
  */
 const ENGLISH: Record<string, string> = {
+  // Left as it is, it is heard as Oleksandra's.
+  'Oleksandr\'s': 'Oleksánder\'s',
   'Next.js': 'Next JS',
   'Node.js': 'Node JS',
   'Three.js': 'Three JS',
   'PixiJS': 'Pixie JS',
+  'Pinia': 'Peenya',
   'Pecode': 'Peecode',
   'HYS': 'H Y S',
   'Kyiv': 'Kee-yiv',

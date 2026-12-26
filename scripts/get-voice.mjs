@@ -16,7 +16,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 
 /** Who speaks, in both languages: one of the ten below. Changing the voice is this one line. */
-const VOICE = 'M4';
+const VOICE = 'F1';
 
 const VOICES = {
   F1: 'bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2',

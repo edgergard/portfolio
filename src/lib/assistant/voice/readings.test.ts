@@ -20,6 +20,7 @@ describe('readable in English', () => {
   it('says names as people do', () => {
     expect(en('He uses Next.js, not Node.js.')).toBe('He uses Next JS, not Node JS.');
     expect(en('At Pecode he’s worked')).toBe('At Peecode he\'s worked');
+    expect(en('Oleksandr’s AI assistant, ask Oleksandr')).toBe('Oleksánder\'s AI assistant, ask Oleksandr');
     // A name inside another word is left alone.
     expect(en('Invite Vite')).toBe('Invite Veet');
     expect(en('Vue.js, not C#, C++ or .NET.')).toBe('Vue JS, not C sharp, C plus plus or dot net.');

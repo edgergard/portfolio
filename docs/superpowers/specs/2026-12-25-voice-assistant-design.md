@@ -15,6 +15,7 @@ It has failed if it invents a fact, chats about anything at all at the owner's e
 - Way of talking: question and answer. The visitor records a question, Claude answers, a voice reads the answer. Not a live call, not the browser's own voices.
 - Look of the voice: rings on the wine around the button; a glass microphone flies to the corner.
 - Only the Claude API may cost money. Voice and hearing must be free (2026-12-26; until then both were to go through Vercel AI Gateway).
+- The voice is Supertonic's F1, an even woman's voice, picked by ear out of ten (2026-12-26). It reads both languages.
 
 ## What it says
 
@@ -83,7 +84,6 @@ File layout inside `src/lib/assistant`, `src/components/Assistant` and `src/app/
 
 1. `ANTHROPIC_API_KEY` in the Vercel project with a spend limit in the Claude Console (the same key the 3D models use).
 2. `GROQ_API_KEY` in the Vercel project: a free account at console.groq.com, no card, with Zero Data Retention turned on in its data controls.
-3. A choice of the voice by ear among the ten of Supertonic 3.
 
 ## Not in scope
 
