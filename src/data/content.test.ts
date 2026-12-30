@@ -48,7 +48,7 @@ describe('content data', () => {
   });
 
   it('has the four facts', () => {
-    expect(FACTS.map(f => f.value)).toEqual(['2.5+', '3', '12', 'C1']);
+    expect(FACTS.map(f => f.value)).toEqual(['2.5+', '4', '12', 'C1']);
   });
 
   it('lists every skill once across the Core stack groups', () => {
