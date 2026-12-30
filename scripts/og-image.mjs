@@ -80,8 +80,13 @@ async function withChrome(fn) {
       pending.set(i, m => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result)));
       ws.send(JSON.stringify({ id: i, method, params }));
     });
-    const evaluate = async expression =>
-      (await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
+    const evaluate = async expression => {
+      const { result, exceptionDetails: e } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+
+      if (e) throw new Error(e.exception?.description ?? e.exception?.value ?? e.text);
+
+      return result.value;
+    };
 
     await send('Page.enable');
     await send('Runtime.enable');
@@ -100,7 +105,9 @@ async function captureWine({ send, evaluate }) {
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: "try{localStorage.setItem('theme','dark')}catch(e){}",
   });
-  await send('Page.navigate', { url });
+  const { errorText } = await send('Page.navigate', { url });
+
+  if (errorText) throw new Error(`cannot open ${url}: ${errorText} (is "npm start" running?)`);
 
   const deadline = Date.now() + 30000;
 
@@ -127,7 +134,10 @@ async function captureWine({ send, evaluate }) {
   return Buffer.from(shot.data, 'base64');
 }
 
-/** The phone keeps the proportions of the site's phone frame (ProjectMedia.tsx), scaled up. */
+/**
+ * The phone keeps the proportions of the site's phone frame (ProjectMedia.tsx), scaled up so that the
+ * image ends right under the bulbs of the teams' desks, not through the faces below them.
+ */
 const page = winePng => `<!doctype html><html><head><meta charset="utf-8"><style>
   @font-face { font-family: Geist; src: url(data:font/woff2;base64,${font('geist-latin.woff2')}) format('woff2'); font-weight: 300 700; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -138,12 +148,12 @@ const page = winePng => `<!doctype html><html><head><meta charset="utf-8"><style
   p { margin-top: 34px; font-size: 38px; line-height: 1.18; letter-spacing: -.025em; color: #E4E4E8; }
   .right { position: relative; height: ${H}px; overflow: hidden; border-left: 1px solid #1E1E22;
     background: url(data:image/png;base64,${winePng.toString('base64')}) center / cover no-repeat; }
-  .phone { position: absolute; left: 110px; top: 56px; width: 380px; aspect-ratio: 13 / 27; padding: 14.5px;
-    border: 1px solid #3A3A40; border-radius: 52px; background: #121214;
+  .phone { position: absolute; left: 82px; top: 56px; width: 436px; aspect-ratio: 13 / 27; padding: 16.8px;
+    border: 1px solid #3A3A40; border-radius: 60px; background: #121214;
     box-shadow: 0 40px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4); }
-  .phone i { position: absolute; left: 50%; top: 26px; width: 123px; height: 32px; transform: translateX(-50%);
+  .phone i { position: absolute; left: 50%; top: 30px; width: 141px; height: 37px; transform: translateX(-50%);
     border-radius: 999px; background: #000; }
-  .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 41px; }
+  .phone img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 47px; }
 </style></head><body>
   <div class="left"><h1>Oleksandr<br>Bryksin</h1><p>React Native<br>&amp; Frontend Developer</p></div>
   <div class="right"><div class="phone"><img src="data:image/jpeg;base64,${fs.readFileSync(SCREEN).toString('base64')}"><i></i></div></div>

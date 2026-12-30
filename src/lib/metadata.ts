@@ -20,7 +20,7 @@ export const HOME_DESCRIPTION
 
 /** Drawn by scripts/og-image.mjs. ?v= is the file's hash: messengers and social networks keep a picture by its URL. */
 export const OG_IMAGE = {
-  url: '/og-image.jpg?v=c2f6df27',
+  url: '/og-image.jpg?v=b4aa1e1f',
   width: 1200,
   height: 630,
   alt: 'Oleksandr Bryksin, React Native & Frontend Developer, next to a phone with the party game Three Rounds',
