@@ -58,7 +58,7 @@ export const FACTS: Fact[] = [
   { labelKey: 'fact_english_label', value: 'C1', unitKey: 'fact_english_unit' },
 ];
 
-/** Home page skills: everything on either CV, grouped for the portfolio (the CVs keep their own lists). */
+/** Home page skills: everything on either CV plus his own apps and agents, grouped for the portfolio (the CVs keep their own lists). */
 export const SKILLS: SkillGroup[] = [
   {
     titleKey: 'skills_web',
@@ -70,6 +70,13 @@ export const SKILLS: SkillGroup[] = [
       'React Native', 'React Native CLI', 'Expo', 'Expo Router', 'React Navigation', 'Reanimated', 'NativeWind',
       'BLE', 'NFC', 'Mesh', 'Mapbox', 'Offline maps', 'Background geo & audio', 'Push notifications',
       'Deep linking', 'AsyncStorage',
+    ],
+  },
+  {
+    titleKey: 'skills_ai',
+    items: [
+      'Claude Code & Codex', 'AI agent orchestration', 'Claude Agent SDK', 'Prompt engineering',
+      'LLM evals (Promptfoo)', 'Human-in-the-loop', 'OpenAI API',
     ],
   },
   {
@@ -85,14 +92,23 @@ export const SKILLS: SkillGroup[] = [
   },
   {
     titleKey: 'skills_testing',
-    items: ['Jest', 'React Testing Library', 'Playwright'],
+    items: ['Jest', 'React Testing Library', 'Playwright', 'Integration testing', 'E2E (Maestro)'],
   },
   {
     titleKey: 'skills_ship',
     items: [
-      'EAS', 'GitHub Actions', 'App Store Connect', 'TestFlight', 'Play Console', 'Xcode', 'Android Studio',
-      'Vercel', 'Git', 'PostHog', 'Three.js', 'OpenAI API', 'Claude Code & Codex',
+      'EAS', 'OTA updates', 'GitHub Actions', 'Codemagic', 'Bitrise', 'Dev/Prod release channels', 'Rollback',
+      'App Store Connect', 'TestFlight', 'Play Console', 'Xcode', 'Android Studio', 'Vercel', 'Git', 'PostHog',
+      'Three.js',
     ],
+  },
+  {
+    titleKey: 'skills_cloud',
+    items: ['Google Cloud', 'Tailscale', 'Passkeys (WebAuthn)', 'YouTube / Meta APIs'],
+  },
+  {
+    titleKey: 'skills_product',
+    items: ['Product discovery', 'Market research', 'Monetization', 'Onboarding & UX', 'App Store listing'],
   },
 ];
 

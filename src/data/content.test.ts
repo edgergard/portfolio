@@ -51,6 +51,12 @@ describe('content data', () => {
     expect(FACTS.map(f => f.value)).toEqual(['2.5+', '3', '12', 'C1']);
   });
 
+  it('lists every skill once across the Core stack groups', () => {
+    const items = SKILLS.flatMap(g => g.items);
+
+    expect(items.filter((item, i) => items.indexOf(item) !== i)).toEqual([]);
+  });
+
   it('titles the HYS role React Native / Frontend Developer in EN and UA', () => {
     expect(en.job_hys_role).toBe('React Native / Frontend Developer');
     expect(ua.job_hys_role).toBe('React Native / Frontend-розробник');
