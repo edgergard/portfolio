@@ -10,6 +10,9 @@ const AS_WRITTEN = /React Native|React|Expo|Bluetooth|TestFlight|App Store|Googl
 const PHRASES = [
   'Offline maps', 'Background geo & audio', 'Push notifications', 'Deep linking',
   'Responsive design', 'Accessibility', 'Technical SEO', 'Image optimization',
+  'AI agent orchestration', 'Prompt engineering', 'LLM evals (Promptfoo)', 'Human-in-the-loop',
+  'Integration testing', 'OTA updates', 'Dev/Prod release channels', 'Rollback',
+  'Product discovery', 'Market research', 'Monetization', 'Onboarding & UX', 'App Store listing',
 ];
 
 /** Easier to compare without the stress marks. */
