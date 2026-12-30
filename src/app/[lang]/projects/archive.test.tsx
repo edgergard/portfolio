@@ -29,26 +29,26 @@ describe('ArchivePage', () => {
     expect(within(crumbs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('heading', { level: 1, name: 'All projects' })).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getAllByTestId('archive-row')).toHaveLength(PROJECT_LIST.length);
-    expect(PROJECT_LIST).toHaveLength(8);
+    expect(PROJECT_LIST).toHaveLength(9);
   });
 
   it('shows counted filter buttons with aria-pressed and no Commercial filter', () => {
     renderPage();
-    expect(screen.getByRole('button', { name: 'All · 8' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Mobile · 0' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'All · 9' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Mobile · 1' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'Web · 8' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('button', { name: /commercial/i })).toBeNull();
   });
 
-  it('Web keeps 8 rows; Mobile shows the empty state instead of a blank table', () => {
+  it('Web keeps the 8 websites; Mobile keeps the game', () => {
     renderPage();
     fireEvent.click(screen.getByRole('button', { name: 'Web · 8' }));
     expect(screen.getByRole('button', { name: 'Web · 8' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByTestId('archive-row')).toHaveLength(8);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Mobile · 0' }));
-    expect(screen.queryAllByTestId('archive-row')).toHaveLength(0);
-    expect(screen.getByText(en.archive_empty)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Mobile · 1' }));
+    expect(screen.getAllByTestId('archive-row')).toHaveLength(1);
+    expect(screen.getByTestId('archive-row')).toHaveTextContent('Three Rounds');
   });
 
   it('each row has thumbnail, year, name, description, type, chips and labelled links', () => {
@@ -65,10 +65,15 @@ describe('ArchivePage', () => {
       expect(row.getByText(String(p.year))).toBeInTheDocument();
       expect(row.getByText(p.name)).toBeInTheDocument();
       expect(row.getByText((en as Record<string, string>)[p.description])).toBeInTheDocument();
-      expect(row.getByText('Web')).toBeInTheDocument();
+      expect(row.getByText(p.type === 'mobile' ? 'Mobile' : 'Web')).toBeInTheDocument();
       p.stack.forEach(s => expect(row.getByText(s)).toBeInTheDocument());
-      expect(row.getByRole('link', { name: `Live demo — ${p.name}` })).toHaveAttribute('href', p.demolink);
-      expect(row.getByRole('link', { name: `Code — ${p.name}` })).toHaveAttribute('href', p.codelink);
+
+      const links = [
+        ['Live demo', p.demolink], ['Code', p.codelink], ['App Store', p.appStore], ['Google Play', p.googlePlay],
+      ].filter(([, href]) => href);
+
+      expect(row.getAllByRole('link').map(a => [a.getAttribute('aria-label'), a.getAttribute('href')]))
+        .toEqual(links.map(([label, href]) => [`${label} — ${p.name}`, href]));
     });
   });
 

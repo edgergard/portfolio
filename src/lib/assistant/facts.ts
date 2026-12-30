@@ -49,6 +49,7 @@ const projects = PROJECT_LIST.map(one => [
   `${one.name} (${one.year}, ${one.category}): ${text[one.description]}`,
   `Stack: ${one.stack.join(', ')}.`,
   ...(one.demolink ? ['Has a live demo.'] : []),
+  ...(one.appStore ? ['On the App Store.'] : []),
   ...(one.codelink ? ['The code is open on GitHub.'] : []),
 ].join(' '));
 

@@ -2,16 +2,22 @@ import { describe, it, expect } from 'vitest';
 import { PROJECT_LIST, featuredProjects } from './projects';
 
 describe('projects data model', () => {
-  it('lists all eight projects', () => {
-    expect(PROJECT_LIST.length).toBe(8);
+  it('lists all nine projects', () => {
+    expect(PROJECT_LIST.length).toBe(9);
   });
 
   it('featuredProjects returns the 3 featured in order', () => {
     expect(featuredProjects().map((p) => p.name)).toEqual([
+      'Three Rounds',
       'reflect',
       'Pokemon Trainer',
-      'Vue Weather App',
     ]);
+  });
+
+  it('gives every project somewhere to go', () => {
+    for (const p of PROJECT_LIST) {
+      expect(p.demolink ?? p.appStore ?? p.googlePlay).toMatch(/^https:\/\//);
+    }
   });
 
   it('every project has type, year and poster', () => {

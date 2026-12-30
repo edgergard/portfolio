@@ -38,6 +38,11 @@ describe('what the assistant knows', () => {
     has(EMAIL, PHONE.display, ...SOCIALS.map(one => one.handle), ...FACTS.map(one => one.value));
   });
 
+  it('knows which project is on the App Store', () => {
+    expect(FACT_SHEET).toMatch(/- Three Rounds \(2026, Game\): .* On the App Store\./);
+    expect(FACT_SHEET.match(/On the App Store\./g)).toHaveLength(1);
+  });
+
   it('has no holes where a text is missing', () => {
     expect(FACT_SHEET).not.toMatch(/undefined|\[object|null/);
     // A voice reads it.

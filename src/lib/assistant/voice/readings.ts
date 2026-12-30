@@ -178,6 +178,7 @@ const UKRAINIAN: Record<string, string> = {
   'Pokemon Trainer': 'покемо́н тре́йнер',
   'Gadget Luxe': 'ґа́джет люкс',
   'Night Shift Reels': 'найт шифт рілз',
+  'Three Rounds': 'трі ра́ундз',
   'reflect': 'рефле́кт',
   'Oleksandr Bryksin': 'Олекса́ндр Бри́ксін',
   'Oleksandr': 'Олекса́ндр',

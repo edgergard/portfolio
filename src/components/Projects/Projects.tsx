@@ -12,8 +12,8 @@ import ArchiveCta from './ArchiveCta';
 const Projects = () => {
   return (
     <Section id="projects" index={1} labelKey="section_work" band>
-      {/* auto-rows-fr: every card as tall as the tallest, all full column width. */}
-      <div data-testid="project-rows" className="grid auto-rows-fr gap-7">
+      {/* Each card is as tall as its own media: a phone needs more room than a browser frame. */}
+      <div data-testid="project-rows" className="grid gap-7">
         {featuredProjects().map((project, i) => (
           <Reveal key={project.id} className="h-full">
             <ProjectRow project={project} index={i} reverse={i % 2 === 1} />
