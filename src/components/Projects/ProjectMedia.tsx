@@ -73,7 +73,7 @@ const Screen = ({ project }: Props) => {
   );
 };
 
-/** Phone frame (9:19.5) for mobile projects, browser frame (bar + 16:10) for web ones. */
+/** Phone frame (its screen has the proportions of an iPhone, 440:956) for mobile projects, browser frame (bar + 16:10) for web ones. */
 const ProjectMedia = ({ project }: Props) => {
   if (project.type === 'mobile') {
     return (
@@ -82,7 +82,7 @@ const ProjectMedia = ({ project }: Props) => {
         data-frame="phone"
         className="flex justify-center rounded-3xl border border-white/[.12] bg-white/[.04] p-6 backdrop-blur-[6px] min-[900px]:p-8"
       >
-        <div className="relative aspect-[9/19.5] w-[220px] rounded-[36px] border border-chip bg-[#121214] p-2.5 min-[900px]:w-[260px]">
+        <div className="relative aspect-[13/27] w-[220px] rounded-[36px] border border-chip bg-[#121214] p-2.5 min-[900px]:w-[260px]">
           <i aria-hidden className="absolute left-1/2 top-[18px] z-[2] h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
           <div className="relative h-full overflow-hidden rounded-[28px] bg-[#111]">
             <Screen project={project} />
