@@ -14,6 +14,9 @@ type Props = {
   active?: boolean;
 };
 
+/** A press that asks for a new tab or window, which the browser should handle itself. */
+const isModified = (e: MouseEvent) => e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+
 const CLASS = 'nav-link glass-ink-2 block rounded-full px-3.5 py-2.5 transition-colors';
 
 /**
@@ -46,7 +49,7 @@ export const SectionLink = ({
     onClick?.();
     const target = document.getElementById(section);
 
-    if (onHome && target && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+    if (onHome && target && !isModified(e)) {
       e.preventDefault();
       target.scrollIntoView({ behavior: 'smooth' });
       window.history.pushState(null, '', href);
@@ -77,13 +80,24 @@ const NavLink = ({ path, title, onClick, active = false }: Props) => {
 
   if (path.startsWith('/')) {
     const href = localeHref(lang, path);
-    const open = `${switchLocaleHref(lang, pathname, '', '')}/`.startsWith(`${href}/`);
+    const current = switchLocaleHref(lang, pathname, '', '');
+    const open = `${current}/`.startsWith(`${href}/`);
+
+    // Next leaves the scroll alone when the page is already open; the link should still do something.
+    const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+      onClick?.();
+
+      if (current === href && !isModified(e)) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    };
 
     return (
       <Link
         href={href}
         prefetch={false}
-        onClick={onClick}
+        onClick={handleClick}
         className={CLASS}
         aria-current={open ? 'page' : undefined}
       >

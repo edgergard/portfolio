@@ -39,7 +39,7 @@ const ScoreBody = ({ cert }: { cert: ScoreCertificate }) => (
 /** Course name, where it was taken and the topics it covered (Google AI Fundamentals). */
 const CourseBody = ({ cert }: { cert: CourseCertificate }) => (
   <>
-    <div className="text-[44px] font-medium leading-[.95] tracking-[-0.04em] min-[900px]:text-[56px]">
+    <div className="text-[clamp(32px,10.5vw,44px)] font-medium leading-[.95] tracking-[-0.04em] min-[900px]:text-[48px] min-[1000px]:text-[56px]">
       {cert.name}
       <small className="mt-3.5 block text-[15px] font-normal tracking-normal text-muted-2">
         <T k={cert.platformKey} />
@@ -64,7 +64,7 @@ const Certifications = () => (
   <div className="grid grid-cols-1 gap-6 min-[900px]:grid-cols-2">
     {CERTIFICATES.map(cert => (
       <Reveal key={cert.id} testId="cert-card" className="wine-edge flex">
-        <div className="grid flex-1 grid-rows-[auto_auto_1fr_auto] gap-7 rounded-[19px] bg-[linear-gradient(160deg,rgb(var(--c-surface))_0%,rgb(var(--c-bg))_60%)] p-8">
+        <div className="grid min-w-0 flex-1 grid-rows-[auto_auto_1fr_auto] gap-7 rounded-[19px] bg-[linear-gradient(160deg,rgb(var(--c-surface))_0%,rgb(var(--c-bg))_60%)] p-6 min-[400px]:p-8">
           <div className="flex items-start justify-between gap-4">
             <h2 className="font-mono text-xs font-normal uppercase tracking-[.08em] text-muted">
               {cert.issuer} · <T k={cert.titleKey} />
@@ -80,8 +80,8 @@ const Certifications = () => (
             )}
           </div>
           {cert.kind === 'score' ? <ScoreBody cert={cert} /> : <CourseBody cert={cert} />}
+          {/* The link on the left: the assistant's button floats over the right end of the first screen. */}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-5">
-            <span className="font-mono text-xs uppercase tracking-[.08em] text-muted"><T k={cert.awardedKey} /></span>
             <a
               href={cert.url}
               target="_blank"
@@ -90,6 +90,7 @@ const Certifications = () => (
             >
               <T k="cert_view" /> <span aria-hidden>↗</span>
             </a>
+            <span className="font-mono text-xs uppercase tracking-[.08em] text-muted"><T k={cert.awardedKey} /></span>
           </div>
         </div>
       </Reveal>

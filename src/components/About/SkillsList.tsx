@@ -14,24 +14,22 @@ export type SkillRow = { items: string[] } & (
 
 const LABEL = 'font-mono uppercase tracking-[.06em]';
 
-type HeadingProps = { as?: 'h2' | 'h3'; children: ReactNode };
-
 /** Mono label with a short wine dash: the CV's block heading. */
-export const SkillsHeading = ({ as: Tag = 'h2', children }: HeadingProps) => (
-  <Tag
+export const SkillsHeading = ({ children }: { children: ReactNode }) => (
+  <h2
     className={
       `${LABEL} mb-5 flex items-center gap-2.5 text-xs font-normal text-muted `
       + "before:h-px before:w-4 before:bg-wine-3 before:content-['']"
     }
   >
     {children}
-  </Tag>
+  </h2>
 );
 
 type Props = {
   rows: SkillRow[];
   'data-testid'?: string;
-  /** Test id on every skill chip (the home page counts them). */
+  /** Test id on every skill chip (the tests count them). */
   itemTestId?: string;
   /** Liquid-glass lens: chips near the pointer grow smoothly (the Core stack page). */
   magnify?: boolean;

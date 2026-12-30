@@ -24,8 +24,8 @@ export const sectionById = (id: SectionId) => SECTIONS.find(s => s.id === id)!;
 export const nextSection = (id: SectionId): ProfileSection | undefined =>
   SECTIONS[SECTIONS.findIndex(s => s.id === id) + 1];
 
-/** Skills named on the Core stack card; the page behind it has all of them (SKILLS). */
+/** Skills named on the Core stack card, each backed by a job or a CV; the page has all of them (SKILLS). */
 export const STACK_HIGHLIGHTS = [
   'React Native', 'Expo', 'TypeScript', 'React', 'Next.js', 'Vue', 'Tailwind CSS', 'TanStack Query', 'Supabase',
-  'Claude Code & Codex', 'Claude Agent SDK', 'AI agent orchestration', 'Playwright', 'GitHub Actions',
+  'Claude Code & Codex', 'AI agent orchestration', 'OpenAI API', 'EAS', 'GitHub Actions',
 ];

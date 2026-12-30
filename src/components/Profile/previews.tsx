@@ -72,7 +72,7 @@ const Certifications = () => (
         <span className="text-[30px] font-medium leading-none tracking-[-0.04em]">
           {cert.kind === 'score' ? cert.level : cert.name}
         </span>
-        <span className="text-sm leading-snug text-ink-2">{cert.issuer}, <T k={cert.titleKey} /></span>
+        <span className="text-sm leading-snug text-ink-2">{cert.issuer} · <T k={cert.titleKey} /></span>
       </li>
     ))}
   </ul>
@@ -82,9 +82,8 @@ const Cv = () => (
   <div className="section-cv">
     <p className="text-[17px] leading-[1.45] text-ink-2"><T k="profile_cv_text" /></p>
     <div aria-hidden className="section-sheets">
-      {[cvFrontend, cvReactNative].map(sheet => (
-        <Image key={sheet.src} src={sheet} alt="" sizes="220px" quality={90} />
-      ))}
+      <Image src={cvFrontend} alt="" sizes="220px" quality={90} />
+      <Image src={cvReactNative} alt="" sizes="220px" quality={90} />
     </div>
   </div>
 );

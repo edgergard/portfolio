@@ -57,38 +57,15 @@ describe('Button', () => {
     expect(link.className).toMatch(/border/);
   });
 
-  it('renders a hash link for in-page targets', () => {
-    render(
-      <InLang>
-        <Button to="/#experience">Experience</Button>
-      </InLang>,
-    );
-    expect(screen.getByRole('link', { name: 'Experience' })).toHaveAttribute('href', '/#experience');
-  });
-
-  it('prefixes route and in-page links with the locale in Ukrainian', () => {
+  it('prefixes route links with the locale in Ukrainian', () => {
     render(
       <InLang lang="uk">
         <Button to="/cv/react-native" variant="edge">CV</Button>
-        <Button to="/#experience">Experience</Button>
+        <Button to="/experience">Experience</Button>
       </InLang>,
     );
     expect(screen.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/uk/cv/react-native');
-    expect(screen.getByRole('link', { name: 'Experience' })).toHaveAttribute('href', '/uk#experience');
-  });
-
-  it('smooth-scrolls to an in-page target that is already on the page', () => {
-    const scrollIntoView = vi.fn();
-
-    render(
-      <InLang>
-        <section id="experience" />
-        <Button to="/#experience">Experience</Button>
-      </InLang>,
-    );
-    document.getElementById('experience')!.scrollIntoView = scrollIntoView;
-    screen.getByRole('link', { name: 'Experience' }).click();
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth' });
+    expect(screen.getByRole('link', { name: 'Experience' })).toHaveAttribute('href', '/uk/experience');
   });
 
   it('uses a readable label size and a visible focus ring', () => {
@@ -114,7 +91,7 @@ describe('Button', () => {
     render(
       <InLang>
         <Button href="/cv.pdf" download>Download</Button>
-        <Button to="/#experience">Experience</Button>
+        <Button to="/experience">Experience</Button>
         <Button to="/cv" variant="outline">View CV</Button>
       </InLang>,
     );

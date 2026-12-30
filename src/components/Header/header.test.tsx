@@ -64,6 +64,19 @@ describe('Header links', () => {
     expect(screen.getAllByRole('link', { current: 'page' }).map(l => l.textContent)).toEqual([name]);
   });
 
+  it('goes back to the top of the page when its own link is pressed', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    renderHeader('uk', '/uk/experience');
+    const link = screen.getByRole('link', { name: ua.nav_experience });
+
+    fireEvent.click(link, { ctrlKey: true });
+    fireEvent.click(screen.getByRole('link', { name: ua.nav_about }));
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  });
+
   it('marks no page link on the home page or on a page the menu does not list', () => {
     const { unmount } = renderHeader('en', '/');
 
