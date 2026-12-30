@@ -11,7 +11,7 @@ import ArchiveCta from './ArchiveCta';
  */
 const Projects = () => {
   return (
-    <Section id="projects" index={3} labelKey="section_work" band>
+    <Section id="projects" index={1} labelKey="section_work" band>
       {/* auto-rows-fr: every card as tall as the tallest, all full column width. */}
       <div data-testid="project-rows" className="grid auto-rows-fr gap-7">
         {featuredProjects().map((project, i) => (

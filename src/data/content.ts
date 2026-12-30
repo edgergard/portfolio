@@ -1,7 +1,7 @@
 export type Fact = { labelKey: string; value: string; unitKey: string };
 export type SkillGroup = { titleKey: string; items: string[] };
 export type JobMetric = { valueKey: string; labelKey: string };
-/** A job on the home Experience section (the web CV keeps its own data, mirroring the PDF). */
+/** A job on the Experience page and card (the web CV keeps its own data, mirroring the PDF). */
 export type Job = {
   id: 'pecode' | 'hys';
   company: string;

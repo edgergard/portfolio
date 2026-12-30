@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-const GLASS = '.glass, .glass-pill';
+const GLASS = '.glass, .glass-pill, .section-card';
 
 /**
  * Light on the glass: while a mouse moves over a glass surface, its rim and sheen brighten near

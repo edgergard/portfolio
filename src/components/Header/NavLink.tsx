@@ -67,13 +67,26 @@ export const SectionLink = ({
   );
 };
 
-/** Section links scroll on the home page; a path starting with "/" is a route. */
+/**
+ * Section links scroll on the home page; a path starting with "/" is a route, marked while it or
+ * a page under it is open (`/cv/frontend` for `/cv`).
+ */
 const NavLink = ({ path, title, onClick, active = false }: Props) => {
   const lang = useLang();
+  const pathname = usePathname();
 
   if (path.startsWith('/')) {
+    const href = localeHref(lang, path);
+    const open = `${switchLocaleHref(lang, pathname, '', '')}/`.startsWith(`${href}/`);
+
     return (
-      <Link href={localeHref(lang, path)} prefetch={false} onClick={onClick} className={CLASS}>
+      <Link
+        href={href}
+        prefetch={false}
+        onClick={onClick}
+        className={CLASS}
+        aria-current={open ? 'page' : undefined}
+      >
         {title}
       </Link>
     );

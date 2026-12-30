@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EN, UA } from '@/translations';
-import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata } from './metadata';
+import { SECTIONS, type SectionPageId } from '@/data/sections';
+import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata, sectionMetadata } from './metadata';
 
 type OgImage = { url: string; width: number; height: number; alt: string };
 
@@ -38,6 +39,21 @@ describe('pageMetadata', () => {
     expect(cv.alternates?.canonical).toBe('/uk/cv/frontend');
     expect(cv.title).toContain('Frontend');
     expect(pageMetadata('en', { cv: 'react-native' }, EN).title).toContain('React Native');
+  });
+
+  it('gives each section page a title and description of its own, in both languages', async () => {
+    const pages = SECTIONS.map(s => s.id).filter((id): id is SectionPageId => id !== 'cv');
+    const all = await Promise.all(pages.flatMap(page => ['en', 'uk'].map(lang =>
+      sectionMetadata(page)({ params: Promise.resolve({ lang }) }))));
+
+    for (const meta of all) {
+      expect(meta.title).toMatch(/Oleksandr Bryksin/);
+      expect(meta.description).toBeTruthy();
+    }
+
+    expect(new Set(all.map(m => m.title)).size).toBe(10);
+    expect(new Set(all.map(m => m.description)).size).toBe(10);
+    expect(all.map(m => m.alternates?.canonical).slice(2, 4)).toEqual(['/core-stack', '/uk/core-stack']);
   });
 
   it('describes the page for link previews', () => {

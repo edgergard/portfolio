@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { intersectEverything } from '../test/intersect';
-import About from './About';
-import Experience from './Experience';
+import About, { CoreStack } from './About';
+import { Education } from './Experience';
 import Certifications from './Certifications';
 import Contact from './Contact';
 import { SKILLS } from '../data/content';
@@ -22,84 +22,54 @@ describe('About', () => {
     expect(screen.getAllByTestId('fact')).toHaveLength(4);
     expect(screen.getByText('C1')).toBeVisible();
   });
+});
 
-  it('renders the four skill groups', () => {
-    render(<About />);
-    for (const title of ['Web', 'Mobile', 'Data & state', 'Ship & craft']) {
-      expect(screen.getByText(title)).toBeInTheDocument();
+describe('Core stack', () => {
+  const render = renderWithI18n;
+
+  it('titles every skill group', () => {
+    render(<CoreStack />);
+    for (const group of SKILLS) {
+      expect(screen.getByText(en[group.titleKey as keyof typeof en])).toBeInTheDocument();
     }
   });
 
-  it('shows every skill as a pill on a wine-flow panel', () => {
-    render(<About />);
-    const panel = screen.getByTestId('skills-panel');
-    const pills = within(panel).getAllByTestId('skill-pill');
-
-    expect(panel).toHaveClass('bg-wine-flow');
-    expect(pills).toHaveLength(SKILLS.flatMap(g => g.items).length);
-    expect(within(panel).getByText('React Native')).toBeInTheDocument();
-    expect(within(panel).getByText('TanStack Query')).toBeInTheDocument();
-  });
-
-  it('layers the hero Wine shader over the CSS fill, under the pills', () => {
-    render(<About />);
-    const panel = screen.getByTestId('skills-panel');
-    const layer = within(panel).getByTestId('wine-surface');
-
-    expect(panel).toHaveClass('bg-wine-flow');
-    expect(layer).toHaveClass('absolute', 'inset-0');
-    // The column comes after the layer and is positioned, so it paints on top.
-    expect(layer.compareDocumentPosition(within(panel).getByTestId('skills-column')))
-      .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(within(panel).getByTestId('skills-column')).toHaveClass('relative');
-  });
-
-  it('runs the skills panel full-bleed with its content on the centred column', () => {
-    render(<About />);
-    const panel = screen.getByTestId('skills-panel');
-
-    // Not boxed by the section's 1120px column, so it can span the page edge to edge...
-    expect(panel.parentElement?.closest('[class*="max-w-[1120px]"]')).toBeNull();
-    expect(panel).not.toHaveClass('rounded-[24px]');
-    // ...while the labels and pills sit in a column matching the section content.
-    const column = within(panel).getByTestId('skills-column');
-
-    expect(column).toHaveClass('mx-auto', 'max-w-[1120px]', 'px-6', 'min-[900px]:px-10');
-    expect(within(column).getAllByTestId('skill-pill')).toHaveLength(SKILLS.flatMap(g => g.items).length);
+  it('shows every skill as a pill', () => {
+    render(<CoreStack />);
+    expect(screen.getAllByTestId('skill-pill').map(p => p.textContent)).toEqual(SKILLS.flatMap(g => g.items));
   });
 });
 
-describe('Experience', () => {
+describe('Education', () => {
   const render = renderWithI18n;
 
   it('renders three detailed education cards', () => {
-    render(<Experience />);
+    render(<Education />);
     const cards = screen.getAllByTestId('edu-card');
 
     expect(cards).toHaveLength(3);
     cards.forEach(card => expect(card).toHaveClass('wine-edge'));
-    expect(screen.getByRole('heading', { level: 3, name: 'Education' })).toBeInTheDocument();
 
     const [nuft, kpi, mate] = cards;
 
-    expect(within(nuft).getByRole('heading', { level: 4 })).toHaveTextContent('National University of Food Technologies');
+    expect(within(nuft).getByRole('heading', { level: 2 })).toHaveTextContent('National University of Food Technologies');
     expect(within(nuft).getByText('B.Sc. in Software Engineering')).toBeInTheDocument();
     expect(within(nuft).getByText('2026 – present')).toBeInTheDocument();
     expect(within(nuft).getByText('University')).toBeInTheDocument();
 
-    expect(within(kpi).getByRole('heading', { level: 4 })).toHaveTextContent('Igor Sikorsky Kyiv Polytechnic Institute');
+    expect(within(kpi).getByRole('heading', { level: 2 })).toHaveTextContent('Igor Sikorsky Kyiv Polytechnic Institute');
     expect(within(kpi).getByText('Automation and Computer-Integrated Technologies')).toBeInTheDocument();
     expect(within(kpi).getByText('2019 – 2022')).toBeInTheDocument();
     expect(within(kpi).getByText('University')).toBeInTheDocument();
 
-    expect(within(mate).getByRole('heading', { level: 4 })).toHaveTextContent('Mate Academy');
+    expect(within(mate).getByRole('heading', { level: 2 })).toHaveTextContent('Mate Academy');
     expect(within(mate).getByText('Fullstack Development course')).toBeInTheDocument();
     expect(within(mate).getByText('2023')).toBeInTheDocument();
     expect(within(mate).getByText('Course')).toBeInTheDocument();
   });
 
   it('shows no status badge on the education cards', () => {
-    render(<Experience />);
+    render(<Education />);
     for (const label of ['In progress', 'Completed', 'Certificate']) {
       expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
@@ -147,7 +117,7 @@ describe('Certifications', () => {
     render(<Certifications />);
     const card = screen.getAllByTestId('cert-card')[1];
 
-    expect(within(card).getByRole('heading', { level: 3 })).toHaveTextContent('Google · Course Certificate');
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent('Google · Course Certificate');
     expect(within(card).getByText('AI Fundamentals')).toBeInTheDocument();
     expect(within(card).getAllByTestId('cert-topic')).toHaveLength(4);
     expect(within(card).getByText('Completed 30 Nov 2026')).toBeInTheDocument();
@@ -165,19 +135,15 @@ describe('Certifications', () => {
   });
 });
 
-describe('home sections in Ukrainian', () => {
+describe('section contents in Ukrainian', () => {
   it('renders About from the uk dictionary', () => {
     renderWithI18n(<About />, 'uk');
-    expect(screen.getByRole('heading', { level: 2, name: /Про мене/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 3, name: 'Ключовий стек' })).toBeInTheDocument();
     expect(screen.getByText(/React Native та frontend-розробник/)).toBeInTheDocument();
     expect(screen.getByText('Просунутий')).toBeInTheDocument();
-    expect(screen.getByText('Web')).toBeInTheDocument();
   });
 
   it('renders the education cards from the uk dictionary', () => {
-    renderWithI18n(<Experience />, 'uk');
-    expect(screen.getByRole('heading', { level: 3, name: 'Освіта' })).toBeInTheDocument();
+    renderWithI18n(<Education />, 'uk');
     expect(within(screen.getAllByTestId('edu-card')[2]).getByText('Курс')).toBeInTheDocument();
     expect(screen.getAllByText('Програма')).toHaveLength(3);
   });

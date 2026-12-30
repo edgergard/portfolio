@@ -1,10 +1,15 @@
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 /** The id of the section crossing the middle of the screen, or null (the hero, other pages). */
 export const useActiveSection = (ids: string[]) => {
   const [active, setActive] = useState<string | null>(null);
+  // The header outlives the page: coming back home brings new sections to watch.
+  const pathname = usePathname();
 
   useEffect(() => {
+    setActive(null);
+
     if (typeof IntersectionObserver === 'undefined') {
       return undefined;
     }
@@ -24,7 +29,7 @@ export const useActiveSection = (ids: string[]) => {
     });
 
     return () => observer.disconnect();
-  }, [ids]);
+  }, [ids, pathname]);
 
   return active;
 };

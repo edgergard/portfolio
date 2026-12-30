@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
-import About from '@/components/About';
-import Certifications from '@/components/Certifications';
 import Contact from '@/components/Contact';
-import Experience from '@/components/Experience';
 import Hero from '@/components/Hero/Hero';
+import Profile from '@/components/Profile';
 import { Projects } from '@/components/Projects';
 import PersonJsonLd from '@/components/seo/PersonJsonLd';
 import { getDictionary } from '@/lib/dictionaries';
@@ -24,10 +22,8 @@ export default function HomePage() {
     <>
       <PersonJsonLd />
       <Hero />
-      <About />
-      <Experience />
       <Projects />
-      <Certifications />
+      <Profile />
       <Contact />
     </>
   );

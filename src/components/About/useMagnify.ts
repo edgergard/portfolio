@@ -72,7 +72,7 @@ const reset = (el: HTMLElement) => {
 };
 
 /**
- * A dock-like lens over chips (home Core stack). While a fine pointer moves over `root`, the row
+ * A dock-like lens over chips (the Core stack page). While a fine pointer moves over `root`, the row
  * of `[data-chip]`s under it reacts: the chip at the pointer grows, its neighbours shrink and move
  * aside so nothing overlaps; other rows stay still. It writes --s (scale), --tx (shift) and --m
  * (glass strength) per chip; styles.css (.glass-chip) animates them. Positions are measured on

@@ -1,11 +1,8 @@
-import { EDUCATION, JOBS, type Job } from '../../data/content';
+import { JOBS, type Job } from '../../data/content';
 import { T } from '@/lib/i18n-client';
 import Reveal from '../layout/Reveal';
-import Section from '../layout/Section';
 import WineCanvas from '../ui/WineCanvas';
 import WineBadge from '../ui/WineBadge';
-import { SkillsHeading } from '../About/SkillsList';
-import EducationCard, { EDU_CARD_FRAME } from './EducationCard';
 
 /** Metric tile surface: the live Wine shader over the CSS wine-flow fill (no hover lift: not interactive). */
 const WINE_FILL = 'bg-wine-flow hover:filter-none border';
@@ -25,7 +22,7 @@ const JobCard = ({ job }: { job: Job }) => (
         {job.company[0]}
       </div>
       <div>
-        <h3 className="text-[20px] font-medium leading-tight tracking-[-0.02em] min-[640px]:text-2xl"><T k={job.roleKey} /></h3>
+        <h2 className="text-[20px] font-medium leading-tight tracking-[-0.02em] min-[640px]:text-2xl"><T k={job.roleKey} /></h2>
         <div className="mt-1 text-balance text-sm text-ink-2"><T k={job.companyLineKey} /></div>
       </div>
       <div className="col-span-2 flex items-baseline gap-3 min-[640px]:col-span-1 min-[640px]:block min-[640px]:text-right">
@@ -71,34 +68,15 @@ const JobCard = ({ job }: { job: Job }) => (
   </div>
 );
 
-/** The Experience section. Server Component: text comes from <T>; the disclosures stay native. */
+/** The Experience page's content. Server Component: text comes from <T>; the disclosures stay native. */
 const Experience = () => (
-  <Section id="experience" index={2} labelKey="section_experience">
-    <div className="grid gap-[22px]">
-      {JOBS.map(job => (
-        <Reveal key={job.id} testId="xp-card" className="wine-edge">
-          <JobCard job={job} />
-        </Reveal>
-      ))}
-    </div>
-
-    <div className="mt-16">
-      <SkillsHeading as="h3"><T k="edu_heading" /></SkillsHeading>
-    </div>
-    <div className="grid grid-cols-1 gap-5 min-[860px]:grid-cols-3">
-      {EDUCATION.map(edu => (
-        <Reveal key={edu.id} testId="edu-card" className={EDU_CARD_FRAME}>
-          <EducationCard
-            kind={<T k={`edu_kind_${edu.kind}`} />}
-            period={<T k={edu.periodKey} />}
-            institution={<T k={edu.institutionKey} />}
-            programme={<T k={edu.programmeKey} />}
-            programmeLabel={<T k="edu_programme_label" />}
-          />
-        </Reveal>
-      ))}
-    </div>
-  </Section>
+  <div className="grid gap-[22px]">
+    {JOBS.map(job => (
+      <Reveal key={job.id} testId="xp-card" className="wine-edge">
+        <JobCard job={job} />
+      </Reveal>
+    ))}
+  </div>
 );
 
 export default Experience;
