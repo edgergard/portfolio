@@ -1,0 +1,89 @@
+{
+  "clock": "js",
+  "before": [
+    {
+      "eval": "localStorage.clear(); localStorage.setItem('app:onboarding.seen', \"true\"); localStorage.setItem('app:game.lastSetup', \"{\\\"teams\\\":[{\\\"id\\\":\\\"t0\\\",\\\"name\\\":\\\"Foxes\\\",\\\"ready\\\":true,\\\"players\\\":[{\\\"id\\\":\\\"p00\\\",\\\"name\\\":\\\"Maya\\\"},{\\\"id\\\":\\\"p01\\\",\\\"name\\\":\\\"Sam\\\"}]},{\\\"id\\\":\\\"t1\\\",\\\"name\\\":\\\"Owls\\\",\\\"ready\\\":true,\\\"players\\\":[{\\\"id\\\":\\\"p10\\\",\\\"name\\\":\\\"Leo\\\"},{\\\"id\\\":\\\"p11\\\",\\\"name\\\":\\\"Ava\\\"}]}],\\\"wordsPerPlayer\\\":4,\\\"turnSeconds\\\":30,\\\"forfeit\\\":{\\\"kind\\\":\\\"readyMade\\\",\\\"id\\\":\\\"f01\\\",\\\"seen\\\":[\\\"f01\\\"]}}\"); location.replace('/')"
+    },
+    {
+      "wait": 2500
+    },
+    {
+      "waitFor": "[role='button'], button"
+    },
+    {
+      "wait": 800
+    }
+  ],
+  "steps": [
+    {
+      "wait": 1200
+    },
+    {
+      "click": "button[aria-label='Start game']",
+      "ms": 500
+    },
+    {
+      "wait": 1300
+    },
+    {
+      "eval": "localStorage.setItem('app:game.current', \"{\\\"version\\\":1,\\\"setup\\\":{\\\"teams\\\":[{\\\"id\\\":\\\"t0\\\",\\\"name\\\":\\\"Foxes\\\",\\\"ready\\\":true,\\\"players\\\":[{\\\"id\\\":\\\"p00\\\",\\\"name\\\":\\\"Maya\\\"},{\\\"id\\\":\\\"p01\\\",\\\"name\\\":\\\"Sam\\\"}]},{\\\"id\\\":\\\"t1\\\",\\\"name\\\":\\\"Owls\\\",\\\"ready\\\":true,\\\"players\\\":[{\\\"id\\\":\\\"p10\\\",\\\"name\\\":\\\"Leo\\\"},{\\\"id\\\":\\\"p11\\\",\\\"name\\\":\\\"Ava\\\"}]}],\\\"wordsPerPlayer\\\":4,\\\"turnSeconds\\\":30,\\\"forfeit\\\":{\\\"kind\\\":\\\"readyMade\\\",\\\"id\\\":\\\"f01\\\",\\\"seen\\\":[\\\"f01\\\"]}},\\\"stage\\\":\\\"turn\\\",\\\"words\\\":[{\\\"id\\\":\\\"w0\\\",\\\"text\\\":\\\"camera\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w1\\\",\\\"text\\\":\\\"snowman\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w2\\\",\\\"text\\\":\\\"penguin\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w3\\\",\\\"text\\\":\\\"volcano\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w4\\\",\\\"text\\\":\\\"teapot\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w5\\\",\\\"text\\\":\\\"robot\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w6\\\",\\\"text\\\":\\\"kite\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w7\\\",\\\"text\\\":\\\"umbrella\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w8\\\",\\\"text\\\":\\\"pancake\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w9\\\",\\\"text\\\":\\\"cactus\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w10\\\",\\\"text\\\":\\\"moon\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w11\\\",\\\"text\\\":\\\"bicycle\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w12\\\",\\\"text\\\":\\\"dinosaur\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w13\\\",\\\"text\\\":\\\"lighthouse\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w14\\\",\\\"text\\\":\\\"backpack\\\",\\\"authorId\\\":null},{\\\"id\\\":\\\"w15\\\",\\\"text\\\":\\\"juggling\\\",\\\"authorId\\\":null}],\\\"entryIndex\\\":4,\\\"round\\\":3,\\\"bowl\\\":[\\\"w0\\\",\\\"w1\\\",\\\"w2\\\",\\\"w3\\\"],\\\"scores\\\":[[6,7,3],[6,5,6]],\\\"explainerCursor\\\":[1,1],\\\"turn\\\":{\\\"teamIndex\\\":0,\\\"explainerId\\\":\\\"p01\\\",\\\"status\\\":\\\"handover\\\",\\\"secondsLeft\\\":30,\\\"guessed\\\":[]},\\\"lastTurn\\\":null}\"); location.replace('/turn')"
+    },
+    {
+      "waitFor": "button[aria-label='Start turn']",
+      "offClock": true
+    },
+    {
+      "wait": 900
+    },
+    {
+      "click": "button[aria-label='Start turn']",
+      "ms": 400
+    },
+    {
+      "wait": 900
+    },
+    {
+      "drag": "[data-testid='word-slip']",
+      "nth": 1,
+      "dx": 250,
+      "dy": -20,
+      "ms": 380,
+      "approach": 400
+    },
+    {
+      "wait": 750
+    },
+    {
+      "drag": "[data-testid='word-slip']",
+      "nth": 1,
+      "dx": 250,
+      "dy": -20,
+      "ms": 380,
+      "approach": 250
+    },
+    {
+      "wait": 750
+    },
+    {
+      "click": "button[aria-label='Got it']",
+      "ms": 400
+    },
+    {
+      "wait": 700
+    },
+    {
+      "click": "button[aria-label='Got it']",
+      "ms": 150
+    },
+    {
+      "wait": 900
+    },
+    {
+      "click": "button[aria-label='See scores']",
+      "ms": 400
+    },
+    {
+      "wait": 4200
+    }
+  ]
+}

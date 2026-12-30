@@ -104,7 +104,7 @@ describe('Projects section', () => {
     const rows = screen.getAllByTestId('project-row');
 
     expect(rows).toHaveLength(3);
-    expect(featuredProjects().map(p => p.name)).toEqual(['reflect', 'Pokemon Trainer', 'Vue Weather App']);
+    expect(featuredProjects().map(p => p.name)).toEqual(['Three Rounds', 'reflect', 'Pokemon Trainer']);
     expect(rows.map(r => within(r).getByRole('heading', { level: 3 }).textContent)).toEqual(
       featuredProjects().map(p => p.name),
     );
@@ -142,21 +142,25 @@ describe('Projects section', () => {
     renderSection();
     const [first] = screen.getAllByTestId('project-row');
 
-    expect(within(first).getByText('01 — Web · 2026')).toBeInTheDocument();
+    expect(within(first).getByText('01 — Mobile · 2026')).toBeInTheDocument();
   });
 
-  it('renders Live and Code links from the data', () => {
+  it('renders the links each project has', () => {
     renderSection();
     const rows = screen.getAllByTestId('project-row');
 
     rows.forEach((row, i) => {
       const p = featuredProjects()[i];
+      const links = [
+        ['Live demo', p.demolink], ['Code', p.codelink], ['App Store', p.appStore], ['Google Play', p.googlePlay],
+      ].filter(([, href]) => href);
 
-      expect(within(row).getByRole('link', { name: `Live demo — ${p.name}` })).toHaveAttribute('href', p.demolink);
-      expect(within(row).getByRole('link', { name: `Code — ${p.name}` })).toHaveAttribute('href', p.codelink);
-      expect(within(row).queryByRole('link', { name: /App Store/ })).toBeNull();
-      expect(within(row).queryByRole('link', { name: /Google Play/ })).toBeNull();
+      expect(within(row).getAllByRole('link').map(a => [a.getAttribute('aria-label'), a.getAttribute('href')]))
+        .toEqual(links.map(([label, href]) => [`${label} — ${p.name}`, href]));
     });
+    // The game is in production: its row leads to the store.
+    expect(within(rows[0]).getByRole('link', { name: 'App Store — Three Rounds' }))
+      .toHaveAttribute('href', 'https://apps.apple.com/app/three-rounds-party-word-game/id6850727742');
   });
 
   it('plays a recorded demo loop in every featured row', () => {
@@ -166,10 +170,16 @@ describe('Projects section', () => {
     // Served from public/videos at the site root; the poster frame stays a plain URL.
     const base = '/';
 
-    expect(sourcesOf(rows[0])).toEqual([`${base}videos/reflect.webm`, `${base}videos/reflect.mp4`]);
-    expect(sourcesOf(rows[1])).toEqual([`${base}videos/pokemon.webm`, `${base}videos/pokemon.mp4`]);
-    expect(sourcesOf(rows[2])).toEqual([`${base}videos/weather.webm`, `${base}videos/weather.mp4`]);
-    expect(rows[2].querySelector('img')).toHaveAttribute('src', `${base}videos/weather.jpg`);
+    expect(sourcesOf(rows[0])).toEqual([`${base}videos/three-rounds.webm`, `${base}videos/three-rounds.mp4`]);
+    expect(sourcesOf(rows[1])).toEqual([`${base}videos/reflect.webm`, `${base}videos/reflect.mp4`]);
+    expect(sourcesOf(rows[2])).toEqual([`${base}videos/pokemon.webm`, `${base}videos/pokemon.mp4`]);
+    expect(rows[2].querySelector('img')).toHaveAttribute('src', `${base}videos/pokemon.jpg`);
+  });
+
+  it('frames the mobile game in a phone and the websites in a browser', () => {
+    renderSection();
+
+    expect(screen.getAllByTestId('project-media').map(media => media.dataset.frame)).toEqual(['phone', 'browser', 'browser']);
   });
 
   it('gives the media the same column width in every row, whichever side it sits on', () => {
@@ -220,7 +230,7 @@ describe('Projects section', () => {
     renderSection('uk');
 
     expect(screen.getByRole('link', { name: `Усі проєкти · Архів (${PROJECT_LIST.length})` })).toBeInTheDocument();
-    expect(screen.getByText('01 — Веб · 2026')).toBeInTheDocument();
+    expect(screen.getByText('01 — Мобільний · 2026')).toBeInTheDocument();
   });
 });
 

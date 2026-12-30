@@ -4,9 +4,12 @@
  *
  *   node scripts/record-demo.mjs <url> <out-basename> [--seconds 10] [--script <steps.json>]
  *                                [--out-dir public/videos] [--chrome <path>] [--max-mb 3] [--poster]
- *                                [--fps 60]
+ *                                [--fps 60] [--size 1280x800] [--scale 1]
  *
- * Launches headless Chrome over CDP at 1280x800 and renders the scripted interaction frame by
+ * A mobile app is recorded from its web build at the size of a phone: --size 440x956 --scale 1.5
+ * (page pixels, then video pixels for each of them).
+ *
+ * Launches headless Chrome over CDP at --size and renders the scripted interaction frame by
  * frame on Chrome's virtual clock: before every frame the page's time (timers, rAF, CSS
  * animations) advances by exactly 1/fps s, the input for that frame (mouse position, scroll
  * offset, typed character) is applied, and the frame is captured with Page.captureScreenshot.
@@ -29,7 +32,8 @@
  *   { "scrollTo": "css", "ms": 1200 }                wheel-scroll until the element is centred
  *   { "hover": "css", "ms": 500 }                    glide the mouse onto the element
  *   { "click": "css" }                               glide + click
- *     (hover/click/scrollTo also take "nth": 2 and "text": "°C" to pick among matches)
+ *   { "drag": "css", "dx": 260, "dy": 0, "ms": 400 } press, pull by dx/dy px and let go (a swipe)
+ *     (hover/click/drag/scrollTo also take "nth": 2 and "text": "°C" to pick among matches)
  *   { "type": "text", "delay": 90 }                  type into the focused element
  *   { "key": "Enter" }                               press a key
  *   { "eval": "js expression" }                      run JS in the page
@@ -45,9 +49,6 @@ import ffmpegPath from 'ffmpeg-static';
 const run = promisify(execFile);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const W = 1280;
-const H = 800;
-
 const args = process.argv.slice(2);
 const flag = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
@@ -55,6 +56,8 @@ const flag = (name, fallback) => {
 };
 const seconds = Number(flag('seconds', '10'));
 const FPS = Number(flag('fps', '60'));
+const [W, H] = flag('size', '1280x800').split('x').map(Number);
+const SCALE = Number(flag('scale', '1'));
 const scriptPath = flag('script', '');
 const outDir = flag('out-dir', 'public/videos');
 const maxBytes = Number(flag('max-mb', '3')) * 1024 * 1024;
@@ -421,6 +424,19 @@ const runStep = async (step, live) => {
     await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     return frame();
   }
+  if ('drag' in step) {
+    const { x, y } = await centreOf(step.drag, step.nth, step.text);
+    const { dx = 0, dy = 0, ms = 400 } = step;
+    await glide(x, y, step.approach ?? 300);
+    await call('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+    await animate(ms, async e => {
+      mouse.x = x + dx * e;
+      mouse.y = y + dy * e;
+      await call('Input.dispatchMouseEvent', { type: 'mouseMoved', x: mouse.x, y: mouse.y, button: 'left', buttons: 1 });
+    });
+    await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: mouse.x, y: mouse.y, button: 'left', clickCount: 1 });
+    return frame();
+  }
   if ('type' in step) {
     const gap = framesFor(step.delay ?? 90);
     for (const ch of step.type) {
@@ -453,7 +469,7 @@ const runStep = async (step, live) => {
 
 const encode = async (out, codec, crf) => {
   const input = ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(frameDir, 'f%05d.png'), '-an',
-    '-vf', `scale=${W}:${H}:flags=lanczos,format=yuv420p`];
+    '-vf', `scale=${W * SCALE}:${H * SCALE}:flags=lanczos,format=yuv420p`];
   const keyint = String(FPS * 2);
   const video = codec === 'webm'
     ? ['-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0', '-deadline', 'good', '-cpu-used', '2', '-row-mt', '1', '-g', keyint]
@@ -479,7 +495,7 @@ try {
   clockMode = clock === 'js' ? 'js' : 'virtual';
   await send('Page.enable');
   await send('Runtime.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: false });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
   if (clockMode === 'js') await send('Page.addScriptToEvaluateOnNewDocument', { source: PAGE_CLOCK });
   await send('Page.navigate', { url });
