@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { FC } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -5,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SOCIALS } from '@/data/content';
 import { I18nProvider } from '@/lib/i18n-client';
 import type { Lang } from '@/lib/locale';
+import { OG_IMAGE } from '@/lib/metadata';
 import { SITE_URL } from '@/lib/site';
 import { NOT_FOUND_LANG_SCRIPT, THEME_SCRIPT } from '@/lib/theme-script';
 import { EN, UA } from '@/translations';
@@ -152,5 +154,11 @@ describe('link preview image', () => {
     expect(jpg.readUInt16BE(sof + 5)).toBe(630);
     expect(jpg.readUInt16BE(sof + 7)).toBe(1200);
     expect(jpg.length).toBeLessThan(600 * 1024);
+  });
+
+  it('has its version in the URL, so a new image is not shown as the old one from a cache', () => {
+    const version = createHash('sha256').update(readFileSync('public/og-image.jpg')).digest('hex').slice(0, 8);
+
+    expect(OG_IMAGE.url).toBe(`/og-image.jpg?v=${version}`);
   });
 });

@@ -66,7 +66,7 @@ above in the project's environment settings, and every push builds and deploys
   (`src/images/cv-*.webp`), so replace them together with the PDFs. The contact form posts to `src/app/api/contact/route.ts`, which mails
   `CONTACT_TO_EMAIL` through Resend.
 - Dev tools in `scripts/`: `og-image.mjs` (link-preview image, from a running
-  `npm start`), `record-demo.mjs` (project demo videos), `optimize-images.mjs`,
+  `npm start`; then put the version it prints into `src/lib/metadata.ts`), `record-demo.mjs` (project demo videos), `optimize-images.mjs`,
   `ask-assistant.mjs` (a list of recruiters' questions for the AI assistant; spends Claude tokens).
 
 ## Licences of the voice

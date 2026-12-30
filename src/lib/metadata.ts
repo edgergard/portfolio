@@ -18,11 +18,12 @@ export const HOME_DESCRIPTION
   = 'Oleksandr Bryksin, React Native & frontend developer in Kyiv. '
   + 'Mobile apps with React Native and Expo, web products with React and Next.js.';
 
-const OG_IMAGE = {
-  url: '/og-image.jpg',
+/** Drawn by scripts/og-image.mjs. ?v= is the file's hash: messengers and social networks keep a picture by its URL. */
+export const OG_IMAGE = {
+  url: '/og-image.jpg?v=c2f6df27',
   width: 1200,
   height: 630,
-  alt: 'Oleksandr Bryksin, React Native & Frontend Developer, next to the wine shader and 3D knot from the site',
+  alt: 'Oleksandr Bryksin, React Native & Frontend Developer, next to a phone with the party game Three Rounds',
 };
 
 const OG_LOCALE: Record<Lang, string> = { en: 'en_US', uk: 'uk_UA' };
