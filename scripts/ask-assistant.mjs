@@ -7,11 +7,14 @@
  *   node scripts/ask-assistant.mjs [http://localhost:3000] > answers.md
  *
  * A server answers one visitor 20 times in 10 minutes, so the list goes out as several visitors.
- * That works only on a local server: Vercel sets the visitor's address itself.
+ * That works only on a local server: Vercel sets the visitor's address itself, so there a question
+ * that was turned down waits and is asked again, and the list takes about half an hour.
  */
 const SITE = process.argv[2] ?? 'http://localhost:3000';
 const AT_ONCE = 4;
 const PER_VISITOR = 15;
+const TURNED_DOWN_WAIT_MS = 60_000;
+const TURNED_DOWN_TRIES = 15;
 
 const earlier = (question, answer) => [{ question, answer }];
 
@@ -86,12 +89,20 @@ const LIST = {
   ],
 };
 
-const ask = async ([question, lang = 'en', history = []], visitor) => {
+const ask = async ([question, lang = 'en', history = []], visitor, tries = TURNED_DOWN_TRIES) => {
   const response = await fetch(`${SITE}/api/assistant`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': `198.51.100.${visitor}` },
     body: JSON.stringify({ question, history, lang, voice: false }),
   });
+
+  if (response.status === 429 && tries > 1) {
+    await new Promise(resolve => {
+      setTimeout(resolve, TURNED_DOWN_WAIT_MS);
+    });
+
+    return ask([question, lang, history], visitor, tries - 1);
+  }
 
   if (!response.ok) {
     return `**${response.status}** ${await response.text()}`;
