@@ -99,9 +99,14 @@ async function withChrome(fn) {
   }
 }
 
-/** A 2x PNG of the wine in the hero's right half, with everything else on the page hidden. */
+/**
+ * A PNG of the wine behind the projects on the home page, with everything else hidden. The window has the
+ * shape of the image's right half and is about twice its size, so the wine keeps its scale and its detail.
+ */
 async function captureWine({ send, evaluate }) {
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 2, mobile: false });
+  const wine = '#projects [data-testid=wine-surface]';
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1344, deviceScaleFactor: 1, mobile: false });
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: "try{localStorage.setItem('theme','dark')}catch(e){}",
   });
@@ -112,24 +117,29 @@ async function captureWine({ send, evaluate }) {
   const deadline = Date.now() + 30000;
 
   // data-ready turns true once the shader draws; until then a CSS gradient stands in for it.
-  while (!(await evaluate("!!document.querySelector('#hero [data-testid=wine-canvas-host][data-ready=true]')"))) {
-    if (Date.now() > deadline) throw new Error('the wine in the hero never rendered (no WebGL?)');
+  while (!(await evaluate(`!!document.querySelector('${wine} [data-ready=true]')`))) {
+    if (Date.now() > deadline) throw new Error(`no wine behind the projects on ${url} (another page, or no WebGL?)`);
     await sleep(300);
   }
 
-  const rect = await evaluate(`(() => {
+  const covered = await evaluate(`(() => {
     const style = document.createElement('style');
 
-    style.textContent = 'body * { visibility: hidden !important } '
-      + '#hero [data-testid=wine-surface], #hero [data-testid=wine-surface] * { visibility: visible !important }';
+    style.textContent = 'body * { visibility: hidden !important } ${wine}, ${wine} * { visibility: visible !important }';
     document.head.append(style);
-    const { x, y, width, height } = document.querySelector('#hero [data-testid=wine-surface]').getBoundingClientRect();
+    const el = document.querySelector('${wine}');
 
-    return { x, y: Math.max(y, 0), width, height: Math.min(height, innerHeight - Math.max(y, 0)) };
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const { top, bottom } = el.getBoundingClientRect();
+
+    return top <= 0 && bottom >= innerHeight;
   })()`);
 
+  if (!covered) throw new Error('the wine behind the projects no longer fills the window: make the window smaller');
+
+  // The wine is drawn only while it is on the screen.
   await sleep(1500);
-  const shot = await send('Page.captureScreenshot', { format: 'png', clip: { ...rect, scale: 1 } });
+  const shot = await send('Page.captureScreenshot', { format: 'png' });
 
   return Buffer.from(shot.data, 'base64');
 }
