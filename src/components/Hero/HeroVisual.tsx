@@ -1,5 +1,4 @@
 import HeroAssistant from '../Assistant/HeroAssistant';
-import LookSwitch from '../Assistant/looks/LookSwitch';
 
 /**
  * The hero's right side: the voice assistant's menu on the page's own background. The wine is kept
@@ -8,7 +7,6 @@ import LookSwitch from '../Assistant/looks/LookSwitch';
 const HeroVisual = () => (
   <div className="hero-visual relative text-ink">
     <HeroAssistant />
-    <LookSwitch />
   </div>
 );
 

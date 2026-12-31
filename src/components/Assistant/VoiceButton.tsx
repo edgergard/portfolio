@@ -1,11 +1,8 @@
 import { useRef, type RefObject } from 'react';
 import { useT } from '@/lib/i18n-client';
 import Lens from '../glass/Lens';
-import { useIdleMount, usePrefersReducedMotion } from '../Hero/sceneSupport';
 import { useAssistant } from './context';
 import { CheckIcon, MicIcon, StopIcon } from './icons';
-import { useLook } from './looks/look';
-import Orb from './looks/Orb';
 import { useLevelVar } from './useLevelVar';
 import { useTalkLabel } from './useTalkLabel';
 
@@ -25,10 +22,6 @@ const VoiceButton = ({ buttonRef, onPress }: Props) => {
   const talkLabel = useTalkLabel();
   const face = useRef<HTMLSpanElement>(null);
   const Icon = ICONS[status];
-  const look = useLook();
-  const reduced = usePrefersReducedMotion();
-  // Creating a WebGL context blocks: after the text has painted.
-  const idle = useIdleMount();
   const unfolds = away && !open && status === 'idle';
 
   useLevelVar(face);
@@ -39,7 +32,6 @@ const VoiceButton = ({ buttonRef, onPress }: Props) => {
       type="button"
       className="va-button"
       data-status={status}
-      data-look={look}
       onClick={onPress}
       // At home the menu has its own button for the keyboard, next to the text.
       aria-hidden={!away || undefined}
@@ -51,9 +43,10 @@ const VoiceButton = ({ buttonRef, onPress }: Props) => {
       <span ref={face} className="va-face">
         <i aria-hidden className="va-ripple" />
         <i aria-hidden className="va-ripple" />
-        {look === 'orb'
-          ? <span className="va-disc">{idle && <Orb reduced={reduced} />}<Icon /></span>
-          : <span className="va-disc glass-pill"><Lens bezel={16} depth={40} /><Icon /></span>}
+        <span className="va-disc glass-pill">
+          <Lens bezel={16} depth={40} />
+          <Icon />
+        </span>
       </span>
     </button>
   );
