@@ -11,11 +11,11 @@ import SoundSwitch from './SoundSwitch';
 import Suggestions from './Suggestions';
 import { useTalkLabel } from './useTalkLabel';
 
-/** The assistant's menu on the first screen, over the wine. */
+/** The assistant's menu on the first screen. */
 const HeroAssistant = () => {
   const t = useT();
   const reduced = usePrefersReducedMotion();
-  // Creating a WebGL context blocks: after the text has painted, like the wine underneath.
+  // Creating a WebGL context blocks: after the text has painted.
   const idle = useIdleMount();
   const talkLabel = useTalkLabel();
   const { away, status, talk, setBerth } = useAssistant();

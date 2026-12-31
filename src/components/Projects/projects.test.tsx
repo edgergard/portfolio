@@ -223,6 +223,7 @@ describe('Projects section', () => {
     expect(cta).toHaveTextContent('Archive · 2023 — 2026');
     expect(cta).toHaveTextContent(`See all ${PROJECT_LIST.length} projects`);
     expect(cta.querySelectorAll('img')).toHaveLength(3);
+    expect(screen.getByTestId('archive-cta-arrow').querySelector('svg')).toBeInTheDocument();
     expect(cta).toHaveClass('glass');
   });
 
@@ -295,6 +296,13 @@ describe('ProjectMedia', () => {
 
     render(<ProjectMedia project={mobileApp} />);
     expect(screen.getByTestId('project-media')).toHaveAttribute('data-frame', 'phone');
+  });
+
+  it('stands the phone right on the project card, with no panel around it', () => {
+    render(<ProjectMedia project={mobileApp} />);
+
+    expect(screen.getByTestId('project-media')).toHaveClass('aspect-[13/27]', 'mx-auto');
+    expect(screen.getByTestId('project-media').parentElement).not.toHaveClass('border');
   });
 
   it('renders a muted inline looping video that preloads nothing, with webm and mp4 sources', () => {

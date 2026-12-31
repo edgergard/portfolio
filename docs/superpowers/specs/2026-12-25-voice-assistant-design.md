@@ -10,10 +10,10 @@ It has failed if it invents a fact, chats about anything at all at the owner's e
 
 ## Decided by the owner
 
-- The assistant's menu takes the wine half of the first screen. On scroll it moves into a floating menu in the bottom right corner.
+- The assistant's menu takes the right half of the first screen. On scroll it moves into a floating menu in the bottom right corner.
 - Questions by voice or text. Personal and off-topic questions are declined.
 - Way of talking: question and answer. The visitor records a question, Claude answers, a voice reads the answer. Not a live call, not the browser's own voices.
-- Look of the voice: rings on the wine around the button; a glass microphone flies to the corner.
+- Look of the voice: thin rings around the button on the page's own background, which the voice bends; a glass microphone flies to the corner. Until 2026-12-31 the rings lay on a wine panel; the wine is kept for the sections below, so that the first screen and the projects do not run into each other.
 - Only the Claude API may cost money. Voice and hearing must be free (2026-12-26; until then both were to go through Vercel AI Gateway).
 - The voice is Supertonic's F1, an even woman's voice, picked by ear out of ten (2026-12-26). It reads both languages.
 

@@ -1,11 +1,11 @@
 import HeroAssistant from '../Assistant/HeroAssistant';
-import WineSurface from '../Wine/WineSurface';
 
-/** The hero's right side: the voice assistant's menu over the live wine. */
+/**
+ * The hero's right side: the voice assistant's menu on the page's own background. The wine is kept
+ * for the sections below, so the first of them does not run into this one.
+ */
 const HeroVisual = () => (
-  <div className="hero-visual on-wine relative border-t border-line text-white min-[900px]:border-l min-[900px]:border-t-0">
-    <div aria-hidden className="hero-wine-fallback absolute inset-0" />
-    <WineSurface />
+  <div className="hero-visual relative text-ink">
     <HeroAssistant />
   </div>
 );
