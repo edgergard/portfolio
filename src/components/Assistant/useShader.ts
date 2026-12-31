@@ -8,8 +8,8 @@ const VERTEX = `#version 300 es
 
 export type SetUniform = (name: string, ...values: number[] | [Float32Array]) => void;
 
-/** One full-canvas fragment shader without three.js: the button lives on every page. */
-const createProgram = (gl: WebGL2RenderingContext, fragment: string) => {
+/** One full-canvas shader without three.js: the button lives on every page. */
+const createProgram = (gl: WebGL2RenderingContext, vertex: string, fragment: string) => {
   const program = gl.createProgram()!;
 
   const add = (type: number, source: string) => {
@@ -20,7 +20,7 @@ const createProgram = (gl: WebGL2RenderingContext, fragment: string) => {
     gl.attachShader(program, shader);
   };
 
-  add(gl.VERTEX_SHADER, VERTEX);
+  add(gl.VERTEX_SHADER, vertex);
   add(gl.FRAGMENT_SHADER, fragment);
   gl.linkProgram(program);
 
@@ -36,6 +36,9 @@ const createProgram = (gl: WebGL2RenderingContext, fragment: string) => {
 
 type Options = {
   fragment: string;
+  /** With its own vertex shader the picture is made of this many points instead of a full canvas. */
+  vertex?: string;
+  points?: number;
   /** Sets the uniforms of a frame; returns the canvas size in CSS px it should be drawn for. */
   frame: (set: SetUniform, dt: number, el: HTMLCanvasElement) => { width: number; height: number };
   maxDpr?: number;
@@ -44,20 +47,22 @@ type Options = {
 /** Longest step a frame takes, so a stalled tab does not make the picture jump. */
 const MAX_DT = 0.05;
 
-/** The rings are decoration: a driver that rejects the shader must not take the page down. */
-const tryProgram = (gl: WebGL2RenderingContext, fragment: string) => {
+/** The picture is decoration: a driver that rejects the shader must not take the page down. */
+const tryProgram = (gl: WebGL2RenderingContext, vertex: string, fragment: string) => {
   try {
-    return createProgram(gl, fragment);
+    return createProgram(gl, vertex, fragment);
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.warn('The assistant draws without rings.', error);
+    console.warn('The assistant goes on without its picture.', error);
 
     return null;
   }
 };
 
 /** Draws a shader into the canvas while it is on screen. Without WebGL 2 the canvas stays empty. */
-export const useShader = ({ fragment, frame, maxDpr = 2 }: Options) => {
+export const useShader = ({
+  fragment, vertex = VERTEX, points = 0, frame, maxDpr = 2,
+}: Options) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const onScreen = useOnScreen(canvas);
   const latest = useRef(frame);
@@ -76,7 +81,7 @@ export const useShader = ({ fragment, frame, maxDpr = 2 }: Options) => {
       return undefined;
     }
 
-    const program = tryProgram(gl, fragment);
+    const program = tryProgram(gl, vertex, fragment);
 
     if (!program) {
       return undefined;
@@ -102,6 +107,11 @@ export const useShader = ({ fragment, frame, maxDpr = 2 }: Options) => {
       }
     };
 
+    if (points) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
+
     let last = performance.now();
     let id = 0;
 
@@ -126,7 +136,7 @@ export const useShader = ({ fragment, frame, maxDpr = 2 }: Options) => {
       set('uDpr', dpr);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.drawArrays(points ? gl.POINTS : gl.TRIANGLES, 0, points || 3);
     };
 
     id = requestAnimationFrame(draw);
@@ -135,7 +145,7 @@ export const useShader = ({ fragment, frame, maxDpr = 2 }: Options) => {
       cancelAnimationFrame(id);
       gl.deleteProgram(program);
     };
-  }, [fragment, maxDpr, onScreen]);
+  }, [fragment, vertex, points, maxDpr, onScreen]);
 
   return canvas;
 };

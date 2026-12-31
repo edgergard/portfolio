@@ -463,11 +463,6 @@ body {
   }
 }
 
-/* The hero's CSS stand-in for the Wine shader (see Hero.tsx); the light gradient is below. */
-.hero-wine-fallback {
-  background: radial-gradient(circle at 50% 50%, #B8233F 0%, #8B1426 28%, #3E0712 58%, #0A0A0B 88%);
-}
-
 /*
  * The global 404 (src/app/global-not-found.tsx) ships both languages' copy; a pre-paint script
  * sets <html lang> from the URL, and these rules show only the matching block.
@@ -801,10 +796,6 @@ html:not([lang='uk']) .nf-uk {
 
 :root[data-theme='light'] .cv-contact:hover {
   border-color: #8B1426;
-}
-
-:root[data-theme='light'] .hero-wine-fallback {
-  background: radial-gradient(circle at 50% 50%, #EC5874 0%, #CC2E4D 28%, #A51C36 58%, #7A1328 88%);
 }
 
 /* Project browser frames: a light browser bar (traffic-light dots, dark address) on the light page. */

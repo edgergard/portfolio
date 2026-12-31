@@ -6,23 +6,25 @@ import AskBar from './AskBar';
 import Captions from './Captions';
 import { useAssistant } from './context';
 import { MicIcon } from './icons';
-import Rings from './Rings';
+import Backdrop from './looks/Backdrop';
+import { useLook } from './looks/look';
 import SoundSwitch from './SoundSwitch';
 import Suggestions from './Suggestions';
 import { useTalkLabel } from './useTalkLabel';
 
-/** The assistant's menu on the first screen, over the wine. */
+/** The assistant's menu on the first screen. */
 const HeroAssistant = () => {
   const t = useT();
   const reduced = usePrefersReducedMotion();
-  // Creating a WebGL context blocks: after the text has painted, like the wine underneath.
+  // Creating a WebGL context blocks: after the text has painted.
   const idle = useIdleMount();
+  const look = useLook();
   const talkLabel = useTalkLabel();
   const { away, status, talk, setBerth } = useAssistant();
 
   return (
-    <div role="region" aria-labelledby="va-title" className="va-hero" data-status={status}>
-      {idle && <Rings reduced={reduced} />}
+    <div role="region" aria-labelledby="va-title" className="va-hero" data-status={status} data-look={look}>
+      {idle && look !== 'orb' && <Backdrop key={look} look={look} reduced={reduced} />}
 
       <div className="va-stage">
         {/* The flying button lands here (AssistantDock). */}
