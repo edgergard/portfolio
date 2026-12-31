@@ -7,6 +7,9 @@ import { useShader } from './useShader';
 
 const MAX_DPR = 2;
 
+/** How fast the light passes over the rings, radians a second. */
+const FLOW = 1.15;
+
 /** One step of a value on its way to another; the rate is per second. */
 const near = (from: number, to: number, rate: number, dt: number) =>
   from + (to - from) * (1 - Math.exp(-dt * rate));
@@ -15,7 +18,9 @@ const near = (from: number, to: number, rate: number, dt: number) =>
 const Rings = ({ reduced }: { reduced: boolean }) => {
   const { berth, level, away, status } = useAssistant();
   const theme = useCurrentTheme();
-  const state = useRef({ time: 0, stir: 0, inward: 0, strength: 1, loud: 0, trail: createTrail() });
+  const state = useRef({
+    time: 0, flow: 0, stir: 0, inward: 0, strength: 1, loud: 0, trail: createTrail(),
+  });
 
   const canvas = useShader({
     fragment: RINGS_SHADER,
@@ -29,13 +34,18 @@ const Rings = ({ reduced }: { reduced: boolean }) => {
       // On a wide screen the text stands to the left of the panel, on a phone above it.
       const beside = box.left > 1;
 
-      s.time += dt * (reduced ? 0.5 : 1);
+      const pace = dt * (reduced ? 0.5 : 1);
+
+      s.time += pace;
       s.strength = near(s.strength, away ? 0 : 1, 6, dt);
       s.stir = near(s.stir, status === 'thinking' ? 1 : 0, 3, dt);
       s.inward = near(s.inward, status === 'listening' ? 1 : 0, 8, dt);
+      // Summed up step by step, so that the light turns round smoothly when listening starts.
+      s.flow += pace * FLOW * (1 - 2 * s.inward);
       s.loud = near(s.loud, level.current * (reduced ? 0.4 : 1), 26, dt);
 
       set('uTime', s.time);
+      set('uFlow', s.flow);
       set('uStir', s.stir);
       set('uInward', s.inward);
       set('uStrength', s.strength);

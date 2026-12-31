@@ -14,7 +14,7 @@ export const RINGS_SHADER = `#version 300 es
   uniform float uStart, uReach, uWords;
   /** 0 to 1: rings on at all, the light page, listening, thinking. */
   uniform float uStrength, uLight, uInward, uStir;
-  uniform float uTime, uDpr;
+  uniform float uTime, uFlow, uDpr;
   uniform float uVoice[${HISTORY}];
   out vec4 color;
 
@@ -59,13 +59,13 @@ export const RINGS_SHADER = `#version 300 es
     float width = max(fwidth(u), 1e-4);
     float off = abs(fract(u - 0.5) - 0.5) / width;
     float thick = 0.45 + 0.35 * said * uDpr;
-    float ring = smoothstep(thick + 0.75, thick - 0.25, off);
+    float ring = 1.0 - smoothstep(thick - 0.25, thick + 0.75, off);
     // Where they are closer than the screen can show they melt into a tone.
     ring = mix(ring, 0.25, smoothstep(0.35, 0.8, width));
 
     float fade = pow(max(1.0 - far, 0.0), 1.7) * smoothstep(0.35, 0.7, u);
     // A slow light passes over them even in silence.
-    float pulse = 0.5 + 0.5 * sin(far * 9.0 - uTime * mix(1.15, -1.15, uInward));
+    float pulse = 0.5 + 0.5 * sin(far * 9.0 - uFlow);
     pulse *= pulse;
     float bright = fade * (0.50 + 0.50 * pulse + 1.15 * said);
 

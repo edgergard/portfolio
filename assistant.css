@@ -351,7 +351,7 @@
 }
 
 .va-round:focus-visible {
-  outline: 2px solid #5c0d1f;
+  outline: 2px solid currentColor;
   outline-offset: -5px;
 }
 
@@ -415,6 +415,11 @@
   inset: -4%;
   border: 2px solid #fff;
   border-radius: 50%;
+}
+
+/* On the first screen it lies on the light page. */
+:root[data-theme='light'] .va-button[data-at='home']:focus-visible .va-face::after {
+  border-color: #8b1426;
 }
 
 .va-face {
