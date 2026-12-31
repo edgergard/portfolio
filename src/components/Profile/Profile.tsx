@@ -27,12 +27,12 @@ const Profile = () => (
               id={id}
               data-testid="section-card"
               className={
-                'wine-edge section-card flex min-h-[260px] scroll-mt-24 '
+                'wine-edge section-card flex scroll-mt-24 '
                 + (WIDE.includes(id) ? 'min-[1000px]:col-span-2' : '')
               }
             >
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-9 p-6 min-[1000px]:p-7">
-                <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-5 p-6 min-[1000px]:p-7">
+                <div className="flex items-center justify-between gap-4">
                   <h3 className="text-[28px] font-medium leading-tight tracking-[-0.03em] min-[1100px]:text-[32px]">
                     <PageLink to={path} className="section-link"><T k={titleKey} /></PageLink>
                   </h3>

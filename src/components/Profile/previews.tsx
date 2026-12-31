@@ -66,10 +66,10 @@ const Education = () => (
 );
 
 const Certifications = () => (
-  <ul className="grid gap-4">
+  <ul className="grid gap-3.5">
     {CERTIFICATES.map(cert => (
       <li key={cert.id} className="grid gap-1">
-        <span className="text-[30px] font-medium leading-none tracking-[-0.04em]">
+        <span className="text-[21px] font-medium leading-tight tracking-[-0.02em]">
           {cert.kind === 'score' ? cert.level : cert.name}
         </span>
         <span className="text-sm leading-snug text-ink-2">{cert.issuer} · <T k={cert.titleKey} /></span>

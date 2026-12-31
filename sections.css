@@ -149,7 +149,8 @@ li.section-card {
   }
 
   .section-sheets img {
-    top: 34%;
+    /* Clear of the arrow above, also when the sheets rise on hover. */
+    top: 92px;
   }
 }
 

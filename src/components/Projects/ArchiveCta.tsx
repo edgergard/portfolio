@@ -6,6 +6,7 @@ import { useLang, useT } from '@/lib/i18n-client';
 import { localeHref } from '@/lib/locale';
 import { PROJECT_LIST } from '../../data/projects';
 import { GLASS } from '../layout/Section';
+import ArrowIcon from '../ui/ArrowIcon';
 import WineCanvas from '../ui/WineCanvas';
 
 const years = PROJECT_LIST.map(p => p.year);
@@ -69,12 +70,12 @@ const ArchiveCta = () => {
         data-testid="archive-cta-arrow"
         className={
           'bg-wine-flow ml-auto grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full border border-white/25 '
-          + 'text-xl text-white shadow-[0_8px_28px_-10px_rgba(184,35,63,.7)] transition-transform duration-200 '
+          + 'text-white shadow-[0_8px_28px_-10px_rgba(184,35,63,.7)] transition-transform duration-200 '
           + 'group-hover:translate-x-[3px] min-[640px]:ml-0'
         }
       >
         <WineCanvas />
-        →
+        <ArrowIcon size={20} />
       </span>
     </Link>
   );

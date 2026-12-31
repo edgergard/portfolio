@@ -20,6 +20,14 @@ describe('Profile cards', () => {
     ]);
   });
 
+  it('draws the arrow of every card instead of typing it, so that it sits in the middle of its disc', () => {
+    render(<Profile />);
+    cards().forEach((c) => {
+      expect(c.querySelector('.section-arrow svg')).toBeInTheDocument();
+      expect(c).not.toHaveTextContent('→');
+    });
+  });
+
   it('keeps the ids of the sections that used to be on the home page, for old links', () => {
     render(<Profile />);
     expect(cards().map(c => c.id)).toEqual(SECTIONS.map(s => s.id));
