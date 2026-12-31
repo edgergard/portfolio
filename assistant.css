@@ -523,7 +523,8 @@
   scale: calc(1 + var(--level, 0) * 0.8);
 }
 
-.va-button[data-at='home'] .va-ripple {
+/* In the corner only: around the big button of the first screen they would be huge. */
+.va-button:not([data-at='corner']) .va-ripple {
   display: none;
 }
 

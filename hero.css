@@ -33,3 +33,14 @@
   background: #7a1328;
   color: #fff;
 }
+
+@media (max-width: 899px) {
+  .look-switch {
+    left: 12px;
+    translate: none;
+  }
+
+  .look-switch button {
+    padding: 0 14px;
+  }
+}

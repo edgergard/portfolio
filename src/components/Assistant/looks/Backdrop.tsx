@@ -53,7 +53,8 @@ const Backdrop = ({ look, reduced }: Props) => {
       set('uStart', at.width / 2);
       // On a wide screen the text is on the left of the panel, on a phone above it.
       set('uEdge', box.left > 1 ? 110 : 0, box.left > 1 ? 0 : 70);
-      set('uReach', Math.max(box.width, box.height) * 0.5);
+      // Far enough to fill the panel, but thin by the time they reach the words.
+      set('uReach', Math.max(300, Math.min(460, box.width * 0.62)));
       set('uVoice', s.trail(dt, s.loud));
 
       return { width: box.width, height: box.height };
