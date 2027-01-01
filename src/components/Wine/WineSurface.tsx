@@ -9,7 +9,7 @@ const WineCanvas = lazy(() => import('./WineCanvas'));
 /** Keeps a canvas failure (context error, lazy chunk 404) inside the surface. */
 type BoundaryProps = { children: ReactNode; onError: () => void };
 
-class CanvasBoundary extends Component<BoundaryProps, { failed: boolean }> {
+export class CanvasBoundary extends Component<BoundaryProps, { failed: boolean }> {
   state = { failed: false };
 
   static getDerivedStateFromError() {

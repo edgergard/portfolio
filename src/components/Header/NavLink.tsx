@@ -10,9 +10,11 @@ type Props = {
   path: string;
   title: string;
   onClick?: () => void;
+  /** The section on screen now: its link sits in a brighter piece of the glass. */
+  active?: boolean;
 };
 
-const CLASS = 'text-muted-2 transition-colors hover:text-ink';
+const CLASS = 'nav-link glass-ink-2 block rounded-full px-3.5 py-2.5 transition-colors';
 
 /**
  * A link to a home-page section (`/#id`, `/uk#id`) that smooth-scrolls when the home page is
@@ -31,6 +33,7 @@ export const SectionLink = ({
   children: ReactNode;
   'data-testid'?: string;
   'aria-label'?: string;
+  'aria-current'?: 'true';
 }) => {
   const lang = useLang();
   const pathname = usePathname();
@@ -65,7 +68,7 @@ export const SectionLink = ({
 };
 
 /** Section links scroll on the home page; a path starting with "/" is a route. */
-const NavLink = ({ path, title, onClick }: Props) => {
+const NavLink = ({ path, title, onClick, active = false }: Props) => {
   const lang = useLang();
 
   if (path.startsWith('/')) {
@@ -77,7 +80,12 @@ const NavLink = ({ path, title, onClick }: Props) => {
   }
 
   return (
-    <SectionLink section={path} onClick={onClick} className={CLASS}>
+    <SectionLink
+      section={path}
+      onClick={onClick}
+      className={CLASS}
+      aria-current={active ? 'true' : undefined}
+    >
       {title}
     </SectionLink>
   );

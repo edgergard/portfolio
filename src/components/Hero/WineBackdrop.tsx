@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import type { Vector2 } from 'three';
+import type { ShaderMaterialParameters, Vector2 } from 'three';
 import { damp, MAX_DT, type ScenePointer } from './motion';
 import { useCurrentTheme } from '../../theme';
 import { applyWineTheme, createWineUniforms, fragmentShader, vertexShader, WINE } from './wineShader';
@@ -20,6 +20,11 @@ type Props = {
 /** The animated "Wine" glow: a shader plane behind the knot that fills the panel (palette per theme). */
 const WineBackdrop = ({ pointer, speed }: Props) => {
   const uniforms = useMemo(createWineUniforms, []);
+  // The same object every time, or R3F would build and compile the material anew on each render.
+  const args = useMemo<[ShaderMaterialParameters]>(
+    () => [{ uniforms, vertexShader, fragmentShader }],
+    [uniforms],
+  );
   const theme = useCurrentTheme();
 
   useEffect(() => applyWineTheme(uniforms, theme), [uniforms, theme]);
@@ -51,10 +56,7 @@ const WineBackdrop = ({ pointer, speed }: Props) => {
       {/* Constructed with our uniforms object (args), not given it as a prop: R3F 9 copies a
           `uniforms` prop into fresh objects, so the per-frame uTime/uMouse writes and the theme
           palette above would never reach the material and the wine would freeze. */}
-      <shaderMaterial
-        args={[{ uniforms, vertexShader, fragmentShader }]}
-        toneMapped={false}
-      />
+      <shaderMaterial args={args} toneMapped={false} />
     </mesh>
   );
 };

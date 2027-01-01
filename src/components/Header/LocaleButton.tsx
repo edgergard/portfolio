@@ -34,7 +34,7 @@ const LocaleLinks = ({ search }: { search: string }) => {
     <div className="flex w-fit items-center gap-x-2">
       {OPTIONS.map(({ value, label }, i) => (
         <span key={value} className="flex items-center gap-x-2">
-          {i > 0 && <span className="text-rule">/</span>}
+          {i > 0 && <span className="glass-ink-2 opacity-50">/</span>}
           {/* aria-pressed marks the active language, as on the Vite site (tests pin it). */}
           {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
           <a
@@ -42,9 +42,9 @@ const LocaleLinks = ({ search }: { search: string }) => {
             onClick={e => handleClick(e, value)}
             aria-pressed={lang === value}
             // tracking-normal: the Vite site's <button>s did not inherit the nav letter-spacing.
-            className={classNames('uppercase tracking-normal transition-colors hover:text-ink', {
-              'text-ink': lang === value,
-              'text-muted-2': lang !== value,
+            className={classNames('uppercase tracking-normal transition-colors', {
+              'glass-ink': lang === value,
+              'glass-ink-2': lang !== value,
             })}
           >
             {label}

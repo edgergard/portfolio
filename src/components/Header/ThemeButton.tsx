@@ -18,10 +18,8 @@ const ThemeButton = () => {
       title={t(toLight ? 'theme_to_light' : 'theme_to_dark')}
       data-testid="theme-toggle"
       className={
-        'grid h-8 w-8 place-items-center rounded-full border border-rule text-ink-2 transition-colors '
-        // A firmer ring on the light page (rule alone is under 3:1 there).
-        + '[:root[data-theme=light]_&]:border-ink/40 '
-        + 'hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-2 '
+        'glass-ink grid h-9 w-9 place-items-center rounded-full border border-[rgb(var(--bar-ink)/.2)] bg-white/[.08] transition-colors '
+        + 'hover:bg-white/[.18] focus-visible:outline focus-visible:outline-2 '
         + 'focus-visible:outline-offset-2 focus-visible:outline-ink'
       }
     >

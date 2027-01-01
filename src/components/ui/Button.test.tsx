@@ -123,7 +123,7 @@ describe('Button', () => {
     expect(layer(screen.getByRole('link', { name: 'View CV' }))).toBeNull();
   });
 
-  it('has an edge variant: a dark pill inside the animated wine frame, without the shader layer', () => {
+  it('has an edge variant: a clear glass pill, without the shader layer', () => {
     loop.register.mockClear();
     render(
       <InLang>
@@ -132,9 +132,9 @@ describe('Button', () => {
     );
     const link = screen.getByRole('link', { name: 'View CV' });
 
-    expect(link).toHaveClass('wine-edge', 'rounded-full', 'before:bg-surface', 'before:inset-px');
+    expect(link).toHaveClass('glass-pill', 'isolate', 'rounded-full');
     expect(link).toHaveClass('text-[17px]', 'focus-visible:outline');
-    expect(link.className).toMatch(/hover:brightness-/);
+    expect(link.querySelector('.lens')).toHaveAttribute('aria-hidden', 'true');
     expect(link).not.toHaveClass('bg-wine-flow');
     expect(layer(link)).toBeNull();
     expect(loop.register).not.toHaveBeenCalled();

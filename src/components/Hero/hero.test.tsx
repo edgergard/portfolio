@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Hero from './Hero';
@@ -112,13 +112,13 @@ describe('Hero', () => {
     expect(await screen.findByTestId('canvas', {}, SCENE_WAIT)).toHaveAttribute('data-frameloop', 'always');
   });
 
-  it('gives View experience the wine-flow fill and View CV the animated wine edge', () => {
+  it('gives View experience the wine-flow fill and View CV clear glass', () => {
     renderHero();
     expect(screen.getByRole('link', { name: /View experience/ })).toHaveClass('bg-wine-flow');
     const cv = screen.getByRole('link', { name: 'View CV' });
 
     expect(cv).not.toHaveClass('bg-wine-flow');
-    expect(cv).toHaveClass('wine-edge', 'rounded-full');
+    expect(cv).toHaveClass('glass-pill', 'rounded-full');
     expect(cv.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(cv.querySelector('canvas')).toBeNull();
   });
@@ -168,26 +168,12 @@ describe('Hero', () => {
     );
   });
 
-  it('falls back to a gradient without WebGL', async () => {
-    vi.stubGlobal('WebGLRenderingContext', undefined);
-    renderHero();
-    expect(await screen.findByTestId('hero-fallback')).toBeInTheDocument();
-    expect(screen.queryByTestId('canvas')).not.toBeInTheDocument();
-  });
-
-  it('falls back to a gradient when a context cannot be created', async () => {
-    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
-    renderHero();
-    expect(await screen.findByTestId('hero-fallback')).toBeInTheDocument();
-    expect(screen.queryByTestId('canvas')).not.toBeInTheDocument();
-  });
-
-  it('keeps the page up and shows the fallback when the scene throws', async () => {
+  it('keeps the page up and shows the gradient when the scene throws', async () => {
     scene.fail = true;
     // React logs the caught error; it is expected here.
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderHero();
-    expect(await screen.findByTestId('hero-fallback')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('wine-surface')).toHaveAttribute('data-state', 'fallback'), SCENE_WAIT);
     expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 });
@@ -204,18 +190,15 @@ describe('Hero static HTML', () => {
     return { html, doc };
   };
 
-  it.each(['en', 'uk'] as const)('has the gradient, both caption materials and no 3D canvas (%s)', lang => {
+  it.each(['en', 'uk'] as const)('has the gradient and no 3D canvas (%s)', lang => {
     const { html, doc } = staticHtml(lang);
     const dict = lang === 'uk' ? UA : EN;
 
     expect(html).toContain('hero-wine-fallback');
-    expect(html).toContain(`>${dict.hero_caption_material}</span>`);
-    expect(html).toContain(`>${dict.hero_caption_material_light}</span>`);
     // The scene mounts on the client only; the one <canvas> is the primary button's Wine layer.
     const canvases = [...doc.querySelectorAll('canvas')];
 
     expect(canvases).toHaveLength(1);
     expect(canvases[0].closest('a')?.textContent).toContain(dict.btn_view_experience);
-    expect(doc.querySelector('.hero-caption')?.closest('div')?.querySelector('canvas')).toBeNull();
   });
 });

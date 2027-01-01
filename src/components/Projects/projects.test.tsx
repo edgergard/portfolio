@@ -213,7 +213,7 @@ describe('Projects section', () => {
     expect(cta).toHaveTextContent('Archive · 2023 — 2026');
     expect(cta).toHaveTextContent(`See all ${PROJECT_LIST.length} projects`);
     expect(cta.querySelectorAll('img')).toHaveLength(3);
-    expect(cta).toHaveClass('backdrop-blur-[14px]');
+    expect(cta).toHaveClass('glass');
   });
 
   it('translates the archive link and type to Ukrainian', () => {
