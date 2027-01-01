@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react';
 import { CERTIFICATES, type CourseCertificate, type ScoreCertificate } from '../../data/content';
 import { T } from '@/lib/i18n-client';
 import Reveal from '../layout/Reveal';
-import Section from '../layout/Section';
 import WineCanvas from '../ui/WineCanvas';
 
 /** Score, big level and one bar per part (EF SET). */
@@ -40,7 +39,7 @@ const ScoreBody = ({ cert }: { cert: ScoreCertificate }) => (
 /** Course name, where it was taken and the topics it covered (Google AI Fundamentals). */
 const CourseBody = ({ cert }: { cert: CourseCertificate }) => (
   <>
-    <div className="text-[44px] font-medium leading-[.95] tracking-[-0.04em] min-[900px]:text-[56px]">
+    <div className="text-[clamp(32px,10.5vw,44px)] font-medium leading-[.95] tracking-[-0.04em] min-[900px]:text-[48px] min-[1000px]:text-[56px]">
       {cert.name}
       <small className="mt-3.5 block text-[15px] font-normal tracking-normal text-muted-2">
         <T k={cert.platformKey} />
@@ -60,44 +59,43 @@ const CourseBody = ({ cert }: { cert: CourseCertificate }) => (
   </>
 );
 
-/** The Certifications section. Server Component: text comes from <T>, the bar fills' Wine layer is client. */
+/** The Certifications page's content. Server Component: text comes from <T>, the bar fills' Wine layer is client. */
 const Certifications = () => (
-  <Section id="certifications" index={4} labelKey="section_certifications">
-    <div className="grid grid-cols-1 gap-6 min-[900px]:grid-cols-2">
-      {CERTIFICATES.map(cert => (
-        <Reveal key={cert.id} testId="cert-card" className="wine-edge flex">
-          <div className="grid flex-1 grid-rows-[auto_auto_1fr_auto] gap-7 rounded-[19px] bg-[linear-gradient(160deg,rgb(var(--c-surface))_0%,rgb(var(--c-bg))_60%)] p-8">
-            <div className="flex items-start justify-between gap-4">
-              <h3 className="font-mono text-xs font-normal uppercase tracking-[.08em] text-muted">
-                {cert.issuer} · <T k={cert.titleKey} />
-              </h3>
-              {cert.kind === 'score' && (
-                <div className="text-right leading-[normal]">
-                  <div className="font-mono text-xs uppercase tracking-[.08em] text-muted"><T k="cert_score" /></div>
-                  <b className="text-[34px] font-medium tracking-[-0.03em]">
-                    {cert.score}
-                    <span className="text-lg text-muted">/{cert.max}</span>
-                  </b>
-                </div>
-              )}
-            </div>
-            {cert.kind === 'score' ? <ScoreBody cert={cert} /> : <CourseBody cert={cert} />}
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-5">
-              <span className="font-mono text-xs uppercase tracking-[.08em] text-muted"><T k={cert.awardedKey} /></span>
-              <a
-                href={cert.url}
-                target="_blank"
-                rel="noreferrer"
-                className="whitespace-nowrap border-b border-wine pb-[3px] text-sm font-medium"
-              >
-                <T k="cert_view" /> <span aria-hidden>↗</span>
-              </a>
-            </div>
+  <div className="grid grid-cols-1 gap-6 min-[900px]:grid-cols-2">
+    {CERTIFICATES.map(cert => (
+      <Reveal key={cert.id} testId="cert-card" className="wine-edge flex">
+        <div className="grid min-w-0 flex-1 grid-rows-[auto_auto_1fr_auto] gap-7 rounded-[19px] bg-[linear-gradient(160deg,rgb(var(--c-surface))_0%,rgb(var(--c-bg))_60%)] p-6 min-[400px]:p-8">
+          <div className="flex items-start justify-between gap-4">
+            <h2 className="font-mono text-xs font-normal uppercase tracking-[.08em] text-muted">
+              {cert.issuer} · <T k={cert.titleKey} />
+            </h2>
+            {cert.kind === 'score' && (
+              <div className="text-right leading-[normal]">
+                <div className="font-mono text-xs uppercase tracking-[.08em] text-muted"><T k="cert_score" /></div>
+                <b className="text-[34px] font-medium tracking-[-0.03em]">
+                  {cert.score}
+                  <span className="text-lg text-muted">/{cert.max}</span>
+                </b>
+              </div>
+            )}
           </div>
-        </Reveal>
-      ))}
-    </div>
-  </Section>
+          {cert.kind === 'score' ? <ScoreBody cert={cert} /> : <CourseBody cert={cert} />}
+          {/* The link on the left: the assistant's button floats over the right end of the first screen. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-line pt-5">
+            <a
+              href={cert.url}
+              target="_blank"
+              rel="noreferrer"
+              className="whitespace-nowrap border-b border-wine pb-[3px] text-sm font-medium"
+            >
+              <T k="cert_view" /> <span aria-hidden>↗</span>
+            </a>
+            <span className="font-mono text-xs uppercase tracking-[.08em] text-muted"><T k={cert.awardedKey} /></span>
+          </div>
+        </div>
+      </Reveal>
+    ))}
+  </div>
 );
 
 export default Certifications;

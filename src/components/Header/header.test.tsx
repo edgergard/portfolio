@@ -35,18 +35,55 @@ describe('Header links', () => {
     vi.restoreAllMocks();
   });
 
-  it('points section links at the English home page without a prefix', () => {
+  it('points section links at the English home page and page links at their pages, without a prefix', () => {
     renderHeader('en', '/');
-    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/#about');
+    expect(screen.getByRole('link', { name: en.nav_work })).toHaveAttribute('href', '/#projects');
+    expect(screen.getByRole('link', { name: en.nav_contact })).toHaveAttribute('href', '/#contact');
+    expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
+    expect(screen.getByRole('link', { name: 'Experience' })).toHaveAttribute('href', '/experience');
     expect(screen.getByRole('link', { name: 'CV' })).toHaveAttribute('href', '/cv');
     expect(screen.getByTestId('brand')).toHaveAttribute('href', '/#hero');
   });
 
-  it('points section links at the Ukrainian home page under /uk', () => {
+  it('points section and page links at their Ukrainian addresses under /uk', () => {
     renderHeader('uk', '/uk');
-    expect(screen.getByRole('link', { name: ua.nav_about })).toHaveAttribute('href', '/uk#about');
+    expect(screen.getByRole('link', { name: ua.nav_work })).toHaveAttribute('href', '/uk#projects');
+    expect(screen.getByRole('link', { name: ua.nav_about })).toHaveAttribute('href', '/uk/about');
     expect(screen.getByRole('link', { name: ua.nav_cv })).toHaveAttribute('href', '/uk/cv');
     expect(screen.getByTestId('brand')).toHaveAttribute('href', '/uk#hero');
+  });
+
+  it.each([
+    ['en', '/experience', 'Experience'],
+    // English is prerendered under its internal /en path.
+    ['en', '/en/about', 'About'],
+    ['uk', '/uk/about', ua.nav_about],
+    ['en', '/cv/frontend', 'CV'],
+  ] as const)('marks the link of the open page (%s %s)', (lang, pathname, name) => {
+    renderHeader(lang, pathname);
+    expect(screen.getAllByRole('link', { current: 'page' }).map(l => l.textContent)).toEqual([name]);
+  });
+
+  it('goes back to the top of the page when its own link is pressed', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    renderHeader('uk', '/uk/experience');
+    const link = screen.getByRole('link', { name: ua.nav_experience });
+
+    fireEvent.click(link, { ctrlKey: true });
+    fireEvent.click(screen.getByRole('link', { name: ua.nav_about }));
+    expect(scrollTo).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+  });
+
+  it('marks no page link on the home page or on a page the menu does not list', () => {
+    const { unmount } = renderHeader('en', '/');
+
+    expect(screen.queryByRole('link', { current: 'page' })).not.toBeInTheDocument();
+    unmount();
+    renderHeader('en', '/education');
+    expect(screen.queryByRole('link', { current: 'page' })).not.toBeInTheDocument();
   });
 
   it('switches to UA on the same page, keeping the query, and remembers the choice', () => {

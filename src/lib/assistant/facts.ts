@@ -103,7 +103,7 @@ export const FACT_SHEET = [
   list([
     'It is his portfolio. This assistant is one of its features: Claude, an AI model by Anthropic, writes the '
     + 'answers and an AI voice reads them.',
-    'In the contact section a visitor can describe an object, and Claude builds it as a 3D model.',
+    'In the contact section of the home page a visitor can describe an object, and Claude builds it as a 3D model.',
   ]),
   '# Names in Ukrainian',
   list(names),

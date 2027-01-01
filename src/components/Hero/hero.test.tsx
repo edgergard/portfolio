@@ -78,11 +78,9 @@ describe('Hero', () => {
     expect(screen.getByText('React Native & Frontend Developer — Kyiv, UA')).toBeInTheDocument();
   });
 
-  it('links View experience to the experience section', () => {
+  it('links View experience to the experience page', () => {
     renderHero();
-    const link = screen.getByRole('link', { name: /View experience/ });
-
-    expect(link.getAttribute('href')).toMatch(/#experience$/);
+    expect(screen.getByRole('link', { name: /View experience/ })).toHaveAttribute('href', '/experience');
   });
 
   it('links View CV to the React Native CV route', () => {

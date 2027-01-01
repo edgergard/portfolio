@@ -459,6 +459,11 @@
 }
 
 /* ---------- The floating menu ---------- */
+html {
+  /* Tab brings a link up above the floating menu instead of leaving it underneath. */
+  scroll-padding-bottom: 104px;
+}
+
 .va-menu {
   position: fixed;
   right: 24px;

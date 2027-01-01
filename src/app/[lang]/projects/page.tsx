@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
+import Breadcrumb, { HOME_CRUMB } from '@/components/layout/Breadcrumb';
 import WineSurface from '@/components/Wine/WineSurface';
 import { PROJECT_LIST } from '@/data/projects';
 import { getDictionary } from '@/lib/dictionaries';
 import { T } from '@/lib/i18n-client';
 import { DEFAULT_LANG, isLang } from '@/lib/locale';
 import { pageMetadata } from '@/lib/metadata';
-import ArchiveBreadcrumb from './ArchiveBreadcrumb';
 import ArchiveFilters from './ArchiveFilters';
 
 type Props = { params: Promise<{ lang: string }> };
@@ -38,7 +38,7 @@ export default function ProjectsPage() {
         <WineSurface />
       </div>
       <div className="mx-auto max-w-[1120px] px-6 pb-20 pt-28 min-[900px]:px-10 min-[900px]:pb-[112px] min-[900px]:pt-[140px]">
-        <ArchiveBreadcrumb />
+        <Breadcrumb trail={[HOME_CRUMB]} currentKey="archive_crumb_archive" className="text-white/75" />
         <ArchiveFilters
           heading={(
             <div>

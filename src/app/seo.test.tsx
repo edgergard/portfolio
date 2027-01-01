@@ -34,16 +34,13 @@ describe('sitemap', () => {
   const entries = sitemap();
 
   it('lists every page in both locales, with hreflang alternates', () => {
-    expect(entries.map(e => e.url).sort()).toEqual([
-      SITE_URL,
-      `${SITE_URL}/cv/frontend`,
-      `${SITE_URL}/cv/react-native`,
-      `${SITE_URL}/projects`,
-      `${SITE_URL}/uk`,
-      `${SITE_URL}/uk/cv/frontend`,
-      `${SITE_URL}/uk/cv/react-native`,
-      `${SITE_URL}/uk/projects`,
-    ].sort());
+    const paths = [
+      '', '/projects', '/about', '/core-stack', '/experience', '/education', '/certifications',
+      '/cv/react-native', '/cv/frontend',
+    ];
+
+    expect(entries.map(e => e.url).sort())
+      .toEqual(paths.flatMap(path => [SITE_URL + path, `${SITE_URL}/uk${path}`]).sort());
 
     for (const entry of entries) {
       expect(entry.alternates?.languages).toHaveProperty('en');

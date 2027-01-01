@@ -16,7 +16,7 @@ const sectionIds = (lang: Lang) => {
 };
 
 describe('home page', () => {
-  it.each(['en', 'uk'] as const)('renders the migrated sections in the home order (%s)', lang => {
-    expect(sectionIds(lang)).toEqual(['hero', 'about', 'experience', 'projects', 'certifications', 'contact']);
+  it.each(['en', 'uk'] as const)('renders the hero, the projects, the profile cards and the contact form, in this order (%s)', lang => {
+    expect(sectionIds(lang)).toEqual(['hero', 'projects', 'profile', 'contact']);
   });
 });

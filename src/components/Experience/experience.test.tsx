@@ -15,7 +15,7 @@ afterEach(() => {
 const cards = () => screen.getAllByTestId('xp-card');
 
 describe('Experience job cards', () => {
-  it('shows only Pecode and HYS Enterprise (no Self-employed on the home page)', () => {
+  it('shows only Pecode and HYS Enterprise (no Self-employed)', () => {
     render(<Experience />);
 
     expect(cards()).toHaveLength(2);
@@ -32,7 +32,7 @@ describe('Experience job cards', () => {
     const [pecode, hys] = cards();
 
     expect(within(pecode).getByTestId('xp-monogram')).toHaveTextContent('P');
-    expect(within(pecode).getByRole('heading', { level: 3 })).toHaveTextContent('React Native / Frontend Developer');
+    expect(within(pecode).getByRole('heading', { level: 2 })).toHaveTextContent('React Native / Frontend Developer');
     expect(within(pecode).getByText('Pecode · Remote (Kyiv)')).toBeInTheDocument();
     expect(within(pecode).getByText('Oct 2025 — Oct 2026')).toBeInTheDocument();
     expect(within(pecode).getByText('1 yr')).toBeInTheDocument();

@@ -19,6 +19,7 @@ import AssistantDock from '@/components/Assistant/AssistantDock';
 import '../../../styles.css';
 import '../../../glass.css';
 import '../../../hero.css';
+import '../../../sections.css';
 import '../../../studio.css';
 import '../../../assistant.css';
 

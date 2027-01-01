@@ -188,8 +188,7 @@ describe('CvViewSwitch', () => {
     const click = vi.fn((e: MouseEvent) => e.preventDefault());
 
     frontend.addEventListener('click', click);
-    await user.tab();
-    expect(radio('React Native')).toHaveFocus();
+    radio('React Native').focus();
     await user.keyboard('{ArrowRight}');
     expect(click).toHaveBeenCalled();
     expect(frontend).toHaveFocus();

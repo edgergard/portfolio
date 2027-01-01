@@ -11,7 +11,7 @@ import ArchiveCta from './ArchiveCta';
  */
 const Projects = () => {
   return (
-    <Section id="projects" index={3} labelKey="section_work" band>
+    <Section id="projects" index={1} labelKey="section_work" band>
       {/* Each card is as tall as its own media: a phone needs more room than a browser frame. */}
       <div data-testid="project-rows" className="grid gap-7">
         {featuredProjects().map((project, i) => (

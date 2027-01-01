@@ -80,13 +80,11 @@ const ProjectMedia = ({ project }: Props) => {
       <div
         data-testid="project-media"
         data-frame="phone"
-        className="flex justify-center rounded-3xl border border-white/[.12] bg-white/[.04] p-6 backdrop-blur-[6px] min-[900px]:p-8"
+        className="relative mx-auto aspect-[13/27] w-[220px] rounded-[36px] border border-chip bg-[#121214] p-2.5 min-[900px]:w-[260px]"
       >
-        <div className="relative aspect-[13/27] w-[220px] rounded-[36px] border border-chip bg-[#121214] p-2.5 min-[900px]:w-[260px]">
-          <i aria-hidden className="absolute left-1/2 top-[18px] z-[2] h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
-          <div className="relative h-full overflow-hidden rounded-[28px] bg-[#111]">
-            <Screen project={project} />
-          </div>
+        <i aria-hidden className="absolute left-1/2 top-[18px] z-[2] h-[22px] w-[84px] -translate-x-1/2 rounded-full bg-black" />
+        <div className="relative h-full overflow-hidden rounded-[28px] bg-[#111]">
+          <Screen project={project} />
         </div>
       </div>
     );

@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import type { CvVariant } from '@/data/cv';
-import type { Dictionary } from './dictionaries';
-import { localeHref, type Lang } from './locale';
+import type { SectionPageId } from '@/data/sections';
+import { getDictionary, type Dictionary } from './dictionaries';
+import { DEFAULT_LANG, isLang, localeHref, type Lang } from './locale';
 
 export const SITE_NAME = 'Oleksandr Bryksin';
 
@@ -28,7 +29,7 @@ const OG_LOCALE: Record<Lang, string> = { en: 'en_US', uk: 'uk_UA' };
 
 const CV_ROLE: Record<CvVariant, string> = { 'react-native': 'React Native', 'frontend': 'Frontend' };
 
-export type MetaPage = 'home' | 'projects' | { cv: CvVariant };
+export type MetaPage = 'home' | 'projects' | SectionPageId | { cv: CvVariant };
 
 /** The page's path without a locale prefix. */
 export function pagePath(page: MetaPage): string {
@@ -36,7 +37,7 @@ export function pagePath(page: MetaPage): string {
     return '/';
   }
 
-  return page === 'projects' ? '/projects' : `/cv/${page.cv}`;
+  return typeof page === 'string' ? `/${page}` : `/cv/${page.cv}`;
 }
 
 const fill = (template: string, vars: Record<string, string>) =>
@@ -49,8 +50,10 @@ function titleAndDescription(page: MetaPage, dict: Dictionary): Copy {
     return { title: HOME_TITLE, description: HOME_DESCRIPTION };
   }
 
-  if (page === 'projects') {
-    return { title: dict.meta_projects_title, description: dict.meta_projects_description };
+  if (typeof page === 'string') {
+    const key = `meta_${page.replace('-', '_')}`;
+
+    return { title: dict[`${key}_title`], description: dict[`${key}_description`] };
   }
 
   const vars = { role: CV_ROLE[page.cv] };
@@ -91,6 +94,15 @@ export function pageMetadata(lang: Lang, page: MetaPage, dict: Dictionary): Meta
     twitter: { card: 'summary_large_image', title, description, images: [OG_IMAGE] },
   };
 }
+
+/** generateMetadata of a section page (`/experience`). */
+export const sectionMetadata = (page: SectionPageId) =>
+  async ({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> => {
+    const { lang: raw } = await params;
+    const lang = isLang(raw) ? raw : DEFAULT_LANG;
+
+    return pageMetadata(lang, page, await getDictionary(lang));
+  };
 
 /**
  * viewportFit cover lets the page run under the phone's status bar / notch; the header pads

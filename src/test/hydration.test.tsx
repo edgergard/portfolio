@@ -7,7 +7,12 @@ import Footer from '@/components/layout/Footer';
 import { I18nProvider } from '@/lib/i18n-client';
 import type { Lang } from '@/lib/locale';
 import { dictFor } from '@/test/renderWithI18n';
+import AboutPage from '@/app/[lang]/about/page';
+import CertificationsPage from '@/app/[lang]/certifications/page';
+import CoreStackPage from '@/app/[lang]/core-stack/page';
 import CvVariantPage from '@/app/[lang]/cv/[variant]/page';
+import EducationPage from '@/app/[lang]/education/page';
+import ExperiencePage from '@/app/[lang]/experience/page';
 import HomePage from '@/app/[lang]/page';
 import ProjectsPage from '@/app/[lang]/projects/page';
 
@@ -26,6 +31,11 @@ const inLayout = (lang: Lang, page: ReactElement) => (
 const PAGES: Record<string, (lang: Lang) => Promise<ReactElement>> = {
   home: async () => <HomePage />,
   projects: async () => <ProjectsPage />,
+  about: async () => <AboutPage />,
+  'core-stack': async () => <CoreStackPage />,
+  experience: async () => <ExperiencePage />,
+  education: async () => <EducationPage />,
+  certifications: async () => <CertificationsPage />,
   'cv/frontend': lang => CvVariantPage({ params: Promise.resolve({ lang, variant: 'frontend' }) }),
 };
 

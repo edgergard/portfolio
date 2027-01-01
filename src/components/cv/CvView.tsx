@@ -1,5 +1,6 @@
 'use client';
 
+import Breadcrumb, { HOME_CRUMB, PROFILE_CRUMB } from '@/components/layout/Breadcrumb';
 import Button from '@/components/ui/Button';
 import type { CvDoc, CvVariant } from '@/data/cv';
 import { useLang, useT } from '@/lib/i18n-client';
@@ -29,6 +30,7 @@ const CvView = ({ doc, view, onViewChange }: Props) => {
     // Full width so the web CV's skills band can run edge to edge; content sits in CV_COLUMN.
     <div className="cv-print-root bg-bg py-20 text-ink min-[900px]:py-[120px]">
       <div className={CV_COLUMN}>
+        <Breadcrumb trail={[HOME_CRUMB, PROFILE_CRUMB]} currentKey="nav_cv" className="cv-no-print text-ink-2" />
         <div className="cv-no-print mb-10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-x-6 gap-y-3">
             <Toggle

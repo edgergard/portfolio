@@ -1,7 +1,7 @@
 export type Fact = { labelKey: string; value: string; unitKey: string };
 export type SkillGroup = { titleKey: string; items: string[] };
 export type JobMetric = { valueKey: string; labelKey: string };
-/** A job on the home Experience section (the web CV keeps its own data, mirroring the PDF). */
+/** A job on the Experience page and card (the web CV keeps its own data, mirroring the PDF). */
 export type Job = {
   id: 'pecode' | 'hys';
   company: string;
@@ -58,7 +58,7 @@ export const FACTS: Fact[] = [
   { labelKey: 'fact_english_label', value: 'C1', unitKey: 'fact_english_unit' },
 ];
 
-/** Home page skills: everything on either CV plus his own apps and agents, grouped for the portfolio (the CVs keep their own lists). */
+/** The Core stack page's skills: everything on either CV plus his own apps and agents, grouped for the portfolio (the CVs keep their own lists; the home card names STACK_HIGHLIGHTS). */
 export const SKILLS: SkillGroup[] = [
   {
     titleKey: 'skills_web',

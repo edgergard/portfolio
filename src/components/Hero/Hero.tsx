@@ -19,7 +19,7 @@ const OpenToWork = () => (
   </span>
 );
 
-/** Hero facts summary: [label key, figure, unit key]. The About section has the full facts. */
+/** Hero facts summary: [label key, figure, unit key]. The About page has the full facts. */
 const FACTS = [
   ['hero_fact_experience', '2.5+', 'fact_experience_unit'],
   ['fact_apps_label', '4', 'fact_apps_unit'],
@@ -100,7 +100,7 @@ const Hero = () => (
         <Facts />
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button to="/#experience" size="lg">
+          <Button to="/experience" size="lg">
             <T k="btn_view_experience" />
             <span aria-hidden>→</span>
           </Button>

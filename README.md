@@ -1,9 +1,10 @@
 # Oleksandr Bryksin — portfolio
 
-Personal site of a React Native & frontend developer: a dark single page (hero with a
-real-time three.js torus knot, About, Experience, Certifications, Selected work, Contact),
-a projects archive at `/projects`, and CV pages at `/cv/react-native` and `/cv/frontend`
-(web view by default, PDF with `?view=pdf`). English at `/`, Ukrainian under `/uk`.
+Personal site of a React Native & frontend developer. The dark home page has the hero with a voice
+assistant, Selected work, the Profile cards and Contact. Each card opens a page of its own: `/about`,
+`/core-stack`, `/experience`, `/education`, `/certifications` and the CV at `/cv/react-native` and
+`/cv/frontend` (web view by default, PDF with `?view=pdf`). All projects are at `/projects`. English
+at `/`, Ukrainian under `/uk`.
 
 ## Stack
 
@@ -59,7 +60,10 @@ above in the project's environment settings, and every push builds and deploys
   200 seconds of processor time a day (`budget.ts`), because Vercel's free plan pauses a site after 4
   hours a month. Ukrainian stress and the readings of names and numbers are in `stress.ts`, `readings.ts` and
   `numbers.ts`: a word said wrong is corrected there.
-- CV PDFs live in `public/cv/`; the contact form posts to `src/app/api/contact/route.ts`, which mails
+- The Profile cards and their pages follow `src/data/sections.ts`: the order there is the order of the
+  cards and of the "next section" links.
+- CV PDFs live in `public/cv/`; the previews on the CV card are pictures of their first pages
+  (`src/images/cv-*.webp`), so replace them together with the PDFs. The contact form posts to `src/app/api/contact/route.ts`, which mails
   `CONTACT_TO_EMAIL` through Resend.
 - Dev tools in `scripts/`: `og-image.mjs` (link-preview image, from a running
   `npm start`), `record-demo.mjs` (project demo videos), `optimize-images.mjs`,

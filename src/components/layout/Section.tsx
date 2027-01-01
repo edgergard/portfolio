@@ -8,20 +8,13 @@ type Props = {
   labelKey: string;
   children: ReactNode;
   /**
-   * Full-bleed content rendered after the centred column, spanning the section edge to edge.
-   * Content inside it should line up with the column on its own (see COLUMN).
-   * The band closes the section: no bottom padding follows it, so it ends flush with the
-   * next section's top border (the band keeps its own inner padding).
-   */
-  bleed?: ReactNode;
-  /**
    * Puts the whole section (label and content) on a full-bleed band of the live Wine shader.
    * The label turns light to read on the wine; content should bring its own glass panels.
    */
   band?: boolean;
 };
 
-/** The centred content column every section shares (width and side gutters). */
+/** The centred content column every section and section page shares (width and side gutters). */
 export const COLUMN = 'mx-auto max-w-[1120px] px-6 min-[900px]:px-10';
 
 const TOP = 'pt-20 min-[900px]:pt-[112px]';
@@ -56,7 +49,7 @@ const Heading = ({ id, index, labelKey, onWine }: HeadingProps) => (
 );
 
 /** A home-page section. Server Component: only the label text and the Wine layer are client. */
-const Section = ({ id, index, labelKey, children, bleed, band = false }: Props) => {
+const Section = ({ id, index, labelKey, children, band = false }: Props) => {
   if (band) {
     return (
       <section id={id} aria-labelledby={`${id}-heading`} className="bg-bg text-white">
@@ -74,11 +67,10 @@ const Section = ({ id, index, labelKey, children, bleed, band = false }: Props) 
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="relative isolate overflow-clip border-t border-line bg-bg text-ink">
       <div aria-hidden className="ambient" />
-      <div className={`${COLUMN} ${TOP} ${bleed ? '' : BOTTOM}`}>
+      <div className={`${COLUMN} ${TOP} ${BOTTOM}`}>
         <Heading id={id} index={index} labelKey={labelKey} onWine={false} />
         <div>{children}</div>
       </div>
-      {bleed}
     </section>
   );
 };

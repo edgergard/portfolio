@@ -4,7 +4,10 @@ import { LOCALES, localeHref } from '@/lib/locale';
 import { SITE_URL } from '@/lib/site';
 
 /** Every prerendered page; the /cv redirects are left out. */
-const PAGES: MetaPage[] = ['home', 'projects', { cv: 'react-native' }, { cv: 'frontend' }];
+const PAGES: MetaPage[] = [
+  'home', 'projects', 'about', 'core-stack', 'experience', 'education', 'certifications',
+  { cv: 'react-native' }, { cv: 'frontend' },
+];
 
 const absolute = (path: string) => (path === '/' ? SITE_URL : `${SITE_URL}${path}`);
 

@@ -10,8 +10,8 @@ import ThemeButton from './ThemeButton';
 import { useActiveSection } from './useActiveSection';
 import Lens from '../glass/Lens';
 
-/** The home page's sections, for marking the one on screen in the menu. */
-const SECTIONS = ['about', 'experience', 'projects', 'certifications', 'contact'];
+/** The home page's sections that have a link in the menu, for marking the one on screen. */
+const SECTIONS = ['projects', 'contact'];
 
 const Header = () => {
   const t = useT();
@@ -19,8 +19,8 @@ const Header = () => {
 
   const NAV_LINKS = [
     { title: t('nav_work'), path: 'projects' },
-    { title: t('nav_experience'), path: 'experience' },
-    { title: t('nav_about'), path: 'about' },
+    { title: t('nav_experience'), path: '/experience' },
+    { title: t('nav_about'), path: '/about' },
     { title: t('nav_contact'), path: 'contact' },
     { title: t('nav_cv'), path: '/cv' },
   ];

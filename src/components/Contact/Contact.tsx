@@ -55,7 +55,7 @@ const Group = ({ id, title, children }: { id: string; title: ReactNode; children
 
 /** The Contact section. Server Component: text comes from <T>; copy buttons, the CV row and the form are client. */
 const Contact = () => (
-  <Section id="contact" index={5} labelKey="section_contact" band>
+  <Section id="contact" index={3} labelKey="section_contact" band>
     <Reveal>
       <div className="contact-grid">
         <div className="contact-ways">

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { useLang } from '@/lib/i18n-client';
 import { localeHref } from '@/lib/locale';
-import { SectionLink } from '../Header/NavLink';
 import WineCanvas from './WineCanvas';
 import Lens from '../glass/Lens';
 
@@ -52,32 +51,18 @@ const withLayer = (variant: ButtonVariant | undefined, children: ReactNode) => (
   </>
 );
 
-/** A locale-free route (`/cv`, `/#experience`) as a link in the page language. */
+/** A locale-free route (`/cv`) as a link in the page language. */
 type RouteLinkProps = { to: string; className: string; children: ReactNode; 'aria-label'?: string };
 
-const RouteLink = ({ to, className, children, ...rest }: RouteLinkProps) => {
-  const lang = useLang();
-  const [path, hash] = to.split('#');
-
-  // A home-page section smooth-scrolls when the home page is already open.
-  if (hash !== undefined && (path === '' || path === '/')) {
-    return (
-      <SectionLink section={hash} className={className} {...rest}>
-        {children}
-      </SectionLink>
-    );
-  }
-
-  return (
-    <Link href={localeHref(lang, path) + (hash === undefined ? '' : `#${hash}`)} prefetch={false} className={className} {...rest}>
-      {children}
-    </Link>
-  );
-};
+const RouteLink = ({ to, className, children, ...rest }: RouteLinkProps) => (
+  <Link href={localeHref(useLang(), to)} prefetch={false} className={className} {...rest}>
+    {children}
+  </Link>
+);
 
 /**
- * The site's button. Renders a link in the page language with `to` (a locale-free path; a
- * home-page #section smooth-scrolls), an <a> with `href`, otherwise a <button>.
+ * The site's button. Renders a link in the page language with `to` (a locale-free path), an <a>
+ * with `href`, otherwise a <button>.
  * `primary` shows the hero's live Wine shader (CSS wine-flow fill underneath), `outline` a hairline border,
  * `edge` a dark pill inside the animated wine frame of the cards (.wine-edge).
  */
