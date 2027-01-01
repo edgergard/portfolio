@@ -131,7 +131,7 @@ describe('Hero', () => {
 
     expect(rows.map(row => row.textContent)).toEqual([
       'Experience2.5+years',
-      'Apps released3+2 updated · iOS & Android',
+      'Apps released4+2 updated · iOS & Android',
       'Commercial projects128 mobile · 4 web',
       'EnglishC1Advanced · EF SET C2',
     ]);
@@ -144,7 +144,7 @@ describe('Hero', () => {
 
     expect(rows.map(row => row.textContent)).toEqual([
       'Досвід2.5+років',
-      'Випущено застосунків3+2 оновлено · iOS і Android',
+      'Випущено застосунків4+2 оновлено · iOS і Android',
       'Комерційні проєкти128 мобільних · 4 веб',
       'АнглійськаC1Просунутий · EF SET C2',
     ]);
