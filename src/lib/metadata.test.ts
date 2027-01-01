@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EN, UA } from '@/translations';
 import { SECTIONS, type SectionPageId } from '@/data/sections';
-import { HOME_DESCRIPTION, HOME_TITLE, pageMetadata, sectionMetadata } from './metadata';
+import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE, pageMetadata, sectionMetadata } from './metadata';
 
 type OgImage = { url: string; width: number; height: number; alt: string };
 
@@ -70,7 +70,7 @@ describe('pageMetadata', () => {
     expect(og.siteName).toBe('Oleksandr Bryksin');
     expect(og.locale).toBe('uk_UA');
     expect(og.type).toBe('website');
-    expect(og.images[0]).toMatchObject({ url: '/og-image.jpg', width: 1200, height: 630 });
+    expect(og.images[0]).toMatchObject({ url: OG_IMAGE.url, width: 1200, height: 630 });
     expect(og.images[0].alt).toMatch(/Oleksandr Bryksin/);
     expect((pageMetadata('en', 'home', EN).openGraph as { locale: string }).locale).toBe('en_US');
     expect((twitter as { card: string }).card).toBe('summary_large_image');
