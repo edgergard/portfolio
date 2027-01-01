@@ -1,4 +1,4 @@
-/* The hero's wine panel stacks under the text on phones and tablets, where nothing else gives it a height. */
+/* The assistant's half stacks under the text on phones and tablets, where nothing else gives it a height. */
 @media (max-width: 899px) {
   .hero-visual {
     min-height: 420px;

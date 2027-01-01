@@ -1,71 +1,20 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import Hero from './Hero';
 import { I18nProvider } from '../../lib/i18n-client';
 import type { Lang } from '../../lib/locale';
 import { renderWithI18n } from '../../test/renderWithI18n';
 import { EN, UA } from '../../translations';
 
-/**
- * The scene is a lazy chunk mounted when idle; under a loaded full-suite run its import can take
- * well over findBy's 1s default, which made these tests flaky. Correctness doesn't depend on speed.
- */
-const SCENE_WAIT = { timeout: 8000 };
-
-const scene = vi.hoisted(() => ({ fail: false }));
-
-vi.mock('@react-three/fiber', () => ({
-  Canvas: ({ frameloop }: { frameloop?: string }) => {
-    if (scene.fail) {
-      throw new Error('Error creating WebGL context.');
-    }
-
-    return <div data-testid="canvas" data-frameloop={frameloop} />;
-  },
-  useFrame: () => {},
-  useThree: () => ({}),
-}));
-
 // The primary button's Wine layer has its own tests; here its renderer would only log jsdom's missing WebGL.
 vi.mock('../ui/wineButtons/loop', () => ({ wineButtons: { register: () => () => {} } }));
-// The same for the rings around the assistant's button.
+// The same for the picture around the assistant's button.
 vi.mock('../Assistant/useShader', () => ({ useShader: () => null }));
-
-const stubReducedMotion = (reduce: boolean) =>
-  vi.stubGlobal(
-    'matchMedia',
-    (query: string) =>
-      ({
-        matches: reduce && query === '(prefers-reduced-motion: reduce)',
-        media: query,
-        onchange: null,
-        addListener: () => {},
-        removeListener: () => {},
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        dispatchEvent: () => false,
-      }) as MediaQueryList,
-  );
 
 const renderHero = (lang: Lang = 'en') => renderWithI18n(<Hero />, lang);
 
 describe('Hero', () => {
-  beforeEach(() => {
-    vi.stubGlobal('WebGLRenderingContext', class {});
-    // jsdom has no WebGL; pretend a context can be created.
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
-      { getExtension: () => null } as unknown as RenderingContext,
-    );
-    stubReducedMotion(false);
-  });
-
-  afterEach(() => {
-    scene.fail = false;
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
   it('renders the name as the h1', () => {
     renderHero();
     const h1 = screen.getByRole('heading', { level: 1 });
@@ -93,23 +42,10 @@ describe('Hero', () => {
     expect(screen.getByRole('link', { name: 'Переглянути CV' })).toHaveAttribute('href', '/uk/cv/react-native');
   });
 
-  it('renders a live scene by default', async () => {
+  it('keeps the live wine for the sections below it', () => {
     renderHero();
-    expect(await screen.findByTestId('canvas', {}, SCENE_WAIT)).not.toHaveAttribute('data-frameloop', 'never');
-  });
-
-  it('mounts the scene only after the page is idle', async () => {
-    renderHero();
-    expect(screen.queryByTestId('canvas')).not.toBeInTheDocument();
-    // The WebGL probe (a blocking context creation) waits for idle too.
-    expect(HTMLCanvasElement.prototype.getContext).not.toHaveBeenCalled();
-    expect(await screen.findByTestId('canvas', {}, SCENE_WAIT)).toBeInTheDocument();
-  });
-
-  it('keeps the scene animating (calmly) when reduced motion is preferred', async () => {
-    stubReducedMotion(true);
-    renderHero();
-    expect(await screen.findByTestId('canvas', {}, SCENE_WAIT)).toHaveAttribute('data-frameloop', 'always');
+    expect(screen.getByRole('region', { name: EN.va_title })).toBeInTheDocument();
+    expect(screen.queryByTestId('wine-surface')).toBeNull();
   });
 
   it('gives View experience the wine-flow fill and View CV clear glass', () => {
@@ -167,15 +103,6 @@ describe('Hero', () => {
       'I build precise mobile apps with React Native & Expo and fast web products with React and Next.js.',
     );
   });
-
-  it('keeps the page up and shows the gradient when the scene throws', async () => {
-    scene.fail = true;
-    // React logs the caught error; it is expected here.
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderHero();
-    await waitFor(() => expect(screen.getByTestId('wine-surface')).toHaveAttribute('data-state', 'fallback'), SCENE_WAIT);
-    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-  });
 });
 
 describe('Hero static HTML', () => {
@@ -187,15 +114,14 @@ describe('Hero static HTML', () => {
     );
     const doc = new DOMParser().parseFromString(html, 'text/html');
 
-    return { html, doc };
+    return { doc };
   };
 
-  it.each(['en', 'uk'] as const)('has the gradient and no 3D canvas (%s)', lang => {
-    const { html, doc } = staticHtml(lang);
+  it.each(['en', 'uk'] as const)('has no canvas of the assistant (%s)', lang => {
+    const { doc } = staticHtml(lang);
     const dict = lang === 'uk' ? UA : EN;
 
-    expect(html).toContain('hero-wine-fallback');
-    // The scene mounts on the client only; the one <canvas> is the primary button's Wine layer.
+    // The picture mounts on the client only; the one <canvas> is the primary button's Wine layer.
     const canvases = [...doc.querySelectorAll('canvas')];
 
     expect(canvases).toHaveLength(1);

@@ -71,7 +71,7 @@ const DocIcon = () => (
 
 /**
  * The home page's first screen. Server Component: the text column is static HTML; the buttons,
- * the translated strings and the wine panel (HeroVisual) are client leaves.
+ * the translated strings and the assistant (HeroVisual) are client leaves.
  */
 const Hero = () => (
   <section

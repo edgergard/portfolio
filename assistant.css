@@ -1,8 +1,27 @@
 /*
- * The voice assistant: its menu over the wine of the first screen (.va-hero), one voice button
+ * The voice assistant: its menu on the first screen (.va-hero), one voice button
  * that flies between the menu and the corner (.va-button, placed by useTravel.ts), and the
  * floating menu it lands in (.va-menu).
  */
+
+/* White on wine: the floating menu. The first screen sets its own below. */
+.va-hero,
+.va-dock {
+  --va-ink: 255 255 255;
+  --va-shine: #ff8fa3;
+  --va-chip: rgba(255, 255, 255, 0.12);
+  --va-chip-hover: rgba(255, 255, 255, 0.22);
+  --va-chip-line: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-theme='light'] .va-hero {
+  --va-shine: #d0213f;
+}
+
+:root[data-theme='light'] .va-dock {
+  --va-chip: rgba(64, 6, 20, 0.34);
+  --va-chip-hover: rgba(64, 6, 20, 0.5);
+}
 
 /* ---------- The menu on the first screen ---------- */
 .va-hero {
@@ -19,7 +38,12 @@
   grid-template-columns: minmax(0, 1fr);
   height: 100%;
   padding: var(--top) 40px var(--bottom);
-  color: #fff;
+  /* Page ink in both themes; the floating menu, always wine, keeps the white defaults. */
+  --va-ink: var(--c-ink);
+  --va-chip: rgb(var(--va-ink) / 0.08);
+  --va-chip-hover: rgb(var(--va-ink) / 0.15);
+  --va-chip-line: rgb(var(--va-ink) / 0.13);
+  color: rgb(var(--va-ink));
 }
 
 .va-stage {
@@ -39,7 +63,11 @@
 .va-hint {
   font-size: 16px;
   line-height: 1.3;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgb(var(--va-ink) / 0.86);
+  /* The rings stop at the words, as lines do on a dial. */
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgb(var(--c-bg));
   transition: opacity 240ms ease;
 }
 
@@ -73,7 +101,7 @@
   max-width: 44ch;
   font-size: 18px;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgb(var(--va-ink) / 0.86);
   text-wrap: pretty;
 }
 
@@ -81,7 +109,7 @@
   margin-bottom: 10px;
   font-size: 16px;
   line-height: 1.35;
-  color: rgba(255, 255, 255, 0.84);
+  color: rgb(var(--va-ink) / 0.8);
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -110,7 +138,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+  scrollbar-color: rgb(var(--va-ink) / 0.4) transparent;
   font-size: 18px;
   line-height: 1.42;
   text-wrap: pretty;
@@ -156,7 +184,7 @@
 }
 
 .va-wait {
-  background: linear-gradient(100deg, #fff 40%, #ff8fa3 50%, #fff 60%) 100% 0 / 250% 100% no-repeat;
+  background: linear-gradient(100deg, rgb(var(--va-ink)) 40%, var(--va-shine) 50%, rgb(var(--va-ink)) 60%) 100% 0 / 250% 100% no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -169,7 +197,7 @@
   }
 }
 
-/* ---------- Rings of the voice over the whole panel ---------- */
+/* ---------- Rings of the voice around the button ---------- */
 .va-rings {
   position: absolute;
   inset: 0;
@@ -198,11 +226,9 @@
   min-height: 44px;
   padding: 0 16px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    inset 0 1px 1px rgba(255, 255, 255, 0.2);
-  color: #fff;
+  background: var(--va-chip);
+  box-shadow: inset 0 0 0 1px var(--va-chip-line);
+  color: rgb(var(--va-ink));
   font-size: 15px;
   line-height: 1.2;
   text-align: left;
@@ -220,23 +246,14 @@
 }
 
 .va-chip:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-/* The wine is brighter in the light theme: darker glass keeps white text readable. */
-:root[data-theme='light'] .va-chip {
-  background: rgba(64, 6, 20, 0.34);
-}
-
-:root[data-theme='light'] .va-chip:hover {
-  background: rgba(64, 6, 20, 0.5);
+  background: var(--va-chip-hover);
 }
 
 .va-chip:focus-visible,
 .va-sound:focus-visible,
 .va-notice a:focus-visible,
 .va-head button:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid rgb(var(--va-ink));
   outline-offset: 2px;
 }
 
@@ -259,13 +276,13 @@
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--va-ink));
 }
 
 .va-fine {
   font-size: 14px;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgb(var(--va-ink) / 0.78);
 }
 
 .va-ask {
@@ -277,23 +294,18 @@
   border-radius: 999px;
 }
 
-:root[data-theme] .va-hero .va-ask > .lens,
-:root[data-theme] .va-row .va-sound {
-  background: rgba(40, 6, 16, 0.38);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
-  backdrop-filter: blur(14px) saturate(1.4);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.24),
-    inset 0 -8px 16px -10px rgba(255, 255, 255, 0.18),
-    0 20px 44px -20px rgba(20, 0, 6, 0.7);
+:root[data-theme='dark'] .va-hero .va-ask > .lens,
+:root[data-theme='dark'] .va-row .va-sound {
+  background: rgba(255, 255, 255, 0.07);
 }
 
-:root[data-theme] .va-hero .va-ask > .lens[data-refract] {
-  backdrop-filter: blur(6px) var(--lens) saturate(1.4);
+:root[data-theme='light'] .va-row .va-sound {
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 0 1px rgba(122, 19, 40, 0.1), var(--glass-drop);
 }
 
 .va-hero .va-ask:focus-within {
-  outline: 2px solid #fff;
+  outline: 2px solid rgb(var(--va-ink));
   outline-offset: 3px;
 }
 
@@ -305,13 +317,13 @@
   height: 100%;
   border: 0;
   background: none;
-  color: #fff;
+  color: inherit;
   font-size: 17px;
   outline: none;
 }
 
-:root[data-theme] .on-wine .va-ask input::placeholder {
-  color: rgba(255, 255, 255, 0.84);
+:root[data-theme] .va-ask input::placeholder {
+  color: rgb(var(--va-ink) / 0.8);
   opacity: 1;
 }
 
@@ -327,14 +339,19 @@
   transition: background-color 200ms ease, opacity 200ms ease;
 }
 
+:root[data-theme='light'] .va-hero .va-round:not([aria-disabled]) {
+  background: #8b1426;
+  color: #fff;
+}
+
 .va-round[aria-disabled] {
-  background: rgba(255, 255, 255, 0.2);
-  color: rgba(255, 255, 255, 0.86);
+  background: rgb(var(--va-ink) / 0.14);
+  color: rgb(var(--va-ink) / 0.86);
   cursor: default;
 }
 
 .va-round:focus-visible {
-  outline: 2px solid #5c0d1f;
+  outline: 2px solid currentColor;
   outline-offset: -5px;
 }
 
@@ -400,6 +417,11 @@
   border-radius: 50%;
 }
 
+/* On the first screen it lies on the light page. */
+:root[data-theme='light'] .va-button[data-at='home']:focus-visible .va-face::after {
+  border-color: #8b1426;
+}
+
 .va-face {
   position: absolute;
   inset: 0;
@@ -429,13 +451,13 @@
   height: 38%;
 }
 
-/* White glass on the bright wine would hide the white icon. */
-:root[data-theme='light'] .va-disc.glass-pill > .lens {
-  background: rgba(64, 6, 20, 0.34);
+/* Wine-coloured glass: the white icon reads on both pages and in the corner. */
+:root[data-theme] .va-disc.glass-pill > .lens {
+  background: linear-gradient(160deg, rgba(196, 38, 68, 0.86), rgba(98, 12, 30, 0.92));
 }
 
-:root[data-theme='light'] .va-button:hover .va-disc.glass-pill > .lens {
-  background: rgba(64, 6, 20, 0.44);
+:root[data-theme] .va-button:hover .va-disc.glass-pill > .lens {
+  background: linear-gradient(160deg, rgba(214, 48, 80, 0.9), rgba(116, 16, 37, 0.94));
 }
 
 /* Two rings that the voice pushes away from the button. */
@@ -454,7 +476,8 @@
   scale: calc(1 + var(--level, 0) * 0.8);
 }
 
-.va-button[data-at='home'] .va-ripple {
+/* In the corner only: on the first screen the rings of the panel answer the voice. */
+.va-button:not([data-at='corner']) .va-ripple {
   display: none;
 }
 
@@ -809,7 +832,7 @@ html {
 
   :root[data-theme] .va-hero .va-ask > .lens,
   :root[data-theme] .va-row .va-sound {
-    background: #35060f;
+    background: rgb(var(--c-surface));
   }
 }
 
