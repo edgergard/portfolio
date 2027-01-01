@@ -29,6 +29,8 @@ vi.mock('@react-three/fiber', () => ({
 
 // The primary button's Wine layer has its own tests; here its renderer would only log jsdom's missing WebGL.
 vi.mock('../ui/wineButtons/loop', () => ({ wineButtons: { register: () => () => {} } }));
+// The same for the rings around the assistant's button.
+vi.mock('../Assistant/useShader', () => ({ useShader: () => null }));
 
 const stubReducedMotion = (reduce: boolean) =>
   vi.stubGlobal(

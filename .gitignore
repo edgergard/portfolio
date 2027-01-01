@@ -29,3 +29,6 @@ dist
 next-env.d.ts
 .vercel
 *.tsbuildinfo
+
+# The assistant's voice, put there by scripts/get-voice.mjs
+/voice/

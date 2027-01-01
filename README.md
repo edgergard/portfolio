@@ -24,6 +24,8 @@ cp .env.example .env.local   # then fill in the values
 | `RESEND_API_KEY`                  | Contact form: Resend API key (server only)        |
 | `CONTACT_TO_EMAIL`                | Contact form: where messages go                   |
 | `CONTACT_FROM`                    | Optional sender (default `onboarding@resend.dev`) |
+| `ANTHROPIC_API_KEY`               | 3D models and the assistant's answers: Claude API |
+| `GROQ_API_KEY`                    | Spoken questions to the assistant: Groq, free     |
 
 ## Scripts
 
@@ -34,6 +36,7 @@ cp .env.example .env.local   # then fill in the values
 | `npm start`     | Serve the production build at http://localhost:3000/           |
 | `npm test`      | Run the Vitest suite once                                      |
 | `npm run lint`  | ESLint (flat config, `eslint.config.mjs`), zero warnings       |
+| `npm run voice` | Download the assistant's voice into `voice/`; the build does it |
 
 ## Deploy
 
@@ -49,7 +52,23 @@ above in the project's environment settings, and every push builds and deploys
 - The 3D scene is lazy-loaded and mounted once the page is idle; without WebGL a CSS
   gradient is shown instead. With `prefers-reduced-motion` the scene and the wine fills keep
   moving at a gentler pace (pointer tilt still works); nothing freezes.
+- The assistant reads its answers with [Supertonic 3](https://huggingface.co/supertone-oss-archive/supertonic-3),
+  an open model that runs in the site's own function (`src/lib/assistant/voice/`), so the voice costs
+  nothing. `scripts/get-voice.mjs` picks one of its ten voices and downloads 145 MB before a build,
+  from the build cache when it can; without the files the assistant answers in text. The voice may take
+  200 seconds of processor time a day (`budget.ts`), because Vercel's free plan pauses a site after 4
+  hours a month. Ukrainian stress and the readings of names and numbers are in `stress.ts`, `readings.ts` and
+  `numbers.ts`: a word said wrong is corrected there.
 - CV PDFs live in `public/cv/`; the contact form posts to `src/app/api/contact/route.ts`, which mails
   `CONTACT_TO_EMAIL` through Resend.
 - Dev tools in `scripts/`: `og-image.mjs` (link-preview image, from a running
-  `npm start`), `record-demo.mjs` (project demo videos), `optimize-images.mjs`.
+  `npm start`), `record-demo.mjs` (project demo videos), `optimize-images.mjs`,
+  `ask-assistant.mjs` (a list of recruiters' questions for the AI assistant; spends Claude tokens).
+
+## Licences of the voice
+
+The sound of the assistant is made by a machine, and it says so itself. The Supertonic 3 model is under
+the [BigScience Open RAIL-M licence](https://huggingface.co/supertone-oss-archive/supertonic-3/blob/main/LICENSE);
+its use restrictions (Attachment A) also bind whoever runs this site or takes the voice from it. The dictionary
+of Ukrainian stress comes from [ukrainian-word-stress](https://github.com/lang-uk/ukrainian-word-stress), MIT
+(`src/lib/assistant/voice/stress-uk.LICENSE`).

@@ -5,8 +5,9 @@ import { afterEach, vi } from 'vitest';
 
 afterEach(() => cleanup());
 
-window.matchMedia
-  = window.matchMedia
+// Tests of the assistant's voice run in Node, where there is no window.
+globalThis.matchMedia
+  = globalThis.matchMedia
   || ((query: string) =>
     ({
       matches: false,
